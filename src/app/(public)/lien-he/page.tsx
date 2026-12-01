@@ -1,0 +1,155 @@
+import React from "react";
+import type { Metadata } from "next";
+import {
+  MapPin,
+  Phone,
+  Mail,
+  Clock,
+  MessageCircle,
+  ExternalLink,
+} from "lucide-react";
+import { STORE_INFO } from "@/data/mockData";
+import { BookingForm } from "@/components/sections/BookingForm";
+import { ReviewsAndWorkshop } from "@/components/sections/ReviewsAndWorkshop";
+
+export const metadata: Metadata = {
+  title: "Liên Hệ & Đặt Lịch Sửa Laptop",
+  description:
+    "Liên hệ Sửa máy tính Fixed tại 243 Tân Sơn Nhì, Phường Tân Sơn Nhì, Tân Phú, TP.HCM. Hotline & Zalo: 0909 450 122.",
+};
+
+export default function ContactPage() {
+  return (
+    <div className="pt-24">
+      <section className="border-b border-card-border bg-background engineering-grid py-14 sm:py-16">
+        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+          <span className="font-mono text-[10px] uppercase tracking-[0.22em] text-muted">
+            CONTACT &amp; BOOKING · 243 TÂN SƠN NHÌ
+          </span>
+          <h1 className="mt-2 font-display text-3xl leading-[1.18] font-extrabold tracking-[-0.025em] text-foreground text-balance sm:text-5xl">
+            Liên hệ &amp; đặt lịch sửa chữa
+          </h1>
+          <p className="mt-3 max-w-2xl text-sm leading-relaxed text-muted">
+            Ghé trực tiếp cửa hàng hoặc gửi thông tin tình trạng máy bên dưới —
+            kỹ thuật viên Fixed phản hồi và báo giá tham khảo trong vòng 15
+            phút.
+          </p>
+        </div>
+      </section>
+
+      <section className="border-b border-card-border bg-background py-16">
+        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+          <div className="grid grid-cols-1 gap-10 lg:grid-cols-12">
+            {/* Form Left */}
+            <div className="lg:col-span-7">
+              <BookingForm
+                title="Gửi Yêu Cầu Tư Vấn & Đặt Lịch"
+                subtitle="Chọn đúng loại thiết bị và khung giờ thuận tiện — Fixed ưu tiên xử lý ngay khi bạn ghé."
+              />
+            </div>
+
+            {/* Store Info + Map Right */}
+            <div className="lg:col-span-5 space-y-5">
+              <div className="border border-card-border bg-card p-6 space-y-5">
+                <h2 className="font-display text-2xl font-bold uppercase text-foreground">
+                  Thông Tin Cửa Hàng
+                </h2>
+
+                <div className="space-y-4 text-sm">
+                  <div className="flex items-start gap-3">
+                    <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-muted" />
+                    <div>
+                      <p className="font-mono text-[10px] uppercase tracking-wider text-muted">
+                        Địa chỉ
+                      </p>
+                      <p className="mt-0.5 font-medium text-foreground">
+                        {STORE_INFO.address}
+                      </p>
+                    </div>
+                  </div>
+
+                  <div className="flex items-start gap-3">
+                    <Phone className="mt-0.5 h-4 w-4 shrink-0 text-muted" />
+                    <div>
+                      <p className="font-mono text-[10px] uppercase tracking-wider text-muted">
+                        Hotline / Zalo
+                      </p>
+                      <a
+                        href={`tel:${STORE_INFO.hotlineRaw}`}
+                        className="mt-0.5 block font-mono text-base font-bold text-foreground hover:underline"
+                      >
+                        {STORE_INFO.hotlineDisplay}
+                      </a>
+                    </div>
+                  </div>
+
+                  <div className="flex items-start gap-3">
+                    <Mail className="mt-0.5 h-4 w-4 shrink-0 text-muted" />
+                    <div>
+                      <p className="font-mono text-[10px] uppercase tracking-wider text-muted">
+                        Email
+                      </p>
+                      <a
+                        href={`mailto:${STORE_INFO.email}`}
+                        className="mt-0.5 block text-foreground hover:underline"
+                      >
+                        {STORE_INFO.email}
+                      </a>
+                    </div>
+                  </div>
+
+                  <div className="flex items-start gap-3">
+                    <Clock className="mt-0.5 h-4 w-4 shrink-0 text-muted" />
+                    <div>
+                      <p className="font-mono text-[10px] uppercase tracking-wider text-muted">
+                        Giờ mở cửa
+                      </p>
+                      <p className="mt-0.5 font-mono text-xs text-foreground">
+                        {STORE_INFO.hoursWeekday}
+                      </p>
+                      <p className="font-mono text-xs text-foreground">
+                        {STORE_INFO.hoursWeekend}
+                      </p>
+                    </div>
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-2 gap-2.5 border-t border-card-border pt-5">
+                  <a
+                    href={STORE_INFO.zaloUrl}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="inline-flex items-center justify-center gap-2 bg-primary-solid py-2.5 font-mono text-[11px] font-semibold uppercase tracking-[0.12em] text-primary-solid-text"
+                  >
+                    <MessageCircle className="h-3.5 w-3.5" />
+                    Nhắn Zalo
+                  </a>
+                  <a
+                    href={STORE_INFO.facebookUrl}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="inline-flex items-center justify-center gap-2 border border-foreground/25 py-2.5 font-mono text-[11px] font-semibold uppercase tracking-[0.12em] text-foreground hover:border-foreground"
+                  >
+                    Facebook <ExternalLink className="h-3 w-3" />
+                  </a>
+                </div>
+              </div>
+
+              <div className="overflow-hidden border border-card-border bg-card">
+                <iframe
+                  title="Bản đồ Sửa máy tính Fixed 243 Tân Sơn Nhì"
+                  src={STORE_INFO.mapsEmbedUrl}
+                  className="h-64 w-full"
+                  loading="lazy"
+                  referrerPolicy="no-referrer-when-downgrade"
+                />
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <ReviewsAndWorkshop />
+    </div>
+  );
+}

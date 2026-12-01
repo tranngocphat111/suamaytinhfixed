@@ -1,0 +1,821 @@
+"use client";
+
+import React, { useMemo, useState } from "react";
+import Link from "next/link";
+import {
+  Plus,
+  Pencil,
+  Trash2,
+  X,
+  Search,
+  ExternalLink,
+  Star,
+  Copy,
+} from "lucide-react";
+import {
+  PRODUCTS,
+  formatVnd,
+  getVisualImageUrl,
+  slugifyVi,
+} from "@/data/mockData";
+import {
+  ImagePickerField,
+  MultiImageGalleryField,
+} from "@/components/admin/ImagePickerField";
+
+interface AdminProduct {
+  slug: string;
+  sku: string;
+  name: string;
+  brand: string;
+  productType: "Laptop" | "Linh kiện";
+  useCase: string;
+  price: number;
+  oldPrice?: number;
+  condition: string;
+  warranty: string;
+  shortSpec: string;
+  featured: boolean;
+  inStock: boolean;
+  imageUrl: string;
+  gallery: string[];
+  specs: {
+    cpu: string;
+    gpu: string;
+    ram: string;
+    storage: string;
+    display: string;
+    battery: string;
+    os: string;
+    weight: string;
+    warranty: string;
+  };
+  highlights: string[];
+}
+
+export default function AdminProductsPage() {
+  const [items, setItems] = useState<AdminProduct[]>(
+    PRODUCTS.map((p) => ({
+      slug: p.slug,
+      sku: p.sku,
+      name: p.name,
+      brand: p.brand,
+      productType: p.productType,
+      useCase: p.useCase,
+      price: p.price,
+      oldPrice: p.oldPrice,
+      condition: p.condition,
+      warranty: p.warranty,
+      shortSpec: p.shortSpec,
+      featured: p.featured,
+      inStock: p.inStock,
+      imageUrl: getVisualImageUrl(p.visual),
+      gallery: p.galleryVisuals.map((v) => getVisualImageUrl(v)),
+      specs: { ...p.specs },
+      highlights: [...p.highlights],
+    }))
+  );
+
+  const [query, setQuery] = useState("");
+  const [typeFilter, setTypeFilter] = useState<"Tất cả" | "Laptop" | "Linh kiện">("Tất cả");
+  const [brandFilter, setBrandFilter] = useState("Tất cả");
+
+  const [editing, setEditing] = useState<AdminProduct | null>(null);
+  const [isNew, setIsNew] = useState(false);
+  const [activeTab, setActiveTab] = useState<"general" | "specs">("general");
+  const [newHighlight, setNewHighlight] = useState("");
+
+  const filtered = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    return items.filter((p) => {
+      if (typeFilter !== "Tất cả" && p.productType !== typeFilter) return false;
+      if (brandFilter !== "Tất cả" && p.brand !== brandFilter) return false;
+      if (
+        q &&
+        !p.name.toLowerCase().includes(q) &&
+        !p.sku.toLowerCase().includes(q) &&
+        !p.shortSpec.toLowerCase().includes(q)
+      )
+        return false;
+      return true;
+    });
+  }, [items, query, typeFilter, brandFilter]);
+
+  const openAdd = () => {
+    setIsNew(true);
+    setActiveTab("general");
+    setEditing({
+      slug: "",
+      sku: `FX-${String(items.length + 101)}`,
+      name: "",
+      brand: "Dell",
+      productType: "Laptop",
+      useCase: "Văn phòng",
+      price: 12500000,
+      oldPrice: undefined,
+      condition: "Like New 99% · Zin nguyên bản",
+      warranty: "12 tháng tại Fixed",
+      shortSpec: "Core i5 · 16GB RAM · 512GB SSD · 14\" FHD IPS",
+      featured: true,
+      inStock: true,
+      imageUrl: "/images/laptop-office.jpg",
+      gallery: ["/images/laptop-office.jpg", "/images/hero-laptop.jpg"],
+      specs: {
+        cpu: "Intel Core i5 thế hệ 12",
+        gpu: "Intel Iris Xe Graphics",
+        ram: "16GB DDR4 3200MHz",
+        storage: "512GB SSD NVMe PCIe Gen4",
+        display: "14.0 inch Full HD IPS chống chói",
+        battery: "56Wh · 5–7 giờ thực tế",
+        os: "Windows 11 Pro bản quyền sạch",
+        weight: "1.35 kg",
+        warranty: "12 tháng tại Fixed · Đổi 7 ngày",
+      },
+      highlights: [
+        "Đã kiểm tra kỹ 25 bước phần cứng bởi kỹ thuật viên Fixed",
+        "Miễn phí vệ sinh & tra keo tản nhiệt trọn đời",
+      ],
+    });
+  };
+
+  const duplicateItem = (p: AdminProduct) => {
+    const copy: AdminProduct = {
+      ...p,
+      slug: `${p.slug}-copy-${Date.now().toString().slice(-3)}`,
+      sku: `${p.sku}-2`,
+      name: `${p.name} (Bản sao)`,
+      specs: { ...p.specs },
+      gallery: [...p.gallery],
+      highlights: [...p.highlights],
+    };
+    setItems((prev) => [copy, ...prev]);
+  };
+
+  const handleSave = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!editing || !editing.name.trim()) return;
+    const finalItem: AdminProduct = {
+      ...editing,
+      slug: editing.slug.trim() || slugifyVi(editing.name),
+    };
+    if (isNew) {
+      setItems((prev) => [finalItem, ...prev]);
+    } else {
+      setItems((prev) =>
+        prev.map((i) => (i.slug === editing.slug ? finalItem : i))
+      );
+    }
+    setEditing(null);
+  };
+
+  return (
+    <div className="space-y-6">
+      <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
+        <div>
+          <span className="font-mono text-xs uppercase tracking-[0.18em] text-muted">
+            HARDWARE INVENTORY CMS
+          </span>
+          <h1 className="mt-1 font-display text-3xl font-extrabold tracking-tight text-foreground">
+            Quản lý Laptop &amp; Linh kiện
+          </h1>
+        </div>
+        <button
+          type="button"
+          onClick={openAdd}
+          className="inline-flex items-center gap-2 bg-primary-solid px-5 py-2.5 font-mono text-xs font-semibold uppercase tracking-[0.12em] text-primary-solid-text hover:opacity-90"
+        >
+          <Plus className="h-4 w-4" /> Thêm sản phẩm mới
+        </button>
+      </div>
+
+      {/* Quick KPI Strip */}
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+        <div className="border border-card-border bg-card p-4">
+          <p className="font-mono text-[11px] uppercase text-muted">Tổng sản phẩm</p>
+          <p className="mt-1 font-display text-2xl font-extrabold">{items.length}</p>
+        </div>
+        <div className="border border-card-border bg-card p-4">
+          <p className="font-mono text-[11px] uppercase text-muted">Laptop sẵn kho</p>
+          <p className="mt-1 font-display text-2xl font-extrabold">
+            {items.filter((i) => i.productType === "Laptop" && i.inStock).length}
+          </p>
+        </div>
+        <div className="border border-card-border bg-card p-4">
+          <p className="font-mono text-[11px] uppercase text-muted">Linh kiện nâng cấp</p>
+          <p className="mt-1 font-display text-2xl font-extrabold">
+            {items.filter((i) => i.productType === "Linh kiện").length}
+          </p>
+        </div>
+        <div className="border border-card-border bg-card p-4">
+          <p className="font-mono text-[11px] uppercase text-muted">Đang nổi bật</p>
+          <p className="mt-1 font-display text-2xl font-extrabold">
+            {items.filter((i) => i.featured).length}
+          </p>
+        </div>
+      </div>
+
+      {/* Filter Bar */}
+      <div className="flex flex-col justify-between gap-3 border border-card-border bg-card p-4 lg:flex-row lg:items-center">
+        <div className="flex flex-wrap items-center gap-2">
+          {(["Tất cả", "Laptop", "Linh kiện"] as const).map((t) => (
+            <button
+              key={t}
+              type="button"
+              onClick={() => setTypeFilter(t)}
+              className={`rounded-full border px-3.5 py-1 font-mono text-xs transition-colors ${
+                typeFilter === t
+                  ? "border-foreground bg-primary-solid text-primary-solid-text"
+                  : "border-card-border bg-background text-muted hover:text-foreground"
+              }`}
+            >
+              {t}
+            </button>
+          ))}
+
+          <select
+            value={brandFilter}
+            onChange={(e) => setBrandFilter(e.target.value)}
+            className="h-8 border border-card-border bg-background px-3 font-mono text-xs text-foreground focus:border-foreground focus:outline-none"
+          >
+            {["Tất cả", "Dell", "HP", "Asus", "Lenovo", "Acer", "Apple", "Linh kiện"].map(
+              (b) => (
+                <option key={b} value={b}>
+                  Hãng: {b}
+                </option>
+              )
+            )}
+          </select>
+        </div>
+
+        <div className="flex items-center border border-card-border bg-background px-3 focus-within:border-foreground lg:w-80">
+          <Search className="h-4 w-4 text-muted" />
+          <input
+            type="text"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            placeholder="Tìm tên máy, SKU, cấu hình..."
+            className="h-9 w-full bg-transparent px-2 text-sm text-foreground placeholder:text-muted focus:outline-none"
+          />
+        </div>
+      </div>
+
+      {/* Table WITH Real Product Thumbnails */}
+      <div className="overflow-x-auto border border-card-border bg-card">
+        <table className="w-full min-w-[920px] border-collapse text-left text-sm">
+          <thead>
+            <tr className="border-b border-card-border bg-stage font-mono text-[11px] uppercase tracking-[0.12em] text-muted">
+              <th className="px-4 py-3">Ảnh &amp; Sản phẩm</th>
+              <th className="px-4 py-3">Phân loại</th>
+              <th className="px-4 py-3">Giá bán</th>
+              <th className="px-4 py-3">Nổi bật</th>
+              <th className="px-4 py-3">Tồn kho</th>
+              <th className="px-4 py-3 text-right">Thao tác</th>
+            </tr>
+          </thead>
+          <tbody className="divide-y divide-card-border">
+            {filtered.map((p) => (
+              <tr key={p.slug} className="hover:bg-stage/40">
+                <td className="max-w-md px-4 py-3.5">
+                  <div className="flex items-center gap-3.5">
+                    <div className="h-14 w-20 shrink-0 overflow-hidden border border-card-border bg-stage">
+                      <img
+                        src={p.imageUrl}
+                        alt={p.name}
+                        className="h-full w-full object-cover"
+                      />
+                    </div>
+                    <div className="min-w-0">
+                      <div className="flex items-center gap-2">
+                        <span className="font-mono text-[11px] text-muted">
+                          {p.sku}
+                        </span>
+                        <span className="font-mono text-[10px] text-muted">
+                          · {p.gallery.length} ảnh
+                        </span>
+                      </div>
+                      <p className="truncate font-semibold text-foreground">
+                        {p.name}
+                      </p>
+                      <p className="truncate font-mono text-xs text-muted">
+                        {p.shortSpec}
+                      </p>
+                    </div>
+                  </div>
+                </td>
+                <td className="px-4 py-3.5">
+                  <span className="inline-block border border-card-border bg-background px-2.5 py-1 font-mono text-xs">
+                    {p.brand} · {p.useCase}
+                  </span>
+                  <p className="mt-1 text-xs text-muted">{p.condition}</p>
+                </td>
+                <td className="px-4 py-3.5">
+                  {p.oldPrice && (
+                    <p className="font-mono text-xs text-muted line-through">
+                      {formatVnd(p.oldPrice)}
+                    </p>
+                  )}
+                  <p className="font-display text-lg font-extrabold text-price">
+                    {formatVnd(p.price)}
+                  </p>
+                </td>
+                <td className="px-4 py-3.5">
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setItems((prev) =>
+                        prev.map((i) =>
+                          i.slug === p.slug ? { ...i, featured: !i.featured } : i
+                        )
+                      )
+                    }
+                    className={`flex h-8 w-8 items-center justify-center border ${
+                      p.featured
+                        ? "border-amber-500/40 bg-amber-500/10 text-amber-500"
+                        : "border-card-border bg-background text-muted hover:text-foreground"
+                    }`}
+                    title="Ghim lên trang chủ"
+                  >
+                    <Star
+                      className={`h-4 w-4 ${p.featured ? "fill-current" : ""}`}
+                    />
+                  </button>
+                </td>
+                <td className="px-4 py-3.5">
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setItems((prev) =>
+                        prev.map((i) =>
+                          i.slug === p.slug ? { ...i, inStock: !i.inStock } : i
+                        )
+                      )
+                    }
+                    className={`border px-2.5 py-1 font-mono text-xs uppercase ${
+                      p.inStock
+                        ? "border-emerald-500/40 bg-emerald-500/10 text-emerald-700 dark:text-emerald-400"
+                        : "border-card-border bg-stage text-muted"
+                    }`}
+                  >
+                    {p.inStock ? "Còn hàng" : "Tạm hết"}
+                  </button>
+                </td>
+                <td className="px-4 py-3.5 text-right">
+                  <div className="inline-flex items-center gap-1.5">
+                    <Link
+                      href={`/san-pham/${p.slug}`}
+                      target="_blank"
+                      className="flex h-8 w-8 items-center justify-center border border-card-border bg-background text-muted hover:border-foreground hover:text-foreground"
+                      title="Xem ngoài trang khách"
+                    >
+                      <ExternalLink className="h-3.5 w-3.5" />
+                    </Link>
+                    <button
+                      type="button"
+                      onClick={() => duplicateItem(p)}
+                      className="flex h-8 w-8 items-center justify-center border border-card-border bg-background text-muted hover:border-foreground hover:text-foreground"
+                      title="Nhân bản sản phẩm"
+                    >
+                      <Copy className="h-3.5 w-3.5" />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setIsNew(false);
+                        setActiveTab("general");
+                        setEditing({
+                          ...p,
+                          specs: { ...p.specs },
+                          gallery: [...p.gallery],
+                          highlights: [...p.highlights],
+                        });
+                      }}
+                      className="flex h-8 w-8 items-center justify-center border border-card-border bg-background text-muted hover:border-foreground hover:text-foreground"
+                      title="Chỉnh sửa đầy đủ"
+                    >
+                      <Pencil className="h-3.5 w-3.5" />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setItems((prev) =>
+                          prev.filter((i) => i.slug !== p.slug)
+                        )
+                      }
+                      className="flex h-8 w-8 items-center justify-center border border-card-border bg-background text-muted hover:border-red-500 hover:text-red-500"
+                      title="Xóa"
+                    >
+                      <Trash2 className="h-3.5 w-3.5" />
+                    </button>
+                  </div>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+
+      {/* Full-Featured Product Modal — ZERO backdrop blur! */}
+      {editing && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/55 p-4"
+          onClick={() => setEditing(null)}
+        >
+          <form
+            onSubmit={handleSave}
+            onClick={(e) => e.stopPropagation()}
+            className="flex max-h-[90vh] w-full max-w-4xl flex-col border border-card-border bg-card shadow-2xl"
+          >
+            {/* Modal Header */}
+            <div className="flex items-center justify-between border-b border-card-border px-6 py-4">
+              <div>
+                <span className="font-mono text-[11px] uppercase tracking-wider text-muted">
+                  {isNew ? "Tạo sản phẩm mới" : `Chỉnh sửa · ${editing.sku}`}
+                </span>
+                <h2 className="font-display text-2xl font-extrabold text-foreground">
+                  {editing.name || "Sản phẩm mới"}
+                </h2>
+              </div>
+              <button
+                type="button"
+                onClick={() => setEditing(null)}
+                className="flex h-9 w-9 items-center justify-center border border-card-border text-muted hover:border-foreground hover:text-foreground"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+
+            {/* Modal Tabs */}
+            <div className="flex border-b border-card-border bg-stage/60 px-6">
+              {[
+                { id: "general", label: "1. Thông tin & Hình ảnh" },
+                { id: "specs", label: "2. Thông số kỹ thuật (9 mục) & Cam kết" },
+              ].map((t) => (
+                <button
+                  key={t.id}
+                  type="button"
+                  onClick={() => setActiveTab(t.id as "general" | "specs")}
+                  className={`border-b-2 px-4 py-3 font-mono text-xs font-semibold uppercase tracking-wider transition-colors ${
+                    activeTab === t.id
+                      ? "border-foreground text-foreground"
+                      : "border-transparent text-muted hover:text-foreground"
+                  }`}
+                >
+                  {t.label}
+                </button>
+              ))}
+            </div>
+
+            {/* Scrollable Body */}
+            <div className="flex-1 overflow-y-auto p-6 space-y-6">
+              {activeTab === "general" ? (
+                <>
+                  <ImagePickerField
+                    label="Ảnh đại diện sản phẩm"
+                    value={editing.imageUrl}
+                    onChange={(url) => setEditing({ ...editing, imageUrl: url })}
+                  />
+
+                  <MultiImageGalleryField
+                    images={editing.gallery}
+                    onChange={(gallery) => setEditing({ ...editing, gallery })}
+                  />
+
+                  <div className="grid grid-cols-1 gap-4 border-t border-card-border pt-5 sm:grid-cols-2">
+                    <div className="sm:col-span-2">
+                      <label className="mb-1 block font-mono text-xs uppercase text-muted">
+                        Tên sản phẩm *
+                      </label>
+                      <input
+                        type="text"
+                        required
+                        value={editing.name}
+                        onChange={(e) =>
+                          setEditing({
+                            ...editing,
+                            name: e.target.value,
+                            slug: isNew ? slugifyVi(e.target.value) : editing.slug,
+                          })
+                        }
+                        placeholder="VD: Dell Latitude 5430 | Core i5-1245U | 16GB | 512GB NVMe"
+                        className="h-10 w-full border border-card-border bg-background px-3 text-sm focus:border-foreground focus:outline-none"
+                      />
+                    </div>
+
+                    <div>
+                      <label className="mb-1 block font-mono text-xs uppercase text-muted">
+                        Mã SKU
+                      </label>
+                      <input
+                        type="text"
+                        value={editing.sku}
+                        onChange={(e) =>
+                          setEditing({ ...editing, sku: e.target.value })
+                        }
+                        className="h-10 w-full border border-card-border bg-background px-3 font-mono text-sm focus:border-foreground focus:outline-none"
+                      />
+                    </div>
+
+                    <div>
+                      <label className="mb-1 block font-mono text-xs uppercase text-muted">
+                        Đường dẫn SEO (Slug)
+                      </label>
+                      <input
+                        type="text"
+                        value={editing.slug}
+                        onChange={(e) =>
+                          setEditing({ ...editing, slug: e.target.value })
+                        }
+                        className="h-10 w-full border border-card-border bg-background px-3 font-mono text-xs focus:border-foreground focus:outline-none"
+                      />
+                    </div>
+
+                    <div>
+                      <label className="mb-1 block font-mono text-xs uppercase text-muted">
+                        Giá bán (VNĐ) *
+                      </label>
+                      <input
+                        type="number"
+                        required
+                        value={editing.price}
+                        onChange={(e) =>
+                          setEditing({
+                            ...editing,
+                            price: Number(e.target.value),
+                          })
+                        }
+                        className="h-10 w-full border border-card-border bg-background px-3 font-mono text-sm font-bold text-price focus:border-foreground focus:outline-none"
+                      />
+                    </div>
+
+                    <div>
+                      <label className="mb-1 block font-mono text-xs uppercase text-muted">
+                        Giá gốc gạch ngang (tùy chọn)
+                      </label>
+                      <input
+                        type="number"
+                        value={editing.oldPrice ?? ""}
+                        onChange={(e) =>
+                          setEditing({
+                            ...editing,
+                            oldPrice: e.target.value
+                              ? Number(e.target.value)
+                              : undefined,
+                          })
+                        }
+                        placeholder="Để trống nếu không giảm giá"
+                        className="h-10 w-full border border-card-border bg-background px-3 font-mono text-sm focus:border-foreground focus:outline-none"
+                      />
+                    </div>
+
+                    <div>
+                      <label className="mb-1 block font-mono text-xs uppercase text-muted">
+                        Loại sản phẩm
+                      </label>
+                      <select
+                        value={editing.productType}
+                        onChange={(e) =>
+                          setEditing({
+                            ...editing,
+                            productType: e.target.value as "Laptop" | "Linh kiện",
+                          })
+                        }
+                        className="h-10 w-full border border-card-border bg-background px-3 text-sm focus:border-foreground focus:outline-none"
+                      >
+                        <option value="Laptop">Laptop</option>
+                        <option value="Linh kiện">Linh kiện nâng cấp</option>
+                      </select>
+                    </div>
+
+                    <div>
+                      <label className="mb-1 block font-mono text-xs uppercase text-muted">
+                        Hãng
+                      </label>
+                      <select
+                        value={editing.brand}
+                        onChange={(e) =>
+                          setEditing({ ...editing, brand: e.target.value })
+                        }
+                        className="h-10 w-full border border-card-border bg-background px-3 text-sm focus:border-foreground focus:outline-none"
+                      >
+                        {["Dell", "HP", "Asus", "Lenovo", "Acer", "Apple", "Linh kiện"].map(
+                          (b) => (
+                            <option key={b} value={b}>
+                              {b}
+                            </option>
+                          )
+                        )}
+                      </select>
+                    </div>
+
+                    <div>
+                      <label className="mb-1 block font-mono text-xs uppercase text-muted">
+                        Nhu cầu sử dụng
+                      </label>
+                      <select
+                        value={editing.useCase}
+                        onChange={(e) =>
+                          setEditing({ ...editing, useCase: e.target.value })
+                        }
+                        className="h-10 w-full border border-card-border bg-background px-3 text-sm focus:border-foreground focus:outline-none"
+                      >
+                        {["Văn phòng", "Sinh viên", "Gaming", "Đồ họa", "Nâng cấp"].map(
+                          (u) => (
+                            <option key={u} value={u}>
+                              {u}
+                            </option>
+                          )
+                        )}
+                      </select>
+                    </div>
+
+                    <div>
+                      <label className="mb-1 block font-mono text-xs uppercase text-muted">
+                        Tình trạng máy
+                      </label>
+                      <input
+                        type="text"
+                        value={editing.condition}
+                        onChange={(e) =>
+                          setEditing({ ...editing, condition: e.target.value })
+                        }
+                        className="h-10 w-full border border-card-border bg-background px-3 text-sm focus:border-foreground focus:outline-none"
+                      />
+                    </div>
+
+                    <div className="sm:col-span-2">
+                      <label className="mb-1 block font-mono text-xs uppercase text-muted">
+                        Dòng thông số tóm tắt (hiện trên Card)
+                      </label>
+                      <input
+                        type="text"
+                        value={editing.shortSpec}
+                        onChange={(e) =>
+                          setEditing({ ...editing, shortSpec: e.target.value })
+                        }
+                        className="h-10 w-full border border-card-border bg-background px-3 font-mono text-xs focus:border-foreground focus:outline-none"
+                      />
+                    </div>
+
+                    <div className="sm:col-span-2 flex flex-wrap gap-6 pt-1">
+                      <label className="inline-flex items-center gap-2 text-sm font-medium">
+                        <input
+                          type="checkbox"
+                          checked={editing.inStock}
+                          onChange={(e) =>
+                            setEditing({
+                              ...editing,
+                              inStock: e.target.checked,
+                            })
+                          }
+                          className="h-4 w-4 accent-foreground"
+                        />
+                        Còn hàng tại cửa hàng
+                      </label>
+                      <label className="inline-flex items-center gap-2 text-sm font-medium">
+                        <input
+                          type="checkbox"
+                          checked={editing.featured}
+                          onChange={(e) =>
+                            setEditing({
+                              ...editing,
+                              featured: e.target.checked,
+                            })
+                          }
+                          className="h-4 w-4 accent-foreground"
+                        />
+                        Hiển thị nổi bật ngoài Trang chủ
+                      </label>
+                    </div>
+                  </div>
+                </>
+              ) : (
+                <>
+                  <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                    {(
+                      [
+                        ["cpu", "CPU / Vi xử lý"],
+                        ["gpu", "GPU / Card đồ họa"],
+                        ["ram", "RAM / Khả năng nâng cấp"],
+                        ["storage", "Ổ cứng SSD"],
+                        ["display", "Màn hình"],
+                        ["battery", "Pin & Sạc"],
+                        ["os", "Hệ điều hành"],
+                        ["weight", "Trọng lượng"],
+                        ["warranty", "Chế độ bảo hành"],
+                      ] as const
+                    ).map(([key, label]) => (
+                      <div
+                        key={key}
+                        className={key === "warranty" ? "sm:col-span-2" : ""}
+                      >
+                        <label className="mb-1 block font-mono text-xs uppercase text-muted">
+                          {label}
+                        </label>
+                        <input
+                          type="text"
+                          value={editing.specs[key]}
+                          onChange={(e) =>
+                            setEditing({
+                              ...editing,
+                              specs: {
+                                ...editing.specs,
+                                [key]: e.target.value,
+                              },
+                            })
+                          }
+                          className="h-10 w-full border border-card-border bg-background px-3 text-sm focus:border-foreground focus:outline-none"
+                        />
+                      </div>
+                    ))}
+                  </div>
+
+                  {/* Highlights list */}
+                  <div className="border-t border-card-border pt-5 space-y-3">
+                    <label className="block font-mono text-xs font-semibold uppercase text-muted">
+                      Điểm nổi bật &amp; Cam kết ({editing.highlights.length})
+                    </label>
+                    <div className="space-y-2">
+                      {editing.highlights.map((h, idx) => (
+                        <div
+                          key={idx}
+                          className="flex items-center gap-2 border border-card-border bg-background px-3 py-2 text-sm"
+                        >
+                          <span className="flex-1">{h}</span>
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setEditing({
+                                ...editing,
+                                highlights: editing.highlights.filter(
+                                  (_, i) => i !== idx
+                                ),
+                              })
+                            }
+                            className="text-muted hover:text-red-500"
+                          >
+                            <X className="h-4 w-4" />
+                          </button>
+                        </div>
+                      ))}
+                    </div>
+                    <div className="flex gap-2">
+                      <input
+                        type="text"
+                        value={newHighlight}
+                        onChange={(e) => setNewHighlight(e.target.value)}
+                        placeholder="Thêm 1 điểm nổi bật mới..."
+                        className="h-10 flex-1 border border-card-border bg-background px-3 text-sm focus:border-foreground focus:outline-none"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => {
+                          if (!newHighlight.trim()) return;
+                          setEditing({
+                            ...editing,
+                            highlights: [
+                              ...editing.highlights,
+                              newHighlight.trim(),
+                            ],
+                          });
+                          setNewHighlight("");
+                        }}
+                        className="border border-foreground bg-card px-4 font-mono text-xs font-semibold uppercase text-foreground hover:bg-primary-solid hover:text-primary-solid-text"
+                      >
+                        + Thêm
+                      </button>
+                    </div>
+                  </div>
+                </>
+              )}
+            </div>
+
+            {/* Footer */}
+            <div className="flex items-center justify-between border-t border-card-border bg-stage/50 px-6 py-4">
+              <span className="font-mono text-xs text-muted">
+                Giá hiển thị:{" "}
+                <strong className="text-price">
+                  {formatVnd(editing.price || 0)}
+                </strong>
+              </span>
+              <div className="flex gap-2.5">
+                <button
+                  type="button"
+                  onClick={() => setEditing(null)}
+                  className="border border-card-border bg-card px-5 py-2.5 font-mono text-xs uppercase text-muted hover:border-foreground hover:text-foreground"
+                >
+                  Hủy
+                </button>
+                <button
+                  type="submit"
+                  className="bg-primary-solid px-6 py-2.5 font-mono text-xs font-semibold uppercase tracking-wider text-primary-solid-text hover:opacity-90"
+                >
+                  Lưu sản phẩm
+                </button>
+              </div>
+            </div>
+          </form>
+        </div>
+      )}
+    </div>
+  );
+}
