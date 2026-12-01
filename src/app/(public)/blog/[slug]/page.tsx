@@ -14,7 +14,7 @@ import {
   List,
   Wrench,
 } from "lucide-react";
-import { BLOG_POSTS, SERVICES, STORE_INFO } from "@/data/mockData";
+import { BLOG_POSTS, SERVICES, STORE_INFO, getVisualImageUrl } from "@/data/mockData";
 import { TechVisual } from "@/components/brand/TechVisual";
 
 export async function generateStaticParams() {
@@ -29,9 +29,22 @@ export async function generateMetadata({
   const { slug } = await params;
   const post = BLOG_POSTS.find((p) => p.slug === slug);
   if (!post) return { title: "Không tìm thấy bài viết" };
+  const img = getVisualImageUrl(post.visual);
   return {
     title: post.title,
     description: post.excerpt,
+    openGraph: {
+      type: "article",
+      title: post.title,
+      description: post.excerpt,
+      images: [{ url: img, width: 1200, height: 675, alt: post.title }],
+    },
+    twitter: {
+      card: "summary_large_image",
+      title: post.title,
+      description: post.excerpt,
+      images: [img],
+    },
   };
 }
 

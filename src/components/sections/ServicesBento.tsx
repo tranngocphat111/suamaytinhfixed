@@ -57,9 +57,9 @@ export function ServicesBento() {
                   </p>
                 </div>
 
-                <div className="mt-6 flex items-end justify-between gap-3 border-t border-card-border pt-4">
+                <div className="mt-6 flex flex-wrap items-end justify-between gap-2 border-t border-card-border pt-4">
                   <div className="min-w-0">
-                    <p className="font-display text-lg font-extrabold tracking-tight text-price sm:text-xl whitespace-nowrap">
+                    <p className="font-display text-base font-extrabold tracking-tight text-price sm:text-xl">
                       {svc.priceText}
                     </p>
                     <p className="mt-0.5 font-mono text-xs text-muted">

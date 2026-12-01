@@ -9,7 +9,7 @@ import {
   ShieldCheck,
   Check,
 } from "lucide-react";
-import { PRODUCTS, STORE_INFO, formatVnd } from "@/data/mockData";
+import { PRODUCTS, STORE_INFO, formatVnd, getVisualImageUrl } from "@/data/mockData";
 import { ProductGalleryClient } from "@/components/products/ProductGalleryClient";
 import { BookingForm } from "@/components/sections/BookingForm";
 import { TechVisual } from "@/components/brand/TechVisual";
@@ -26,9 +26,22 @@ export async function generateMetadata({
   const { slug } = await params;
   const product = PRODUCTS.find((p) => p.slug === slug);
   if (!product) return { title: "Không tìm thấy sản phẩm" };
+  const img = getVisualImageUrl(product.visual);
+  const desc = `${product.name} — ${product.shortSpec}. Giá ${formatVnd(product.price)}, ${product.warranty}.`;
   return {
     title: product.name,
-    description: `${product.name} — ${product.shortSpec}. Giá ${formatVnd(product.price)}, ${product.warranty}.`,
+    description: desc,
+    openGraph: {
+      title: `${product.name} · ${formatVnd(product.price)} | FIXED`,
+      description: desc,
+      images: [{ url: img, width: 1200, height: 675, alt: product.name }],
+    },
+    twitter: {
+      card: "summary_large_image",
+      title: `${product.name} · ${formatVnd(product.price)}`,
+      description: desc,
+      images: [img],
+    },
   };
 }
 

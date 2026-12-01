@@ -25,13 +25,46 @@ const jetbrainsMono = JetBrains_Mono({
   weight: ["400", "500", "600", "700"],
 });
 
+const SITE_URL =
+  process.env.NEXT_PUBLIC_SITE_URL ||
+  (process.env.VERCEL_PROJECT_PRODUCTION_URL
+    ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`
+    : process.env.VERCEL_URL
+      ? `https://${process.env.VERCEL_URL}`
+      : "https://suamaytinhfixed.com");
+
 export const metadata: Metadata = {
+  metadataBase: new URL(SITE_URL),
   title: {
     default: "FIXED — Sửa Chữa & Nâng Cấp Laptop Tân Phú, TP.HCM",
     template: "%s | FIXED — Sửa Máy Tính & Laptop",
   },
   description:
     "Trung tâm sửa chữa, nâng cấp laptop & PC chuyên sâu tại 243 Tân Sơn Nhì, Tân Phú, TP.HCM. Sửa lấy liền, ngồi xem trực tiếp, báo giá trước minh bạch, bảo hành uy tín.",
+  openGraph: {
+    type: "website",
+    locale: "vi_VN",
+    url: "/",
+    siteName: "FIXED — Sửa Máy Tính & Laptop",
+    title: "FIXED — Sửa Laptop Nhanh, Chuẩn & Minh Bạch",
+    description:
+      "Kiểm tra miễn phí 100%, báo giá rõ ràng trước khi sửa, ngồi xem lấy liền trong ngày tại 243 Tân Sơn Nhì, Tân Phú, TP.HCM.",
+    images: [
+      {
+        url: "/images/hero-laptop.jpg",
+        width: 1200,
+        height: 675,
+        alt: "FIXED — Sửa Chữa & Nâng Cấp Laptop Chuyên Sâu",
+      },
+    ],
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "FIXED — Sửa Laptop Nhanh, Chuẩn & Minh Bạch",
+    description:
+      "Kiểm tra miễn phí 100%, báo giá rõ ràng trước khi sửa tại 243 Tân Sơn Nhì, Tân Phú, TP.HCM.",
+    images: ["/images/hero-laptop.jpg"],
+  },
 };
 
 export default function RootLayout({

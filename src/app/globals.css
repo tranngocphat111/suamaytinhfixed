@@ -48,13 +48,16 @@
 html {
   scroll-behavior: smooth;
   font-size: 16.5px;
+  overflow-x: clip;
+  max-width: 100%;
 }
 
 body {
   background-color: var(--background);
   color: var(--foreground);
   font-family: var(--font-sans-body), ui-sans-serif, system-ui, sans-serif;
-  overflow-x: hidden;
+  overflow-x: clip;
+  max-width: 100%;
 }
 
 .engineering-grid {

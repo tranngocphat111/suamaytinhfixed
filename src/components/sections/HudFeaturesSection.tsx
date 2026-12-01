@@ -11,7 +11,7 @@ export function HudFeaturesSection() {
     HUD_FEATURES.find((f) => f.id === activeId) ?? HUD_FEATURES[0];
 
   return (
-    <section className="border-b border-card-border bg-card py-20 sm:py-28">
+    <section className="overflow-x-clip border-b border-card-border bg-card py-20 sm:py-28">
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         <Reveal className="mb-14 max-w-2xl">
           <span className="font-mono text-[11px] font-semibold uppercase tracking-[0.18em] text-muted">
@@ -25,7 +25,7 @@ export function HudFeaturesSection() {
         <div className="grid grid-cols-1 items-center gap-12 lg:grid-cols-12">
           {/* Left: Smart-Drone HUD Technical Graphic */}
           <Reveal className="lg:col-span-6">
-            <div className="relative mx-auto flex aspect-square max-w-lg items-center justify-center border border-card-border bg-stage p-6 sm:p-10">
+            <div className="relative mx-auto flex aspect-square max-w-lg items-center justify-center overflow-hidden border border-card-border bg-stage p-6 sm:p-10">
               {/* Slow architectural rotating dashed HUD ring */}
               <motion.svg
                 viewBox="0 0 400 400"

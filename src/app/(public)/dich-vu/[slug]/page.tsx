@@ -21,6 +21,7 @@ import {
   findServiceSkuBySlug,
   getAllServiceSlugs,
   getSkuSlug,
+  getVisualImageUrl,
 } from "@/data/mockData";
 import { TechVisual } from "@/components/brand/TechVisual";
 import { ServiceDetailClient } from "@/components/services/ServiceDetailClient";
@@ -39,18 +40,43 @@ export async function generateMetadata({
   const { slug } = await params;
   const service = SERVICES.find((s) => s.slug === slug);
   if (service) {
+    const img = getVisualImageUrl(service.visual);
     return {
       title: `${service.title} Tân Phú, TP.HCM`,
       description: service.summary,
+      openGraph: {
+        title: `${service.title} — ${service.priceText} | FIXED`,
+        description: service.summary,
+        images: [{ url: img, width: 1200, height: 675, alt: service.title }],
+      },
+      twitter: {
+        card: "summary_large_image",
+        title: `${service.title} — ${service.priceText}`,
+        description: service.summary,
+        images: [img],
+      },
     };
   }
   const skuMatch = findServiceSkuBySlug(slug);
   if (skuMatch) {
+    const img = getVisualImageUrl(skuMatch.sku.visual);
+    const desc =
+      skuMatch.sku.description ||
+      `${skuMatch.sku.name} lấy liền trong ${skuMatch.sku.turnaround}, bảo hành ${skuMatch.sku.warranty} tại 243 Tân Sơn Nhì, Tân Phú.`;
     return {
       title: `${skuMatch.sku.name} — ${skuMatch.sku.priceLabel}`,
-      description:
-        skuMatch.sku.description ||
-        `${skuMatch.sku.name} lấy liền trong ${skuMatch.sku.turnaround}, bảo hành ${skuMatch.sku.warranty} tại 243 Tân Sơn Nhì, Tân Phú.`,
+      description: desc,
+      openGraph: {
+        title: `${skuMatch.sku.name} (${skuMatch.sku.priceLabel}) | FIXED`,
+        description: desc,
+        images: [{ url: img, width: 1200, height: 675, alt: skuMatch.sku.name }],
+      },
+      twitter: {
+        card: "summary_large_image",
+        title: `${skuMatch.sku.name} — ${skuMatch.sku.priceLabel}`,
+        description: desc,
+        images: [img],
+      },
     };
   }
   return { title: "Không tìm thấy dịch vụ" };

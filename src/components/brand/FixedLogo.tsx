@@ -18,7 +18,7 @@ export function FixedLogo({
 }: FixedLogoProps) {
   const svgHeightClass =
     size === "sm"
-      ? "h-8"
+      ? "h-6 sm:h-8"
       : size === "lg"
         ? "h-12"
         : "h-10";
