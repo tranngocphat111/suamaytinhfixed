@@ -4,7 +4,13 @@ import React, { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { Search, X, ArrowUpRight, Wrench, Laptop, FileText } from "lucide-react";
-import { BLOG_POSTS, PRODUCTS, SERVICES, formatVnd } from "@/data/mockData";
+import {
+  BLOG_POSTS,
+  PRODUCTS,
+  SERVICES,
+  formatVnd,
+  getVisualImageUrl,
+} from "@/data/mockData";
 
 interface SearchModalProps {
   open: boolean;
@@ -173,17 +179,26 @@ export function SearchModal({ open, onClose }: SearchModalProps) {
                     key={p.slug}
                     href={`/san-pham/${p.slug}`}
                     onClick={onClose}
-                    className="group flex items-center justify-between border border-transparent bg-background/60 px-3 py-2 transition-colors hover:border-foreground/25 hover:bg-stage"
+                    className="group flex items-center justify-between gap-3 border border-transparent bg-background/60 p-2 transition-colors hover:border-foreground/25 hover:bg-stage"
                   >
-                    <div className="min-w-0 pr-3">
-                      <p className="truncate text-xs font-medium text-foreground">
-                        {p.name}
-                      </p>
-                      <p className="truncate font-mono text-[10px] text-muted">
-                        {p.shortSpec}
-                      </p>
+                    <div className="flex min-w-0 items-center gap-3">
+                      <div className="h-12 w-16 shrink-0 overflow-hidden border border-card-border bg-stage">
+                        <img
+                          src={getVisualImageUrl(p.visual)}
+                          alt={p.name}
+                          className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
+                        />
+                      </div>
+                      <div className="min-w-0">
+                        <p className="truncate text-sm font-semibold text-foreground">
+                          {p.name}
+                        </p>
+                        <p className="truncate font-mono text-[11px] text-muted">
+                          {p.shortSpec}
+                        </p>
+                      </div>
                     </div>
-                    <span className="shrink-0 font-mono text-xs font-semibold text-foreground">
+                    <span className="shrink-0 font-display text-sm font-extrabold text-price">
                       {formatVnd(p.price)}
                     </span>
                   </Link>

@@ -4,7 +4,13 @@ import React, { useMemo, useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { Search, ArrowUpRight } from "lucide-react";
-import { BLOG_POSTS, PRODUCTS, SERVICES, formatVnd } from "@/data/mockData";
+import {
+  BLOG_POSTS,
+  PRODUCTS,
+  SERVICES,
+  formatVnd,
+  getVisualImageUrl,
+} from "@/data/mockData";
 
 type ScopeTab = "all" | "services" | "products" | "blog";
 
@@ -159,15 +165,24 @@ export function SearchPageClient() {
                 <Link
                   key={p.slug}
                   href={`/san-pham/${p.slug}`}
-                  className="flex flex-col justify-between gap-2 px-5 py-4 transition-colors hover:bg-stage/60 sm:flex-row sm:items-center"
+                  className="group flex flex-col justify-between gap-3 px-5 py-4 transition-colors hover:bg-stage/60 sm:flex-row sm:items-center"
                 >
-                  <div>
-                    <p className="text-sm font-bold text-foreground">
-                      {p.name}
-                    </p>
-                    <p className="mt-0.5 font-mono text-[11px] text-muted">
-                      {p.shortSpec}
-                    </p>
+                  <div className="flex min-w-0 items-center gap-4">
+                    <div className="h-14 w-20 shrink-0 overflow-hidden border border-card-border bg-stage">
+                      <img
+                        src={getVisualImageUrl(p.visual)}
+                        alt={p.name}
+                        className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
+                      />
+                    </div>
+                    <div className="min-w-0">
+                      <p className="truncate text-sm font-bold text-foreground group-hover:underline">
+                        {p.name}
+                      </p>
+                      <p className="mt-0.5 truncate font-mono text-xs text-muted">
+                        {p.shortSpec}
+                      </p>
+                    </div>
                   </div>
                   <span className="shrink-0 font-display text-lg font-extrabold text-price">
                     {formatVnd(p.price)}
