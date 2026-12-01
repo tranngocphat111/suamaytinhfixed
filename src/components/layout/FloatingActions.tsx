@@ -2,6 +2,7 @@
 
 import React, { useEffect, useState } from "react";
 import { ArrowUp, Phone, MessageCircle } from "lucide-react";
+import { FacebookIcon } from "@/components/ui/FacebookIcon";
 import { STORE_INFO } from "@/data/mockData";
 
 export function FloatingActions() {
@@ -26,6 +27,17 @@ export function FloatingActions() {
           <ArrowUp className="h-4 w-4" />
         </button>
       )}
+
+      <a
+        href={STORE_INFO.facebookUrl}
+        target="_blank"
+        rel="noreferrer"
+        aria-label="Facebook Sửa Laptop Fixed"
+        title="Facebook Sửa Laptop Fixed"
+        className="flex h-11 w-11 items-center justify-center border border-card-border bg-card text-foreground transition-colors hover:border-[#1877f2] hover:bg-[#1877f2] hover:text-white"
+      >
+        <FacebookIcon className="h-4 w-4" />
+      </a>
 
       <a
         href={STORE_INFO.zaloUrl}

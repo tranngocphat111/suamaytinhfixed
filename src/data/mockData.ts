@@ -8,7 +8,8 @@ export const STORE_INFO = {
   hotlineRaw: "0909450122",
   zaloUrl: "https://zalo.me/0909450122",
   email: "sualaptopfixed@gmail.com",
-  facebookUrl: "https://www.facebook.com/profile.php?id=61580673347682",
+  facebookUrl: "https://www.facebook.com/sualaptopfixed",
+  facebookHandle: "facebook.com/sualaptopfixed",
   mapsUrl:
     "https://www.google.com/maps/place/S%E1%BB%ADa+m%C3%A1y+t%C3%ADnh+Fixed/@10.797811,106.631376,17z/data=!4m6!3m5!1s0x317529136a9764e9:0xd36063123403ba4d!8m2!3d10.7978109!4d106.6313759!16s%2Fg%2F11z37q1syv?hl=vi",
   mapsEmbedUrl:

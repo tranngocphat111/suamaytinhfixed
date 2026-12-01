@@ -8,6 +8,7 @@ import {
   ShieldCheck,
   ArrowUpRight,
 } from "lucide-react";
+import { FacebookIcon } from "@/components/ui/FacebookIcon";
 import { FixedLogo } from "@/components/brand/FixedLogo";
 import { STORE_INFO } from "@/data/mockData";
 
@@ -72,6 +73,17 @@ export function Footer() {
                   className="hover:underline"
                 >
                   {STORE_INFO.email}
+                </a>
+              </div>
+              <div className="flex items-center gap-2.5">
+                <FacebookIcon className="h-3.5 w-3.5 shrink-0 text-muted" />
+                <a
+                  href={STORE_INFO.facebookUrl}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="hover:underline"
+                >
+                  {STORE_INFO.facebookHandle}
                 </a>
               </div>
               <div className="flex items-start gap-2.5">

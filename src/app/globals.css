@@ -11,7 +11,7 @@
   --muted: #526075;
   --primary-solid: #111111;
   --primary-solid-text: #ffffff;
-  --price-accent: #dc2626;
+  --price-accent: #0f172a;
   --grid-line: rgba(15, 23, 42, 0.045);
   --watermark: rgba(15, 23, 42, 0.055);
 }
@@ -25,7 +25,7 @@
   --muted: #94a3b8;
   --primary-solid: #ffffff;
   --primary-solid-text: #0b0f19;
-  --price-accent: #fb7185;
+  --price-accent: #f8fafc;
   --grid-line: rgba(248, 250, 252, 0.045);
   --watermark: rgba(248, 250, 252, 0.075);
 }

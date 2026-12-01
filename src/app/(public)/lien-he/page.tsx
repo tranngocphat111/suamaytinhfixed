@@ -8,6 +8,7 @@ import {
   MessageCircle,
   ExternalLink,
 } from "lucide-react";
+import { FacebookIcon } from "@/components/ui/FacebookIcon";
 import { STORE_INFO } from "@/data/mockData";
 import { BookingForm } from "@/components/sections/BookingForm";
 import { ReviewsAndWorkshop } from "@/components/sections/ReviewsAndWorkshop";
@@ -94,6 +95,23 @@ export default function ContactPage() {
                         className="mt-0.5 block text-foreground hover:underline"
                       >
                         {STORE_INFO.email}
+                      </a>
+                    </div>
+                  </div>
+
+                  <div className="flex items-start gap-3">
+                    <FacebookIcon className="mt-0.5 h-4 w-4 shrink-0 text-muted" />
+                    <div>
+                      <p className="font-mono text-[10px] uppercase tracking-wider text-muted">
+                        Facebook Fanpage
+                      </p>
+                      <a
+                        href={STORE_INFO.facebookUrl}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="mt-0.5 block font-medium text-foreground hover:underline"
+                      >
+                        {STORE_INFO.facebookHandle}
                       </a>
                     </div>
                   </div>
