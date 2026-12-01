@@ -155,7 +155,8 @@ export function Navbar() {
     return () => document.removeEventListener("mousedown", onClickOutside);
   }, []);
 
-  const isServiceRoute = pathname.startsWith("/dich-vu");
+  const isServiceRoute =
+    pathname.startsWith("/dich-vu") && pathname !== "/dich-vu/sua-laptop";
 
   return (
     <>
