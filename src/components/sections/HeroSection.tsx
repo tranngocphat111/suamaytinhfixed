@@ -116,7 +116,7 @@ export function HeroSection() {
             >
               <a
                 href="#dat-lich"
-                className="group inline-flex items-center gap-3 rounded-full bg-primary-solid py-3.5 pr-4 pl-7 text-xs font-semibold uppercase tracking-[0.12em] text-primary-solid-text transition-transform duration-200 hover:-translate-y-0.5 hover:opacity-95"
+                className="group inline-flex items-center gap-3 rounded-full bg-primary-solid py-3.5 pr-4 pl-7 text-xs font-semibold uppercase tracking-[0.12em] text-primary-solid-text transition-opacity duration-200 hover:opacity-90"
               >
                 <span>Đặt lịch sửa ngay</span>
                 <span className="flex h-7 w-7 items-center justify-center rounded-full bg-background/15 transition-transform duration-300 group-hover:translate-x-0.5">
@@ -128,7 +128,7 @@ export function HeroSection() {
                 href={STORE_INFO.zaloUrl}
                 target="_blank"
                 rel="noreferrer"
-                className="inline-flex items-center gap-2 rounded-full border border-foreground/25 bg-card/85 px-6 py-3.5 text-xs font-semibold uppercase tracking-[0.12em] text-foreground backdrop-blur-sm transition-all duration-200 hover:-translate-y-0.5 hover:border-foreground hover:bg-card"
+                className="inline-flex items-center gap-2 rounded-full border border-foreground/25 bg-card/85 px-6 py-3.5 text-xs font-semibold uppercase tracking-[0.12em] text-foreground backdrop-blur-sm transition-colors duration-200 hover:border-foreground hover:bg-card"
               >
                 <MessageCircle className="h-4 w-4" />
                 <span>Nhắn Zalo 5 phút</span>

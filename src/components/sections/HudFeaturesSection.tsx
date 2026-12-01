@@ -65,12 +65,12 @@ export function HudFeaturesSection() {
                 <line x1="355" y1="200" x2="388" y2="200" stroke="currentColor" strokeWidth="1" />
               </svg>
 
-              {/* Top-down Mainboard Studio Image */}
-              <div className="relative z-10 h-[76%] w-[76%] overflow-hidden border border-foreground/15 bg-card">
+              {/* Top-down Transparent Mainboard Cutout floating directly over HUD rings */}
+              <div className="relative z-10 flex w-[82%] items-center justify-center">
                 <img
-                  src="/images/hud-mainboard.jpg"
+                  src="/images/hud-mainboard.png"
                   alt="Kiểm tra phần cứng và mainboard chuyên sâu tại Fixed"
-                  className="h-full w-full object-cover transition-transform duration-700 hover:scale-105"
+                  className="h-auto w-full object-contain drop-shadow-[0_18px_28px_rgba(15,23,42,0.18)]"
                 />
               </div>
 

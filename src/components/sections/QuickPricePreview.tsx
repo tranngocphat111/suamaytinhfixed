@@ -64,7 +64,7 @@ export function QuickPricePreview() {
           </div>
           <Link
             href="/bao-gia"
-            className="inline-flex items-center gap-2 border border-foreground/20 bg-background px-5 py-2.5 font-mono text-xs font-semibold uppercase tracking-[0.12em] text-foreground transition-all duration-200 hover:-translate-y-0.5 hover:border-foreground hover:bg-primary-solid hover:text-primary-solid-text"
+            className="inline-flex items-center gap-2 border border-foreground/20 bg-background px-5 py-2.5 font-mono text-xs font-semibold uppercase tracking-[0.12em] text-foreground transition-colors duration-200 hover:border-foreground hover:bg-primary-solid hover:text-primary-solid-text"
           >
             <span>Xem bảng giá chi tiết</span>
             <ArrowUpRight className="h-4 w-4" />

@@ -46,7 +46,7 @@ export function ReviewsAndWorkshop() {
           <StaggerGroup className="grid grid-cols-1 gap-4 md:grid-cols-3">
             {REVIEWS.map((rv) => (
               <StaggerItem key={rv.id} className="h-full">
-                <div className="flex h-full flex-col justify-between border border-card-border bg-background p-6 transition-all duration-300 hover:-translate-y-0.5 hover:border-foreground/40">
+                <div className="flex h-full flex-col justify-between border border-card-border bg-background p-6 transition-colors duration-300 hover:border-foreground/40">
                   <div>
                     <div className="flex items-center justify-between">
                       <div className="flex items-center gap-1 text-amber-500">

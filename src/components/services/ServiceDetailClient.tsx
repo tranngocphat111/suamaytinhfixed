@@ -185,7 +185,7 @@ export function ServiceDetailClient({
             return (
               <div
                 key={sku.id}
-                className="group flex flex-col justify-between border border-card-border bg-card transition-all duration-300 hover:-translate-y-1 hover:border-foreground"
+                className="group flex flex-col justify-between border border-card-border bg-card transition-colors duration-300 hover:border-foreground"
               >
                 <Link href={skuHref} className="block">
                   <TechVisual

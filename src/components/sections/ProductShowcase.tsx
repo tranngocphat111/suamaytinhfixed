@@ -82,7 +82,7 @@ export function ProductShowcase() {
             <Link
               key={product.slug}
               href={`/san-pham/${product.slug}`}
-              className="group flex flex-col justify-between border border-card-border bg-card transition-all duration-300 hover:-translate-y-1 hover:border-foreground"
+              className="group flex flex-col justify-between border border-card-border bg-card transition-colors duration-300 hover:border-foreground"
             >
               <div>
                 <TechVisual
@@ -126,7 +126,7 @@ export function ProductShowcase() {
         <Reveal className="mt-10 flex justify-center">
           <Link
             href="/san-pham"
-            className="inline-flex items-center gap-2 border border-foreground/20 bg-card px-7 py-3 font-mono text-xs font-semibold uppercase tracking-[0.14em] text-foreground transition-all duration-200 hover:-translate-y-0.5 hover:border-foreground hover:bg-primary-solid hover:text-primary-solid-text"
+            className="inline-flex items-center gap-2 border border-foreground/20 bg-card px-7 py-3 font-mono text-xs font-semibold uppercase tracking-[0.14em] text-foreground transition-colors duration-200 hover:border-foreground hover:bg-primary-solid hover:text-primary-solid-text"
           >
             <span>Xem toàn bộ kho máy &amp; linh kiện</span>
             <ArrowUpRight className="h-4 w-4" />

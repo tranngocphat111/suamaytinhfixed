@@ -336,7 +336,7 @@ export default async function BlogDetailPage({
               <Link
                 key={item.slug}
                 href={`/blog/${item.slug}`}
-                className="group flex flex-col justify-between border border-card-border bg-background transition-all duration-300 hover:-translate-y-1 hover:border-foreground"
+                className="group flex flex-col justify-between border border-card-border bg-background transition-colors duration-300 hover:border-foreground"
               >
                 <div>
                   <TechVisual

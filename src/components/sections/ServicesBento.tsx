@@ -24,7 +24,7 @@ export function ServicesBento() {
           </div>
           <Link
             href="/dich-vu"
-            className="inline-flex items-center gap-2 border border-foreground/20 bg-card px-5 py-2.5 font-mono text-xs font-semibold uppercase tracking-[0.12em] text-foreground transition-all duration-200 hover:-translate-y-0.5 hover:border-foreground hover:bg-primary-solid hover:text-primary-solid-text"
+            className="inline-flex items-center gap-2 border border-foreground/20 bg-card px-5 py-2.5 font-mono text-xs font-semibold uppercase tracking-[0.12em] text-foreground transition-colors duration-200 hover:border-foreground hover:bg-primary-solid hover:text-primary-solid-text"
           >
             <span>Tất cả {SERVICES.length} dịch vụ</span>
             <ArrowUpRight className="h-4 w-4" />
@@ -37,7 +37,7 @@ export function ServicesBento() {
             <StaggerItem key={svc.slug} className="h-full">
               <Link
                 href={`/dich-vu/${svc.slug}`}
-                className="group relative flex h-full flex-col justify-between border border-card-border bg-card p-6 transition-all duration-300 hover:-translate-y-1 hover:border-foreground"
+                className="group relative flex h-full flex-col justify-between border border-card-border bg-card p-6 transition-colors duration-300 hover:border-foreground"
               >
                 <div>
                   <div className="flex items-center justify-between">
@@ -76,7 +76,7 @@ export function ServicesBento() {
 
           {/* 6th Card: High-Contrast Solid Dark CTA */}
           <StaggerItem className="h-full">
-            <div className="flex h-full flex-col justify-between border border-foreground bg-primary-solid p-6 text-primary-solid-text transition-transform duration-300 hover:-translate-y-1">
+            <div className="flex h-full flex-col justify-between border border-foreground bg-primary-solid p-6 text-primary-solid-text">
               <div>
                 <div className="flex items-center justify-between">
                   <span className="font-mono text-[11px] uppercase tracking-[0.16em] opacity-75">

@@ -43,7 +43,7 @@ export function ProcessSection() {
             <StaggerGroup className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               {REPAIR_PROCESS.map((item) => (
                 <StaggerItem key={item.step} className="h-full">
-                  <div className="group flex h-full flex-col justify-between border border-card-border bg-card p-6 transition-all duration-300 hover:-translate-y-0.5 hover:border-foreground">
+                  <div className="group flex h-full flex-col justify-between border border-card-border bg-card p-6 transition-colors duration-300 hover:border-foreground">
                     <div>
                       <div className="flex items-center justify-between">
                         <span className="flex h-9 w-9 items-center justify-center border border-foreground/20 bg-stage font-mono text-xs font-bold text-foreground transition-colors group-hover:border-foreground group-hover:bg-primary-solid group-hover:text-primary-solid-text">
