@@ -15,6 +15,7 @@ import {
   type AdminLead,
   type LeadStatus,
 } from "@/data/mockData";
+import { AdminPagination } from "@/components/admin/AdminPagination";
 
 const STATUSES: ("Tất cả" | LeadStatus)[] = [
   "Tất cả",
@@ -67,6 +68,8 @@ export default function AdminLeadsPage() {
     "Tất cả"
   );
   const [query, setQuery] = useState("");
+  const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(5);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [noteDraft, setNoteDraft] = useState("");
   const [savedNotice, setSavedNotice] = useState(false);
@@ -100,6 +103,13 @@ export default function AdminLeadsPage() {
       return true;
     });
   }, [leads, statusFilter, query]);
+
+  const totalPages = Math.max(1, Math.ceil(filtered.length / pageSize));
+  const safePage = Math.min(page, totalPages);
+  const paginated = filtered.slice(
+    (safePage - 1) * pageSize,
+    safePage * pageSize
+  );
 
   const selectedLead = leads.find((l) => l.id === selectedId) ?? null;
 
@@ -252,7 +262,7 @@ export default function AdminLeadsPage() {
             </tr>
           </thead>
           <tbody className="divide-y divide-card-border">
-            {filtered.map((lead) => (
+            {paginated.map((lead) => (
               <tr key={lead.id} className="transition-colors hover:bg-stage/40">
                 <td className="px-4 py-3.5 align-top">
                   <p className="font-mono text-xs font-bold text-foreground">
@@ -319,6 +329,13 @@ export default function AdminLeadsPage() {
             ))}
           </tbody>
         </table>
+        <AdminPagination
+          totalItems={filtered.length}
+          page={safePage}
+          pageSize={pageSize}
+          onPageChange={setPage}
+          onPageSizeChange={setPageSize}
+        />
       </div>
 
       {/* Lead Detail Modal — ZERO backdrop blur! */}

@@ -20,6 +20,7 @@ import {
   slugifyVi,
 } from "@/data/mockData";
 import { ImagePickerField } from "@/components/admin/ImagePickerField";
+import { AdminPagination } from "@/components/admin/AdminPagination";
 
 interface SubServiceRecord {
   id: string;
@@ -74,6 +75,8 @@ export default function AdminServiceItemsPage() {
   const [parentFilter, setParentFilter] = useState("Tất cả");
   const [brandFilter, setBrandFilter] = useState("Tất cả");
   const [query, setQuery] = useState("");
+  const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(10);
 
   const [editing, setEditing] = useState<SubServiceRecord | null>(null);
   const [isNew, setIsNew] = useState(false);
@@ -96,6 +99,13 @@ export default function AdminServiceItemsPage() {
       return true;
     });
   }, [items, parentFilter, brandFilter, query]);
+
+  const totalPages = Math.max(1, Math.ceil(filtered.length / pageSize));
+  const safePage = Math.min(page, totalPages);
+  const paginated = filtered.slice(
+    (safePage - 1) * pageSize,
+    safePage * pageSize
+  );
 
   const openAdd = () => {
     const defaultParent =
@@ -272,7 +282,7 @@ export default function AdminServiceItemsPage() {
             </tr>
           </thead>
           <tbody className="divide-y divide-card-border">
-            {filtered.map((item) => (
+            {paginated.map((item) => (
               <tr key={item.id} className="hover:bg-stage/40">
                 <td className="max-w-md px-4 py-3.5">
                   <div className="flex items-center gap-3.5">
@@ -387,6 +397,13 @@ export default function AdminServiceItemsPage() {
             ))}
           </tbody>
         </table>
+        <AdminPagination
+          totalItems={filtered.length}
+          page={safePage}
+          pageSize={pageSize}
+          onPageChange={setPage}
+          onPageSizeChange={setPageSize}
+        />
       </div>
 
       {/* Add / Edit Sub-Service Modal — ZERO blur! */}

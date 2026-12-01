@@ -22,6 +22,7 @@ import {
   ImagePickerField,
   MultiImageGalleryField,
 } from "@/components/admin/ImagePickerField";
+import { AdminPagination } from "@/components/admin/AdminPagination";
 
 interface AdminProduct {
   slug: string;
@@ -79,6 +80,8 @@ export default function AdminProductsPage() {
   const [query, setQuery] = useState("");
   const [typeFilter, setTypeFilter] = useState<"Tất cả" | "Laptop" | "Linh kiện">("Tất cả");
   const [brandFilter, setBrandFilter] = useState("Tất cả");
+  const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(8);
 
   const [editing, setEditing] = useState<AdminProduct | null>(null);
   const [isNew, setIsNew] = useState(false);
@@ -100,6 +103,13 @@ export default function AdminProductsPage() {
       return true;
     });
   }, [items, query, typeFilter, brandFilter]);
+
+  const totalPages = Math.max(1, Math.ceil(filtered.length / pageSize));
+  const safePage = Math.min(page, totalPages);
+  const paginated = filtered.slice(
+    (safePage - 1) * pageSize,
+    safePage * pageSize
+  );
 
   const openAdd = () => {
     setIsNew(true);
@@ -273,7 +283,7 @@ export default function AdminProductsPage() {
             </tr>
           </thead>
           <tbody className="divide-y divide-card-border">
-            {filtered.map((p) => (
+            {paginated.map((p) => (
               <tr key={p.slug} className="hover:bg-stage/40">
                 <td className="max-w-md px-4 py-3.5">
                   <div className="flex items-center gap-3.5">
@@ -412,6 +422,13 @@ export default function AdminProductsPage() {
             ))}
           </tbody>
         </table>
+        <AdminPagination
+          totalItems={filtered.length}
+          page={safePage}
+          pageSize={pageSize}
+          onPageChange={setPage}
+          onPageSizeChange={setPageSize}
+        />
       </div>
 
       {/* Full-Featured Product Modal — ZERO backdrop blur! */}

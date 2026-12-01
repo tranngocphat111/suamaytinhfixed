@@ -16,6 +16,7 @@ import {
 } from "lucide-react";
 import { BLOG_POSTS, getVisualImageUrl, slugifyVi } from "@/data/mockData";
 import { ImagePickerField } from "@/components/admin/ImagePickerField";
+import { AdminPagination } from "@/components/admin/AdminPagination";
 
 interface BlogSection {
   heading: string;
@@ -59,6 +60,8 @@ export default function AdminBlogPage() {
 
   const [query, setQuery] = useState("");
   const [catFilter, setCatFilter] = useState("Tất cả");
+  const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(5);
   const [editing, setEditing] = useState<AdminPost | null>(null);
   const [isNew, setIsNew] = useState(false);
   const [tab, setTab] = useState<"editor" | "seo" | "preview">("editor");
@@ -76,6 +79,13 @@ export default function AdminBlogPage() {
       return true;
     });
   }, [posts, query, catFilter]);
+
+  const totalPages = Math.max(1, Math.ceil(filtered.length / pageSize));
+  const safePage = Math.min(page, totalPages);
+  const paginated = filtered.slice(
+    (safePage - 1) * pageSize,
+    safePage * pageSize
+  );
 
   const openAdd = () => {
     setIsNew(true);
@@ -202,7 +212,7 @@ export default function AdminBlogPage() {
             </tr>
           </thead>
           <tbody className="divide-y divide-card-border">
-            {filtered.map((post) => (
+            {paginated.map((post) => (
               <tr key={post.slug} className="hover:bg-stage/40">
                 <td className="max-w-md px-4 py-3.5">
                   <div className="flex items-center gap-3.5">
@@ -301,6 +311,13 @@ export default function AdminBlogPage() {
             ))}
           </tbody>
         </table>
+        <AdminPagination
+          totalItems={filtered.length}
+          page={safePage}
+          pageSize={pageSize}
+          onPageChange={setPage}
+          onPageSizeChange={setPageSize}
+        />
       </div>
 
       {/* Full Blog & SEO Editor Modal — ZERO backdrop blur! */}

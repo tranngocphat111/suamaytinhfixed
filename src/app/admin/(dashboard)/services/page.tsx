@@ -19,6 +19,7 @@ import {
   slugifyVi,
 } from "@/data/mockData";
 import { ImagePickerField } from "@/components/admin/ImagePickerField";
+import { AdminPagination } from "@/components/admin/AdminPagination";
 
 interface AdminSku {
   id: string;
@@ -83,6 +84,8 @@ export default function AdminServicesPage() {
 
   const [query, setQuery] = useState("");
   const [catFilter, setCatFilter] = useState("Tất cả");
+  const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(8);
   const [editing, setEditing] = useState<AdminService | null>(null);
   const [isNew, setIsNew] = useState(false);
   const [tab, setTab] = useState<"info" | "skus" | "issues" | "faq">("info");
@@ -113,6 +116,13 @@ export default function AdminServicesPage() {
       return true;
     });
   }, [items, query, catFilter]);
+
+  const totalPages = Math.max(1, Math.ceil(filtered.length / pageSize));
+  const safePage = Math.min(page, totalPages);
+  const paginated = filtered.slice(
+    (safePage - 1) * pageSize,
+    safePage * pageSize
+  );
 
   const openAdd = () => {
     setIsNew(true);
@@ -228,7 +238,7 @@ export default function AdminServicesPage() {
             </tr>
           </thead>
           <tbody className="divide-y divide-card-border">
-            {filtered.map((svc) => (
+            {paginated.map((svc) => (
               <tr key={svc.slug} className="hover:bg-stage/40">
                 <td className="max-w-md px-4 py-3.5">
                   <div className="flex items-center gap-3.5">
@@ -339,6 +349,13 @@ export default function AdminServicesPage() {
             ))}
           </tbody>
         </table>
+        <AdminPagination
+          totalItems={filtered.length}
+          page={safePage}
+          pageSize={pageSize}
+          onPageChange={setPage}
+          onPageSizeChange={setPageSize}
+        />
       </div>
 
       {/* Full 4-Tab Service Editor Modal — ZERO backdrop blur! */}
