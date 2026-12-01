@@ -42,8 +42,8 @@ export default function AdminDashboardLayout({
 
   return (
     <div className="flex min-h-screen bg-background text-foreground">
-      {/* Desktop Sidebar */}
-      <aside className="hidden w-64 shrink-0 flex-col border-r border-card-border bg-card lg:flex">
+      {/* Desktop Sidebar — Sticky full viewport height */}
+      <aside className="sticky top-0 hidden h-screen w-64 shrink-0 flex-col overflow-y-auto border-r border-card-border bg-card lg:flex">
         <div className="border-b border-card-border px-6 py-5">
           <Link href="/admin" className="block">
             <FixedLogo size="sm" />
@@ -155,7 +155,7 @@ export default function AdminDashboardLayout({
       {/* Main Content */}
       <div className="flex min-w-0 flex-1 flex-col">
         {/* Topbar */}
-        <header className="sticky top-0 z-30 flex h-16 items-center justify-between border-b border-card-border bg-card/90 px-4 backdrop-blur-md sm:px-6">
+        <header className="sticky top-0 z-30 flex h-16 items-center justify-between border-b border-card-border bg-card px-4 sm:px-6">
           <div className="flex items-center gap-3">
             <button
               type="button"
