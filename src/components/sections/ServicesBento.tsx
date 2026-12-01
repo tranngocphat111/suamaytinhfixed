@@ -57,16 +57,16 @@ export function ServicesBento() {
                   </p>
                 </div>
 
-                <div className="mt-6 flex items-end justify-between border-t border-card-border pt-4">
-                  <div>
-                    <p className="font-display text-xl font-extrabold tracking-tight text-price">
+                <div className="mt-6 flex items-end justify-between gap-3 border-t border-card-border pt-4">
+                  <div className="min-w-0">
+                    <p className="font-display text-lg font-extrabold tracking-tight text-price sm:text-xl whitespace-nowrap">
                       {svc.priceText}
                     </p>
                     <p className="mt-0.5 font-mono text-xs text-muted">
                       {svc.turnaround}
                     </p>
                   </div>
-                  <span className="font-mono text-xs font-semibold uppercase tracking-[0.1em] text-foreground/75 group-hover:text-foreground">
+                  <span className="shrink-0 whitespace-nowrap font-mono text-xs font-semibold uppercase tracking-[0.08em] text-foreground/75 group-hover:text-foreground">
                     Chi tiết →
                   </span>
                 </div>

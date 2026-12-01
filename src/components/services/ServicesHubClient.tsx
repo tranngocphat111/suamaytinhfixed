@@ -84,16 +84,16 @@ export function ServicesHubClient() {
               </div>
             </div>
 
-            <div className="flex items-center justify-between border-t border-card-border px-6 py-4">
-              <div>
-                <p className="font-display text-xl font-extrabold tracking-tight text-price">
+            <div className="flex items-center justify-between gap-3 border-t border-card-border px-6 py-4">
+              <div className="min-w-0">
+                <p className="font-display text-lg font-extrabold tracking-tight text-price sm:text-xl whitespace-nowrap">
                   {svc.priceText}
                 </p>
                 <p className="mt-0.5 font-mono text-xs text-muted">
                   {svc.warranty}
                 </p>
               </div>
-              <span className="flex h-9 w-9 items-center justify-center border border-card-border text-muted transition-colors group-hover:border-foreground group-hover:bg-primary-solid group-hover:text-primary-solid-text">
+              <span className="flex h-9 w-9 shrink-0 items-center justify-center border border-card-border text-muted transition-colors group-hover:border-foreground group-hover:bg-primary-solid group-hover:text-primary-solid-text">
                 <ArrowUpRight className="h-4 w-4" />
               </span>
             </div>

@@ -192,7 +192,7 @@ export const SERVICES: ServiceItem[] = [
     category: "Nâng cấp",
     featured: true,
     priceFrom: 350000,
-    priceText: "RAM từ 350K · SSD từ 650K",
+    priceText: "RAM 350K · SSD 650K",
     turnaround: "15 – 30 phút",
     warranty: "Bảo hành 36 tháng chính hãng",
     summary:
@@ -494,7 +494,7 @@ export const SERVICES: ServiceItem[] = [
     category: "Vệ sinh & Phần mềm",
     featured: true,
     priceFrom: 150000,
-    priceText: "150.000đ · PM 50.000đ",
+    priceText: "Win 150K · PM 50K",
     turnaround: "30 – 45 phút",
     warranty: "Hỗ trợ từ xa miễn phí",
     summary:
@@ -563,7 +563,7 @@ export const SERVICES: ServiceItem[] = [
     category: "Sửa Main",
     featured: false,
     priceFrom: 450000,
-    priceText: "Kiểm tra 0đ · Báo giá trước",
+    priceText: "Kiểm tra 0đ · Báo trước",
     turnaround: "Trong ngày – 24 giờ",
     warranty: "Bảo hành 3 – 6 tháng",
     summary:

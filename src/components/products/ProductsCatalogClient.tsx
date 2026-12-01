@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useMemo, useState } from "react";
+import React, { useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { RotateCcw } from "lucide-react";
 import { PRODUCTS, formatVnd } from "@/data/mockData";
@@ -37,11 +37,24 @@ const USE_CASES = [
 const PER_PAGE = 8;
 
 export function ProductsCatalogClient() {
+  const catalogTopRef = useRef<HTMLDivElement>(null);
   const [brand, setBrand] = useState<string>("Tất cả");
   const [priceRange, setPriceRange] = useState<string>("all");
   const [useCase, setUseCase] = useState<string>("Tất cả");
   const [sortBy, setSortBy] = useState<"default" | "asc" | "desc">("default");
   const [page, setPage] = useState(1);
+
+  const handlePageChange = (nextPage: number) => {
+    setPage(nextPage);
+    if (catalogTopRef.current) {
+      catalogTopRef.current.scrollIntoView({
+        behavior: "smooth",
+        block: "start",
+      });
+    } else {
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+  };
 
   const filtered = useMemo(() => {
     const list = PRODUCTS.filter((p) => {
@@ -86,7 +99,7 @@ export function ProductsCatalogClient() {
   };
 
   return (
-    <div className="space-y-8">
+    <div ref={catalogTopRef} className="scroll-mt-24 space-y-8">
       {/* Multi-facet Filter Box */}
       <div className="space-y-4 border border-card-border bg-card p-5 sm:p-6">
         {/* Brand row */}
@@ -271,13 +284,21 @@ export function ProductsCatalogClient() {
       {/* Pagination */}
       {totalPages > 1 && (
         <div className="flex items-center justify-center gap-2 pt-2">
+          <button
+            type="button"
+            disabled={safePage <= 1}
+            onClick={() => handlePageChange(safePage - 1)}
+            className="h-9 border border-card-border bg-card px-3 font-mono text-xs text-muted transition-colors hover:border-foreground hover:text-foreground disabled:opacity-40"
+          >
+            ← Trước
+          </button>
           {Array.from({ length: totalPages }).map((_, idx) => {
             const p = idx + 1;
             return (
               <button
                 key={p}
                 type="button"
-                onClick={() => setPage(p)}
+                onClick={() => handlePageChange(p)}
                 className={`flex h-9 w-9 items-center justify-center border font-mono text-xs transition-colors ${
                   safePage === p
                     ? "border-foreground bg-primary-solid text-primary-solid-text"
@@ -288,6 +309,14 @@ export function ProductsCatalogClient() {
               </button>
             );
           })}
+          <button
+            type="button"
+            disabled={safePage >= totalPages}
+            onClick={() => handlePageChange(safePage + 1)}
+            className="h-9 border border-card-border bg-card px-3 font-mono text-xs text-muted transition-colors hover:border-foreground hover:text-foreground disabled:opacity-40"
+          >
+            Sau →
+          </button>
         </div>
       )}
     </div>
