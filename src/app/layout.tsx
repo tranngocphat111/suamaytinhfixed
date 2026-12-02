@@ -51,7 +51,7 @@ export const metadata: Metadata = {
       "Kiểm tra miễn phí 100%, báo giá rõ ràng trước khi sửa, ngồi xem lấy liền trong ngày tại 243 Tân Sơn Nhì, Tân Phú, TP.HCM.",
     images: [
       {
-        url: "/images/og-fixed.png",
+        url: "/images/og-fixed.png?v=2",
         width: 1200,
         height: 630,
         alt: "FIXED — Repair and care your laptop!",
@@ -63,7 +63,7 @@ export const metadata: Metadata = {
     title: "FIXED — Sửa Laptop Nhanh, Chuẩn & Minh Bạch",
     description:
       "Kiểm tra miễn phí 100%, báo giá rõ ràng trước khi sửa tại 243 Tân Sơn Nhì, Tân Phú, TP.HCM.",
-    images: ["/images/og-fixed.png"],
+    images: ["/images/og-fixed.png?v=2"],
   },
 };
 
