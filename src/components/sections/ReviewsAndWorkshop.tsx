@@ -61,6 +61,14 @@ export function ReviewsAndWorkshop() {
                     <p className="mt-4 text-sm leading-relaxed text-foreground/85">
                       &ldquo;{rv.content}&rdquo;
                     </p>
+                    {rv.ownerReply && (
+                      <div className="mt-4 border-l-2 border-card-border bg-stage/50 py-2 pr-3 pl-3 text-xs text-muted">
+                        <span className="font-mono text-[10px] font-semibold uppercase tracking-wider text-foreground">
+                          Phản hồi từ Fixed:
+                        </span>{" "}
+                        {rv.ownerReply}
+                      </div>
+                    )}
                   </div>
 
                   <div className="mt-6 space-y-3 border-t border-card-border pt-4">

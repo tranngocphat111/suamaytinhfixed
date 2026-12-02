@@ -2034,33 +2034,35 @@ export const HUD_FEATURES = [
 export const REVIEWS = [
   {
     id: "rv-1",
-    name: "Anh Minh Tuấn",
-    role: "Giám đốc Công ty TNHH ABC",
+    name: "Văn Thành Nguyễn",
+    role: "Local Guide · 12 bài đánh giá",
     rating: 5,
-    date: "2 tuần trước",
-    service: "Sửa Laptop Dell tắt nguồn",
+    date: "1 tháng trước",
+    service: "Đánh giá Google Maps",
     content:
-      "Laptop Dell của mình bị tắt nguồn đột ngột giữa buổi họp. Mang qua Fixed Tân Sơn Nhì kiểm tra miễn phí, kỹ thuật báo đúng lỗi mạch nguồn và xử lý lấy luôn trong buổi. Giá rõ ràng từ đầu, rất uy tín.",
+      "Sửa chữa uy tín chất lượng. Tiện đường ghé qua thôi nhân viên rất nhiệt tình vui vẻ.",
+    ownerReply: "",
   },
   {
     id: "rv-2",
-    name: "Chị Hương Giang",
-    role: "Kế toán tự do · Tân Phú",
+    name: "Tomoe Yuukai",
+    role: "Khách hàng · Google Maps",
     rating: 5,
-    date: "1 tháng trước",
-    service: "Cứu dữ liệu & Sửa PC",
+    date: "2 tháng trước",
+    service: "Đánh giá Google Maps",
     content:
-      "Máy tính không lên hình mà bên trong toàn bộ file sổ sách Excel của khách. Rất may các bạn ở Fixed xử lý nhanh, cứu nguyên vẹn 100% dữ liệu và tư vấn nâng cấp SSD xong máy chạy mượt hẳn.",
+      "Nhân viên rất nhiệt tình và rất có trách nhiệm, vui vẻ. Mọi người nên đến khi máy có vấn đề để được tư vấn một cách tốt nhất.",
+    ownerReply: "Dạ rất vui vì đã được hỗ trợ ac ạ",
   },
   {
     id: "rv-3",
-    name: "Anh Đức Anh",
-    role: "Chủ quán Cafe · Tân Sơn Nhì",
+    name: "Hải Hoàng",
+    role: "5 bài đánh giá · 2 ảnh",
     rating: 5,
-    date: "1 tháng trước",
-    service: "Cài Windows & Diệt virus",
-    content:
-      "3 máy tính tiền bị nhiễm virus chậm rì, nhờ Fixed xử lý sạch sẽ ngay trong sáng. Kỹ thuật nói chuyện dễ hiểu, không vẽ vời thêm chi phí, bảo hành hỗ trợ qua Ultraview cực nhanh.",
+    date: "3 tháng trước",
+    service: "Đánh giá Google Maps",
+    content: "Nhân viên nhiệt tình, giá thành hợp lý, cảm ơn shop nhiều.",
+    ownerReply: "Dạ em cảm ơn anh ạ",
   },
 ];
 
