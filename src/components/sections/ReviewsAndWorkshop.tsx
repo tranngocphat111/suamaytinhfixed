@@ -71,18 +71,11 @@ export function ReviewsAndWorkshop() {
                     )}
                   </div>
 
-                  <div className="mt-6 space-y-3 border-t border-card-border pt-4">
-                    <div>
-                      <p className="text-sm font-bold text-foreground">
-                        {rv.name}
-                      </p>
-                      <p className="mt-0.5 text-xs text-muted">{rv.role}</p>
-                    </div>
-                    <div>
-                      <span className="inline-block whitespace-nowrap border border-card-border bg-card px-2.5 py-1 font-mono text-[10px] uppercase tracking-wider text-muted">
-                        {rv.service}
-                      </span>
-                    </div>
+                  <div className="mt-6 border-t border-card-border pt-4">
+                    <p className="text-sm font-bold text-foreground">
+                      {rv.name}
+                    </p>
+                    <p className="mt-0.5 text-xs text-muted">{rv.role}</p>
                   </div>
                 </div>
               </StaggerItem>
