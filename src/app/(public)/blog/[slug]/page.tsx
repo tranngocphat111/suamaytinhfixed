@@ -135,7 +135,7 @@ export default async function BlogDetailPage({
                     type={post.visual}
                     imageUrl={post.coverUrl}
                     code={post.category}
-                    label="FIXED TECHNICAL GUIDE"
+                    label="HƯỚNG DẪN KỸ THUẬT FIXED"
                     aspect="video"
                   />
                 </div>
@@ -332,14 +332,9 @@ export default async function BlogDetailPage({
       <section className="bg-card py-16">
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
           <div className="mb-8 flex items-end justify-between">
-            <div>
-              <span className="font-mono text-xs font-semibold uppercase tracking-[0.16em] text-muted">
-                ĐỌC TIẾP · RELATED ARTICLES
-              </span>
-              <h2 className="mt-1 font-display text-2xl font-extrabold tracking-tight text-foreground sm:text-3xl">
-                Bài viết liên quan
-              </h2>
-            </div>
+            <h2 className="font-display text-2xl font-extrabold tracking-tight text-foreground sm:text-3xl">
+              Bài viết liên quan
+            </h2>
             <Link
               href="/blog"
               className="inline-flex items-center gap-1 font-mono text-xs font-semibold uppercase tracking-wider text-muted hover:text-foreground"

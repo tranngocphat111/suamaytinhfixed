@@ -25,10 +25,7 @@ export default async function SearchPage() {
     <div className="pt-24">
       <section className="border-b border-card-border bg-background engineering-grid py-12">
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-          <span className="font-mono text-[10px] uppercase tracking-[0.22em] text-muted">
-            GLOBAL SEARCH · FIXED INDEX
-          </span>
-          <h1 className="mt-2 font-display text-4xl font-bold uppercase tracking-tight text-foreground sm:text-5xl">
+          <h1 className="font-display text-4xl font-bold uppercase tracking-tight text-foreground sm:text-5xl">
             Tìm Kiếm Nhanh
           </h1>
         </div>

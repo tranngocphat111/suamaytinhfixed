@@ -28,10 +28,7 @@ export function ReviewsAndWorkshop({
         <div>
           <Reveal className="mb-10 flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
             <div>
-              <span className="font-mono text-[11px] font-semibold uppercase tracking-[0.18em] text-muted">
-                KHÁCH HÀNG NÓI GÌ VỀ FIXED
-              </span>
-              <h2 className="mt-2 font-display text-3xl leading-[1.18] font-extrabold tracking-[-0.025em] text-foreground text-balance sm:text-4xl">
+              <h2 className="font-display text-3xl leading-[1.18] font-extrabold tracking-[-0.025em] text-foreground text-balance sm:text-4xl">
                 Đánh giá thực tế từ khách hàng
               </h2>
             </div>
@@ -101,10 +98,7 @@ export function ReviewsAndWorkshop({
         <div>
           <Reveal className="mb-8 flex flex-col justify-between gap-2 sm:flex-row sm:items-end">
             <div>
-              <span className="font-mono text-[11px] font-semibold uppercase tracking-[0.18em] text-muted">
-                STUDIO LAB · 243 TÂN SƠN NHÌ
-              </span>
-              <h2 className="mt-2 font-display text-2xl leading-[1.2] font-extrabold tracking-[-0.02em] text-foreground text-balance sm:text-3xl">
+              <h2 className="font-display text-2xl leading-[1.2] font-extrabold tracking-[-0.02em] text-foreground text-balance sm:text-3xl">
                 Xưởng kỹ thuật thực tế
               </h2>
             </div>

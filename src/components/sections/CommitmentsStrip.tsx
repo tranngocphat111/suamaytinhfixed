@@ -30,17 +30,9 @@ export function CommitmentsStrip() {
     <section className="border-b border-card-border bg-card">
       <div className="mx-auto max-w-7xl px-4 py-14 sm:px-6 lg:px-8">
         <Reveal className="mb-8 flex flex-col justify-between gap-2 sm:flex-row sm:items-end">
-          <div>
-            <span className="font-mono text-[11px] font-semibold uppercase tracking-[0.18em] text-muted">
-              GIÁ THẬT · KHÔNG BẤT NGỜ
-            </span>
-            <h2 className="mt-1.5 font-display text-2xl leading-[1.2] font-extrabold tracking-[-0.02em] text-foreground text-balance sm:text-3xl">
-              Cam kết 3 Không tại Fixed
-            </h2>
-          </div>
-          <p className="font-mono text-[11px] uppercase tracking-[0.14em] text-muted">
-            TRANSPARENT REPAIR STANDARD
-          </p>
+          <h2 className="font-display text-2xl leading-[1.2] font-extrabold tracking-[-0.02em] text-foreground text-balance sm:text-3xl">
+            Cam kết 3 Không tại Fixed
+          </h2>
         </Reveal>
 
         <StaggerGroup className="grid grid-cols-1 border border-card-border divide-y md:grid-cols-3 md:divide-x md:divide-y-0 divide-card-border">

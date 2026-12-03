@@ -41,10 +41,7 @@ export function ProductShowcase({
         {/* Header + Sliding Pill Tabs */}
         <Reveal className="mb-10 flex flex-col justify-between gap-6 lg:flex-row lg:items-end">
           <div>
-            <span className="font-mono text-[11px] font-semibold uppercase tracking-[0.18em] text-muted">
-              HARDWARE CATALOG · TEST 25 BƯỚC
-            </span>
-            <h2 className="mt-2 font-display text-3xl leading-[1.18] font-extrabold tracking-[-0.025em] text-foreground text-balance sm:text-4xl">
+            <h2 className="font-display text-3xl leading-[1.18] font-extrabold tracking-[-0.025em] text-foreground text-balance sm:text-4xl">
               Laptop &amp; linh kiện tuyển chọn
             </h2>
           </div>

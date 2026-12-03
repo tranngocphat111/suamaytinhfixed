@@ -442,10 +442,7 @@ export default async function ServiceDetailPage({
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 space-y-10">
           <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
             <div>
-              <span className="font-mono text-xs font-semibold uppercase tracking-[0.16em] text-muted">
-                HẠNG MỤC CHI TIẾT
-              </span>
-              <h2 className="mt-1 font-display text-3xl leading-[1.2] font-extrabold tracking-tight text-foreground sm:text-4xl">
+              <h2 className="font-display text-3xl leading-[1.2] font-extrabold tracking-tight text-foreground sm:text-4xl">
                 Các gói {service.shortTitle} phổ biến
               </h2>
             </div>
@@ -499,14 +496,9 @@ export default async function ServiceDetailPage({
           <div className="grid grid-cols-1 gap-12 lg:grid-cols-12">
             {/* Common issues */}
             <div className="lg:col-span-7 space-y-5">
-              <div>
-                <span className="font-mono text-xs uppercase tracking-[0.16em] text-muted">
-                  CHẨN ĐOÁN NHANH
-                </span>
-                <h2 className="mt-1 font-display text-3xl font-extrabold tracking-tight text-foreground">
-                  Các dấu hiệu &amp; lỗi thường gặp
-                </h2>
-              </div>
+              <h2 className="font-display text-3xl font-extrabold tracking-tight text-foreground">
+                Các dấu hiệu &amp; lỗi thường gặp
+              </h2>
 
               <div className="space-y-3">
                 {service.commonIssues.map((issue, idx) => (
@@ -589,10 +581,7 @@ export default async function ServiceDetailPage({
           {/* FAQ */}
           {service.faqs.length > 0 && (
             <div>
-              <span className="font-mono text-xs uppercase tracking-[0.16em] text-muted">
-                FAQ DỊCH VỤ
-              </span>
-              <h2 className="mt-1 mb-6 font-display text-3xl font-extrabold tracking-tight text-foreground">
+              <h2 className="mb-6 font-display text-3xl font-extrabold tracking-tight text-foreground">
                 Câu hỏi thường gặp
               </h2>
               <FaqAccordion items={service.faqs} />

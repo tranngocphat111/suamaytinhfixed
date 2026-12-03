@@ -157,7 +157,7 @@ export function HeroSection({
                   className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.03]"
                 />
                 <div className="absolute top-3 left-3 border border-foreground/15 bg-card/95 px-3 py-1 font-mono text-[11px] font-semibold uppercase tracking-[0.12em] text-foreground">
-                  FIXED LAB · TÂN SƠN NHÌ
+                  FIXED · TÂN SƠN NHÌ
                 </div>
                 <div className="absolute right-3 bottom-3 border border-foreground/15 bg-card/95 px-3 py-1.5 font-mono text-[11px] tracking-[0.08em] text-foreground">
                   KIỂM TRA: <span className="font-bold text-price">0 VNĐ</span>{" "}

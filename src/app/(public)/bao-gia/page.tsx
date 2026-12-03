@@ -25,10 +25,7 @@ export default async function PricingPage() {
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
           <div className="grid grid-cols-1 items-end gap-8 lg:grid-cols-12">
             <div className="lg:col-span-7">
-              <span className="font-mono text-[10px] uppercase tracking-[0.22em] text-muted">
-                TRANSPARENT PRICING · CẬP NHẬT 2026
-              </span>
-              <h1 className="mt-2 font-display text-3xl leading-[1.18] font-extrabold tracking-[-0.025em] text-foreground text-balance sm:text-5xl">
+              <h1 className="font-display text-3xl leading-[1.18] font-extrabold tracking-[-0.025em] text-foreground text-balance sm:text-5xl">
                 Bảng giá &amp; báo giá nhanh
               </h1>
               <p className="mt-3 max-w-2xl text-sm leading-relaxed text-muted">
@@ -40,10 +37,7 @@ export default async function PricingPage() {
 
             <div className="lg:col-span-5">
               <div className="border border-foreground bg-primary-solid p-6 text-primary-solid-text">
-                <p className="font-mono text-[10px] uppercase tracking-[0.18em] opacity-70">
-                  ZALO DIAGNOSTIC · 5 PHÚT
-                </p>
-                <p className="mt-2 text-sm font-semibold">
+                <p className="text-sm font-semibold">
                   Gửi ảnh lỗi hoặc mã máy qua Zalo — kỹ thuật viên báo giá chuẩn
                   ngay!
                 </p>

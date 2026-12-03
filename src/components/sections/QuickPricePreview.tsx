@@ -60,10 +60,7 @@ export function QuickPricePreview({
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         <Reveal className="mb-10 flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
           <div>
-            <span className="font-mono text-[11px] font-semibold uppercase tracking-[0.18em] text-muted">
-              TRANSPARENT PRICING · BẢNG GIÁ THAM KHẢO
-            </span>
-            <h2 className="mt-2 font-display text-3xl leading-[1.18] font-extrabold tracking-[-0.025em] text-foreground text-balance sm:text-4xl">
+            <h2 className="font-display text-3xl leading-[1.18] font-extrabold tracking-[-0.025em] text-foreground text-balance sm:text-4xl">
               Bảng giá minh bạch
             </h2>
           </div>

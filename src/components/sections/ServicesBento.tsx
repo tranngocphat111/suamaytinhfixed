@@ -26,10 +26,7 @@ export function ServicesBento({
         {/* Section Header */}
         <Reveal className="mb-12 flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
           <div>
-            <span className="font-mono text-[11px] font-semibold uppercase tracking-[0.18em] text-muted">
-              DỊCH VỤ CHÍNH · REPAIR &amp; UPGRADE
-            </span>
-            <h2 className="mt-2 font-display text-3xl leading-[1.18] font-extrabold tracking-[-0.025em] text-foreground text-balance sm:text-4xl">
+            <h2 className="font-display text-3xl leading-[1.18] font-extrabold tracking-[-0.025em] text-foreground text-balance sm:text-4xl">
               Sửa chữa &amp; nâng cấp laptop
             </h2>
           </div>
@@ -90,8 +87,8 @@ export function ServicesBento({
             <div className="flex h-full flex-col justify-between border border-foreground bg-primary-solid p-6 text-primary-solid-text">
               <div>
                 <div className="flex items-center justify-between">
-                  <span className="font-mono text-[11px] uppercase tracking-[0.16em] opacity-75">
-                    QUICK DIAGNOSTIC
+                  <span className="font-mono text-[11px] uppercase tracking-[0.14em] opacity-75">
+                    TƯ VẤN NHANH 5 PHÚT
                   </span>
                   <Wrench className="h-4 w-4 opacity-75" />
                 </div>

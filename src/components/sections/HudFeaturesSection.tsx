@@ -14,10 +14,7 @@ export function HudFeaturesSection() {
     <section className="overflow-x-clip border-b border-card-border bg-card py-20 sm:py-28">
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         <Reveal className="mb-14 max-w-2xl">
-          <span className="font-mono text-[11px] font-semibold uppercase tracking-[0.18em] text-muted">
-            WHY CHOOSE FIXED · PRECISION LAB
-          </span>
-          <h2 className="mt-2 font-display text-3xl leading-[1.18] font-extrabold tracking-[-0.025em] text-foreground text-balance sm:text-4xl">
+          <h2 className="font-display text-3xl leading-[1.18] font-extrabold tracking-[-0.025em] text-foreground text-balance sm:text-4xl">
             Tiêu chuẩn kỹ thuật khác biệt
           </h2>
         </Reveal>
@@ -75,18 +72,18 @@ export function HudFeaturesSection() {
               </div>
 
               {/* HUD Telemetry Callouts */}
-              <div className="absolute top-3 left-3 z-20 border border-foreground/15 bg-card/95 px-2.5 py-1 font-mono text-[11px] font-semibold tracking-[0.1em] text-foreground">
-                CHECK: 0Đ
+              <div className="absolute top-3 left-3 z-20 border border-foreground/15 bg-card/95 px-2.5 py-1 font-mono text-[11px] font-semibold tracking-[0.06em] text-foreground">
+                KIỂM TRA: 0Đ
               </div>
-              <div className="absolute top-3 right-3 z-20 border border-foreground/15 bg-card/95 px-2.5 py-1 font-mono text-[11px] font-semibold tracking-[0.1em] text-foreground">
+              <div className="absolute top-3 right-3 z-20 border border-foreground/15 bg-card/95 px-2.5 py-1 font-mono text-[11px] font-semibold tracking-[0.06em] text-foreground">
                 {activeFeature.telemetry}
               </div>
-              <div className="absolute bottom-3 left-3 z-20 border border-foreground/15 bg-card/95 px-2.5 py-1 font-mono text-[11px] tracking-[0.1em] text-muted">
-                TEMP DROP: -12°C / MX-6
+              <div className="absolute bottom-3 left-3 z-20 border border-foreground/15 bg-card/95 px-2.5 py-1 font-mono text-[11px] tracking-[0.06em] text-muted">
+                GIẢM NHIỆT: -12°C / MX-6
               </div>
-              <div className="absolute right-3 bottom-3 z-20 inline-flex items-center gap-1.5 border border-foreground/15 bg-card/95 px-2.5 py-1 font-mono text-[11px] font-semibold tracking-[0.1em] text-foreground">
+              <div className="absolute right-3 bottom-3 z-20 inline-flex items-center gap-1.5 border border-foreground/15 bg-card/95 px-2.5 py-1 font-mono text-[11px] font-semibold tracking-[0.06em] text-foreground">
                 <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
-                STATUS: READY
+                SẴN SÀNG TIẾP NHẬN
               </div>
             </div>
           </Reveal>

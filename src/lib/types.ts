@@ -218,31 +218,31 @@ export const REPAIR_PROCESS = [
 export const HUD_FEATURES = [
   {
     id: "speed",
-    code: "01 / SPEED",
+    code: "01 / NHANH CHÓNG",
     title: "Sửa nhanh — Lấy liền trong ngày",
     desc: "80% lỗi phần mềm, vệ sinh, nâng cấp RAM/SSD, thay màn hình, pin, bàn phím hoàn tất chỉ sau 15–60 phút. Không giam máy làm gián đoạn công việc.",
-    telemetry: "AVG TIME: 45M",
+    telemetry: "TRUNG BÌNH: 45 PHÚT",
   },
   {
     id: "transparent",
-    code: "02 / TRANSPARENCY",
+    code: "02 / MINH BẠCH",
     title: "Báo giá trước — Ngồi xem trực tiếp",
     desc: "Kiểm tra miễn phí 100%, báo tổng giá rõ ràng trước khi chạm tua-vít. Không tráo linh kiện, không vẽ bệnh, không phụ thu sau khi sửa.",
-    telemetry: "HIDDEN FEE: 0%",
+    telemetry: "PHÍ PHÁT SINH: 0Đ",
   },
   {
     id: "mainboard",
-    code: "03 / DEEP LAB",
+    code: "03 / CHUYÊN SÂU",
     title: "Kỹ thuật chuyên sâu — Xử lý ca khó",
     desc: "Chuyên trị lỗi mainboard, chạm nguồn, IC, vô nước cho Laptop & MacBook. Ưu tiên sửa chuẩn mạch giúp tiết kiệm 60–80% so với thay nguyên main.",
-    telemetry: "MAINBOARD: PRO",
+    telemetry: "MAINBOARD: CHUYÊN SÂU",
   },
   {
     id: "parts",
-    code: "04 / QUALITY",
+    code: "04 / CHẤT LƯỢNG",
     title: "Linh kiện chuẩn — Bảo hành rõ ràng",
     desc: "Nguồn linh kiện tuyển chọn lâu năm, tương thích đúng mã máy. Bảo hành 1 đổi 1 minh bạch từ 3 đến 36 tháng theo từng hạng mục.",
-    telemetry: "WARRANTY: 3-36M",
+    telemetry: "BẢO HÀNH: 3–36 THÁNG",
   },
 ];
 

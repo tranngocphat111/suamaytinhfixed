@@ -117,10 +117,7 @@ export function BookingForm({
   return (
     <div className="border border-card-border bg-card p-6 sm:p-8">
       <div className="mb-6">
-        <span className="font-mono text-[10px] uppercase tracking-[0.2em] text-muted">
-          BOOKING · PHẢN HỒI TRONG 15 PHÚT
-        </span>
-        <h3 className="mt-1.5 font-display text-2xl leading-[1.2] font-extrabold tracking-tight text-foreground sm:text-3xl">
+        <h3 className="font-display text-2xl leading-[1.2] font-extrabold tracking-tight text-foreground sm:text-3xl">
           {title}
         </h3>
         <p className="mt-1.5 text-sm leading-relaxed text-muted">{subtitle}</p>

@@ -31,10 +31,7 @@ export default async function ContactPage() {
     <div className="pt-24">
       <section className="border-b border-card-border bg-background engineering-grid py-14 sm:py-16">
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-          <span className="font-mono text-[10px] uppercase tracking-[0.22em] text-muted">
-            CONTACT &amp; BOOKING · 243 TÂN SƠN NHÌ
-          </span>
-          <h1 className="mt-2 font-display text-3xl leading-[1.18] font-extrabold tracking-[-0.025em] text-foreground text-balance sm:text-5xl">
+          <h1 className="font-display text-3xl leading-[1.18] font-extrabold tracking-[-0.025em] text-foreground text-balance sm:text-5xl">
             Liên hệ &amp; đặt lịch sửa chữa
           </h1>
           <p className="mt-3 max-w-2xl text-sm leading-relaxed text-muted">

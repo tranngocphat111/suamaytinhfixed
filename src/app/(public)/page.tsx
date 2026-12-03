@@ -74,28 +74,18 @@ export default async function HomePage() {
           <div className="grid grid-cols-1 gap-14 lg:grid-cols-12">
             {/* FAQ Left */}
             <Reveal className="lg:col-span-6 space-y-6">
-              <div>
-                <span className="font-mono text-[11px] font-semibold uppercase tracking-[0.18em] text-muted">
-                  FAQ · GIẢI ĐÁP NHANH
-                </span>
-                <h2 className="mt-2 font-display text-3xl leading-[1.2] font-extrabold tracking-[-0.025em] text-foreground text-balance">
-                  Câu hỏi thường gặp
-                </h2>
-              </div>
+              <h2 className="font-display text-3xl leading-[1.2] font-extrabold tracking-[-0.025em] text-foreground text-balance">
+                Câu hỏi thường gặp
+              </h2>
               <FaqAccordion items={HOME_FAQS} />
             </Reveal>
 
             {/* Latest Blog Right */}
             <Reveal delay={0.1} className="lg:col-span-6 space-y-6">
               <div className="flex items-end justify-between">
-                <div>
-                  <span className="font-mono text-[11px] font-semibold uppercase tracking-[0.18em] text-muted">
-                    KNOWLEDGE HUB
-                  </span>
-                  <h2 className="mt-2 font-display text-3xl leading-[1.2] font-extrabold tracking-[-0.025em] text-foreground text-balance">
-                    Kiến thức &amp; bảng giá
-                  </h2>
-                </div>
+                <h2 className="font-display text-3xl leading-[1.2] font-extrabold tracking-[-0.025em] text-foreground text-balance">
+                  Kiến thức &amp; bảng giá
+                </h2>
                 <Link
                   href="/blog"
                   className="inline-flex items-center gap-1 font-mono text-xs font-medium uppercase tracking-[0.12em] text-muted hover:text-foreground"
@@ -139,10 +129,7 @@ export default async function HomePage() {
           <div className="grid grid-cols-1 items-start gap-10 lg:grid-cols-12">
             <Reveal className="lg:col-span-5 space-y-6">
               <div>
-                <span className="font-mono text-[11px] font-semibold uppercase tracking-[0.18em] text-muted">
-                  APPOINTMENT · 243 TÂN SƠN NHÌ
-                </span>
-                <h2 className="mt-2 font-display text-3xl leading-[1.2] font-extrabold tracking-[-0.025em] text-foreground text-balance sm:text-4xl">
+                <h2 className="font-display text-3xl leading-[1.2] font-extrabold tracking-[-0.025em] text-foreground text-balance sm:text-4xl">
                   Đặt lịch trước — Không cần chờ đợi
                 </h2>
                 <p className="mt-3 text-sm leading-relaxed text-muted">

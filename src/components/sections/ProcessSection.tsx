@@ -12,10 +12,7 @@ export function ProcessSection() {
           {/* Left sticky intro + studio photo */}
           <Reveal className="lg:col-span-4 space-y-6 lg:sticky lg:top-24 lg:self-start">
             <div>
-              <span className="font-mono text-[11px] font-semibold uppercase tracking-[0.18em] text-muted">
-                WORKFLOW · 01 — 06
-              </span>
-              <h2 className="mt-2 font-display text-3xl leading-[1.2] font-extrabold tracking-[-0.025em] text-foreground text-balance sm:text-4xl">
+              <h2 className="font-display text-3xl leading-[1.2] font-extrabold tracking-[-0.025em] text-foreground text-balance sm:text-4xl">
                 Quy trình 6 bước minh bạch
               </h2>
               <p className="mt-3 text-sm leading-relaxed text-muted">
