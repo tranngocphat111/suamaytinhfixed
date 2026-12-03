@@ -3,7 +3,7 @@
 import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Lock, ArrowRight, ArrowLeft, Loader2 } from "lucide-react";
+import { Lock, ArrowRight, ArrowLeft, Loader2, Eye, EyeOff } from "lucide-react";
 import { FixedLogo } from "@/components/brand/FixedLogo";
 
 const ADMIN_STORAGE_KEY = "fixed_admin_session";
@@ -26,6 +26,7 @@ export default function AdminLoginPage() {
   const router = useRouter();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
   const [restoring, setRestoring] = useState(true);
   const [error, setError] = useState("");
@@ -158,14 +159,29 @@ export default function AdminLoginPage() {
             <label className="mb-1.5 block font-mono text-xs font-semibold uppercase tracking-[0.14em] text-muted">
               Mật khẩu
             </label>
-            <input
-              type="password"
-              required
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              placeholder="Nhập mật khẩu quản trị..."
-              className="h-10 w-full border border-card-border bg-background px-3 text-sm text-foreground focus:border-foreground focus:outline-none"
-            />
+            <div className="flex items-center border border-card-border bg-background focus-within:border-foreground">
+              <input
+                type={showPassword ? "text" : "password"}
+                required
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                placeholder="Nhập mật khẩu quản trị..."
+                className="h-10 w-full bg-transparent px-3 text-sm text-foreground focus:outline-none"
+              />
+              <button
+                type="button"
+                onClick={() => setShowPassword((prev) => !prev)}
+                aria-label={showPassword ? "Ẩn mật khẩu" : "Hiện mật khẩu"}
+                title={showPassword ? "Ẩn mật khẩu" : "Hiện mật khẩu"}
+                className="flex h-10 w-10 shrink-0 items-center justify-center text-muted transition-colors hover:text-foreground"
+              >
+                {showPassword ? (
+                  <EyeOff className="h-4 w-4" />
+                ) : (
+                  <Eye className="h-4 w-4" />
+                )}
+              </button>
+            </div>
           </div>
 
           {error && (
