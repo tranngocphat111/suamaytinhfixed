@@ -28,7 +28,8 @@ export default function AdminLoginPage() {
         setError(data.error || "Đăng nhập thất bại.");
         return;
       }
-      router.push("/admin");
+      const nextDest = data.user?.role === "EDITOR" ? "/admin/blog" : "/admin";
+      router.push(nextDest);
       router.refresh();
     } catch {
       setError("Không thể kết nối máy chủ.");

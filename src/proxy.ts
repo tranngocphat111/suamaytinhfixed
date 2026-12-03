@@ -2,6 +2,19 @@ import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
 import { ADMIN_COOKIE_NAME, verifySessionToken } from "@/lib/auth";
 
+function isEditorAllowedPage(pathname: string): boolean {
+  return pathname === "/admin/blog" || pathname.startsWith("/admin/blog/");
+}
+
+function isEditorAllowedApi(pathname: string): boolean {
+  return (
+    pathname === "/api/admin/blog" ||
+    pathname.startsWith("/api/admin/blog/") ||
+    pathname === "/api/admin/upload" ||
+    pathname === "/api/admin/media"
+  );
+}
+
 export async function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
 
@@ -20,6 +33,12 @@ export async function proxy(request: NextRequest) {
       loginUrl.searchParams.set("from", pathname);
       return NextResponse.redirect(loginUrl);
     }
+
+    // EDITOR can only access Blog pages — redirect everything else straight to /admin/blog
+    if (session.role !== "ADMIN" && !isEditorAllowedPage(pathname)) {
+      return NextResponse.redirect(new URL("/admin/blog", request.url));
+    }
+
     return NextResponse.next();
   }
 
@@ -31,6 +50,14 @@ export async function proxy(request: NextRequest) {
         { status: 401 }
       );
     }
+
+    if (session.role !== "ADMIN" && !isEditorAllowedApi(pathname)) {
+      return NextResponse.json(
+        { error: "Tài khoản người đăng bài không có quyền thực hiện thao tác này." },
+        { status: 403 }
+      );
+    }
+
     return NextResponse.next();
   }
 

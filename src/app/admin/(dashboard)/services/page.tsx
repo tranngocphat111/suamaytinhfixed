@@ -15,6 +15,7 @@ import {
 } from "lucide-react";
 import { slugifyVi } from "@/lib/types";
 import { ImagePickerField } from "@/components/admin/ImagePickerField";
+import { RichTextEditor } from "@/components/admin/RichTextEditor";
 import { AdminPagination } from "@/components/admin/AdminPagination";
 
 interface AdminSku {
@@ -760,19 +761,16 @@ export default function AdminServicesPage() {
                     </div>
 
                     <div className="sm:col-span-2">
-                      <label className="mb-1 block font-mono text-xs uppercase text-muted">
-                        Mô tả chi tiết trang dịch vụ
+                      <label className="mb-1.5 block font-mono text-xs uppercase text-muted">
+                        Mô tả chi tiết trang dịch vụ (hỗ trợ định dạng)
                       </label>
-                      <textarea
-                        rows={3}
+                      <RichTextEditor
                         value={editing.description}
-                        onChange={(e) =>
-                          setEditing({
-                            ...editing,
-                            description: e.target.value,
-                          })
+                        onChange={(html) =>
+                          setEditing({ ...editing, description: html })
                         }
-                        className="w-full border border-card-border bg-background p-3 text-sm focus:border-foreground focus:outline-none"
+                        minHeight="140px"
+                        allowImages={false}
                       />
                     </div>
 

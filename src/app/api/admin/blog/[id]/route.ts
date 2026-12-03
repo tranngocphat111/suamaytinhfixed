@@ -3,6 +3,21 @@ import { revalidatePath, revalidateTag } from "next/cache";
 import { prisma } from "@/lib/prisma";
 import { getAdminSession } from "@/lib/auth";
 
+export async function GET(
+  _request: Request,
+  { params }: { params: Promise<{ id: string }> }
+) {
+  const session = await getAdminSession();
+  if (!session) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+
+  const { id } = await params;
+  const post = await prisma.blogPost.findUnique({ where: { id } });
+  if (!post) {
+    return NextResponse.json({ error: "Không tìm thấy bài viết." }, { status: 404 });
+  }
+  return NextResponse.json(post);
+}
+
 export async function PATCH(
   request: Request,
   { params }: { params: Promise<{ id: string }> }

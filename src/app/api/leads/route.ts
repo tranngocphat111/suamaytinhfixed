@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { revalidatePath } from "next/cache";
 import { prisma } from "@/lib/prisma";
 import { generateUniqueLeadCode } from "@/lib/leadCode";
+import { sendLeadNotificationEmail } from "@/lib/mailer";
 
 /** Public endpoint for customers submitting Booking / Quote forms */
 export async function POST(request: Request) {
@@ -41,6 +42,11 @@ export async function POST(request: Request) {
 
     revalidatePath("/admin");
     revalidatePath("/admin/leads");
+
+    // Fire email notification asynchronously (never blocks or fails customer booking)
+    sendLeadNotificationEmail(created).catch((e) =>
+      console.error("Async lead mail error:", e)
+    );
 
     return NextResponse.json({ ok: true, lead: created }, { status: 201 });
   } catch (err) {

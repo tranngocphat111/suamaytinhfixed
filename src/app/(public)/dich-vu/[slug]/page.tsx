@@ -26,6 +26,7 @@ import {
   getStoreInfo,
 } from "@/lib/data";
 import { TechVisual } from "@/components/brand/TechVisual";
+import { RichContent } from "@/components/ui/RichContent";
 import { ServiceDetailClient } from "@/components/services/ServiceDetailClient";
 import { FaqAccordion } from "@/components/ui/FaqAccordion";
 import { BookingForm } from "@/components/sections/BookingForm";
@@ -210,9 +211,12 @@ export default async function ServiceDetailPage({
                     </span>
                   </div>
 
-                  <p className="mt-4 text-[15px] leading-relaxed text-muted">
-                    {sku.description || parentService.description}
-                  </p>
+                  <div className="mt-4">
+                    <RichContent
+                      content={sku.description || parentService.description}
+                      className="text-[15px] text-muted"
+                    />
+                  </div>
                 </div>
 
                 {/* Dual CTAs */}
@@ -362,9 +366,10 @@ export default async function ServiceDetailPage({
                 {service.title}
               </h1>
 
-              <p className="text-[15px] leading-relaxed text-muted sm:text-base">
-                {service.description}
-              </p>
+              <RichContent
+                content={service.description}
+                className="text-[15px] text-muted sm:text-base"
+              />
 
               {/* Price / Turnaround / Warranty Badges */}
               <div className="grid grid-cols-1 gap-3 pt-2 sm:grid-cols-3">

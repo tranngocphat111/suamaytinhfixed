@@ -3,12 +3,22 @@ import { cookies } from "next/headers";
 export const ADMIN_COOKIE_NAME = "fixed_admin_session";
 const SESSION_MAX_AGE_SEC = 60 * 60 * 24 * 7; // 7 days
 
+export type UserRole = "ADMIN" | "EDITOR";
+
 export interface AdminSessionPayload {
   userId: string;
   email: string;
   name: string;
-  role: string;
+  role: UserRole;
   exp: number;
+}
+
+export function isAdminRole(role?: string | null): boolean {
+  return role === "ADMIN";
+}
+
+export function isStaffRole(role?: string | null): boolean {
+  return role === "ADMIN" || role === "EDITOR";
 }
 
 function getSecret(): string {
@@ -86,6 +96,13 @@ export async function getAdminSession(): Promise<AdminSessionPayload | null> {
   const cookieStore = await cookies();
   const token = cookieStore.get(ADMIN_COOKIE_NAME)?.value;
   return verifySessionToken(token);
+}
+
+/** Requires ADMIN role specifically (returns null if unauthenticated or EDITOR) */
+export async function requireAdminRole(): Promise<AdminSessionPayload | null> {
+  const session = await getAdminSession();
+  if (!session || session.role !== "ADMIN") return null;
+  return session;
 }
 
 export function getCookieOptions() {

@@ -1,0 +1,451 @@
+"use client";
+
+import React, { useCallback, useEffect, useState } from "react";
+import {
+  Plus,
+  Pencil,
+  Trash2,
+  X,
+  Shield,
+  PenTool,
+  Lock,
+  Unlock,
+  Loader2,
+  KeyRound,
+} from "lucide-react";
+
+interface StaffAccount {
+  id: string;
+  email: string;
+  name: string;
+  role: "ADMIN" | "EDITOR";
+  active: boolean;
+  createdAt: string;
+}
+
+export default function AdminUsersPage() {
+  const [users, setUsers] = useState<StaffAccount[]>([]);
+  const [currentUserId, setCurrentUserId] = useState("");
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState("");
+
+  const [modalOpen, setModalOpen] = useState(false);
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const [form, setForm] = useState({
+    name: "",
+    email: "",
+    password: "",
+    role: "EDITOR" as "ADMIN" | "EDITOR",
+    active: true,
+  });
+
+  const loadUsers = useCallback(async () => {
+    setLoading(true);
+    setError("");
+    try {
+      const res = await fetch("/api/admin/users", { cache: "no-store" });
+      if (!res.ok) throw new Error("Không tải được danh sách tài khoản.");
+      const data = await res.json();
+      setUsers(data.users || []);
+      setCurrentUserId(data.currentUserId || "");
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Lỗi kết nối server.");
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    loadUsers();
+  }, [loadUsers]);
+
+  const openCreate = () => {
+    setEditingId(null);
+    setError("");
+    setForm({
+      name: "",
+      email: "",
+      password: "",
+      role: "EDITOR",
+      active: true,
+    });
+    setModalOpen(true);
+  };
+
+  const openEdit = (u: StaffAccount) => {
+    setEditingId(u.id);
+    setError("");
+    setForm({
+      name: u.name,
+      email: u.email,
+      password: "",
+      role: u.role,
+      active: u.active,
+    });
+    setModalOpen(true);
+  };
+
+  const handleSave = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setSaving(true);
+    setError("");
+    try {
+      const res = await fetch(
+        editingId ? `/api/admin/users/${editingId}` : "/api/admin/users",
+        {
+          method: editingId ? "PATCH" : "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(form),
+        }
+      );
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || "Không thể lưu tài khoản.");
+      await loadUsers();
+      setModalOpen(false);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Lỗi lưu tài khoản.");
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const handleToggleActive = async (u: StaffAccount) => {
+    if (u.id === currentUserId) return;
+    setError("");
+    try {
+      const res = await fetch(`/api/admin/users/${u.id}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ active: !u.active }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || "Không thể cập nhật.");
+      setUsers((prev) => prev.map((x) => (x.id === u.id ? data : x)));
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Lỗi cập nhật trạng thái.");
+    }
+  };
+
+  const handleDelete = async (u: StaffAccount) => {
+    if (u.id === currentUserId) return;
+    if (!confirm(`Xóa vĩnh viễn tài khoản "${u.name}" (${u.email})?`)) return;
+    setError("");
+    try {
+      const res = await fetch(`/api/admin/users/${u.id}`, { method: "DELETE" });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || "Không thể xóa tài khoản.");
+      setUsers((prev) => prev.filter((x) => x.id !== u.id));
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Lỗi xóa tài khoản.");
+    }
+  };
+
+  return (
+    <div className="space-y-6">
+      <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
+        <div>
+          <span className="font-mono text-xs uppercase tracking-[0.18em] text-muted">
+            ACCESS CONTROL · RBAC
+          </span>
+          <h1 className="mt-1 font-display text-3xl font-extrabold tracking-tight text-foreground">
+            Quản lý Tài khoản &amp; Phân quyền
+          </h1>
+          <p className="mt-1 text-sm text-muted">
+            Tạo tài khoản cho cộng tác viên đăng bài (<strong>Editor</strong> —
+            chỉ thấy &amp; thao tác mục Blog) hoặc quản trị viên (
+            <strong>Admin</strong> — toàn quyền hệ thống).
+          </p>
+        </div>
+        <button
+          type="button"
+          onClick={openCreate}
+          className="inline-flex shrink-0 items-center gap-2 bg-primary-solid px-5 py-2.5 font-mono text-xs font-semibold uppercase tracking-[0.12em] text-primary-solid-text hover:opacity-90"
+        >
+          <Plus className="h-4 w-4" /> Tạo tài khoản mới
+        </button>
+      </div>
+
+      {/* Role Summary Strip */}
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+        <div className="border border-card-border bg-card p-5">
+          <div className="flex items-center gap-2.5">
+            <span className="flex h-8 w-8 items-center justify-center border border-foreground bg-primary-solid text-primary-solid-text">
+              <Shield className="h-4 w-4" />
+            </span>
+            <div>
+              <p className="font-mono text-xs font-bold uppercase tracking-wider text-foreground">
+                ADMIN — Toàn quyền ({users.filter((u) => u.role === "ADMIN").length})
+              </p>
+              <p className="text-xs text-muted">
+                Quản lý Lịch hẹn, Dịch vụ, Bảng giá, Sản phẩm, Blog, Tài khoản &amp; Cài đặt Email.
+              </p>
+            </div>
+          </div>
+        </div>
+
+        <div className="border border-card-border bg-card p-5">
+          <div className="flex items-center gap-2.5">
+            <span className="flex h-8 w-8 items-center justify-center border border-blue-500/40 bg-blue-500/10 text-blue-700 dark:text-blue-400">
+              <PenTool className="h-4 w-4" />
+            </span>
+            <div>
+              <p className="font-mono text-xs font-bold uppercase tracking-wider text-foreground">
+                EDITOR — Người đăng bài ({users.filter((u) => u.role === "EDITOR").length})
+              </p>
+              <p className="text-xs text-muted">
+                Giao diện gọn riêng chỉ hiển thị mục Blog &amp; Upload ảnh. Ẩn &amp; chặn hoàn toàn các tab quản trị khác.
+              </p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {error && (
+        <div className="border border-red-500/40 bg-red-500/10 px-4 py-3 text-xs font-medium text-red-600 dark:text-red-400">
+          {error}
+        </div>
+      )}
+
+      {/* Accounts Table */}
+      <div className="overflow-x-auto border border-card-border bg-card">
+        {loading ? (
+          <div className="flex items-center justify-center gap-2 py-16 font-mono text-xs text-muted">
+            <Loader2 className="h-4 w-4 animate-spin" /> Đang tải danh sách tài khoản...
+          </div>
+        ) : (
+          <table className="w-full min-w-[760px] border-collapse text-left text-sm">
+            <thead>
+              <tr className="border-b border-card-border bg-stage font-mono text-[11px] uppercase tracking-[0.12em] text-muted">
+                <th className="px-4 py-3">Tài khoản</th>
+                <th className="px-4 py-3">Vai trò</th>
+                <th className="px-4 py-3">Trạng thái</th>
+                <th className="px-4 py-3">Ngày tạo</th>
+                <th className="px-4 py-3 text-right">Thao tác</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-card-border">
+              {users.map((u) => {
+                const isSelf = u.id === currentUserId;
+                return (
+                  <tr key={u.id} className="hover:bg-stage/40">
+                    <td className="px-4 py-3.5">
+                      <div className="flex items-center gap-2">
+                        <p className="font-semibold text-foreground">{u.name}</p>
+                        {isSelf && (
+                          <span className="border border-card-border bg-stage px-1.5 py-0.5 font-mono text-[10px] uppercase text-muted">
+                            Bạn
+                          </span>
+                        )}
+                      </div>
+                      <p className="font-mono text-xs text-muted">{u.email}</p>
+                    </td>
+                    <td className="px-4 py-3.5">
+                      {u.role === "ADMIN" ? (
+                        <span className="inline-flex items-center gap-1.5 border border-foreground bg-primary-solid px-2.5 py-1 font-mono text-[11px] font-semibold uppercase text-primary-solid-text">
+                          <Shield className="h-3 w-3" /> Admin
+                        </span>
+                      ) : (
+                        <span className="inline-flex items-center gap-1.5 border border-blue-500/35 bg-blue-500/10 px-2.5 py-1 font-mono text-[11px] font-semibold uppercase text-blue-700 dark:text-blue-400">
+                          <PenTool className="h-3 w-3" /> Người đăng bài
+                        </span>
+                      )}
+                    </td>
+                    <td className="px-4 py-3.5">
+                      <button
+                        type="button"
+                        disabled={isSelf}
+                        onClick={() => handleToggleActive(u)}
+                        className={`inline-flex items-center gap-1.5 border px-2.5 py-1 font-mono text-xs uppercase disabled:cursor-not-allowed disabled:opacity-60 ${
+                          u.active
+                            ? "border-emerald-500/40 bg-emerald-500/10 text-emerald-700 dark:text-emerald-400"
+                            : "border-rose-500/40 bg-rose-500/10 text-rose-700 dark:text-rose-400"
+                        }`}
+                      >
+                        {u.active ? (
+                          <>
+                            <Unlock className="h-3 w-3" /> Hoạt động
+                          </>
+                        ) : (
+                          <>
+                            <Lock className="h-3 w-3" /> Đã khóa
+                          </>
+                        )}
+                      </button>
+                    </td>
+                    <td className="px-4 py-3.5 font-mono text-xs text-muted">
+                      {new Date(u.createdAt).toLocaleDateString("vi-VN")}
+                    </td>
+                    <td className="px-4 py-3.5 text-right">
+                      <div className="inline-flex items-center gap-1.5">
+                        <button
+                          type="button"
+                          onClick={() => openEdit(u)}
+                          className="flex h-8 w-8 items-center justify-center border border-card-border bg-background text-muted hover:border-foreground hover:text-foreground"
+                          title="Chỉnh sửa / Đổi mật khẩu"
+                        >
+                          <Pencil className="h-3.5 w-3.5" />
+                        </button>
+                        {!isSelf && (
+                          <button
+                            type="button"
+                            onClick={() => handleDelete(u)}
+                            className="flex h-8 w-8 items-center justify-center border border-card-border bg-background text-muted hover:border-red-500 hover:text-red-500"
+                            title="Xóa tài khoản"
+                          >
+                            <Trash2 className="h-3.5 w-3.5" />
+                          </button>
+                        )}
+                      </div>
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        )}
+      </div>
+
+      {/* Create / Edit Modal — ZERO backdrop blur */}
+      {modalOpen && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/55 p-4"
+          onClick={() => setModalOpen(false)}
+        >
+          <form
+            onSubmit={handleSave}
+            onClick={(e) => e.stopPropagation()}
+            className="w-full max-w-lg border border-card-border bg-card shadow-2xl"
+          >
+            <div className="flex items-center justify-between border-b border-card-border px-6 py-4">
+              <div>
+                <span className="font-mono text-[11px] uppercase tracking-wider text-muted">
+                  {editingId ? "Cập nhật tài khoản" : "Thêm nhân sự mới"}
+                </span>
+                <h2 className="font-display text-2xl font-extrabold text-foreground">
+                  {editingId ? form.name : "Tạo tài khoản đăng bài / Admin"}
+                </h2>
+              </div>
+              <button
+                type="button"
+                onClick={() => setModalOpen(false)}
+                className="flex h-9 w-9 items-center justify-center border border-card-border text-muted hover:border-foreground hover:text-foreground"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+
+            <div className="space-y-4 p-6">
+              <div>
+                <label className="mb-1 block font-mono text-xs uppercase text-muted">
+                  Họ tên hiển thị *
+                </label>
+                <input
+                  type="text"
+                  required
+                  value={form.name}
+                  onChange={(e) => setForm({ ...form, name: e.target.value })}
+                  placeholder="VD: Nguyễn Văn A (CTV Content)"
+                  className="h-10 w-full border border-card-border bg-background px-3 text-sm focus:border-foreground focus:outline-none"
+                />
+              </div>
+
+              <div>
+                <label className="mb-1 block font-mono text-xs uppercase text-muted">
+                  Email đăng nhập *
+                </label>
+                <input
+                  type="email"
+                  required
+                  value={form.email}
+                  onChange={(e) => setForm({ ...form, email: e.target.value })}
+                  placeholder="ctv@suamaytinhfixed.com"
+                  className="h-10 w-full border border-card-border bg-background px-3 font-mono text-sm focus:border-foreground focus:outline-none"
+                />
+              </div>
+
+              <div>
+                <label className="mb-1 flex items-center gap-1.5 font-mono text-xs uppercase text-muted">
+                  <KeyRound className="h-3.5 w-3.5" />
+                  {editingId
+                    ? "Mật khẩu mới (để trống nếu giữ nguyên)"
+                    : "Mật khẩu đăng nhập * (tối thiểu 6 ký tự)"}
+                </label>
+                <input
+                  type="password"
+                  required={!editingId}
+                  minLength={editingId ? undefined : 6}
+                  value={form.password}
+                  onChange={(e) =>
+                    setForm({ ...form, password: e.target.value })
+                  }
+                  placeholder={editingId ? "••••••••" : "Nhập mật khẩu..."}
+                  className="h-10 w-full border border-card-border bg-background px-3 text-sm focus:border-foreground focus:outline-none"
+                />
+              </div>
+
+              <div>
+                <label className="mb-1.5 block font-mono text-xs uppercase text-muted">
+                  Phân quyền *
+                </label>
+                <div className="grid grid-cols-2 gap-3">
+                  <button
+                    type="button"
+                    onClick={() => setForm({ ...form, role: "EDITOR" })}
+                    disabled={editingId === currentUserId}
+                    className={`border p-3 text-left transition-colors ${
+                      form.role === "EDITOR"
+                        ? "border-foreground bg-primary-solid text-primary-solid-text"
+                        : "border-card-border bg-background text-foreground hover:border-foreground/50"
+                    }`}
+                  >
+                    <p className="font-mono text-xs font-bold uppercase">
+                      Editor (Đăng bài)
+                    </p>
+                    <p className="mt-1 text-[11px] opacity-80">
+                      Chỉ truy cập &amp; viết bài Blog
+                    </p>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setForm({ ...form, role: "ADMIN" })}
+                    className={`border p-3 text-left transition-colors ${
+                      form.role === "ADMIN"
+                        ? "border-foreground bg-primary-solid text-primary-solid-text"
+                        : "border-card-border bg-background text-foreground hover:border-foreground/50"
+                    }`}
+                  >
+                    <p className="font-mono text-xs font-bold uppercase">
+                      Admin (Toàn quyền)
+                    </p>
+                    <p className="mt-1 text-[11px] opacity-80">
+                      Đầy đủ mọi chức năng hệ thống
+                    </p>
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            <div className="flex justify-end gap-2.5 border-t border-card-border bg-stage/50 px-6 py-4">
+              <button
+                type="button"
+                onClick={() => setModalOpen(false)}
+                className="border border-card-border bg-card px-5 py-2.5 font-mono text-xs uppercase text-muted hover:border-foreground hover:text-foreground"
+              >
+                Hủy
+              </button>
+              <button
+                type="submit"
+                disabled={saving}
+                className="inline-flex items-center gap-2 bg-primary-solid px-6 py-2.5 font-mono text-xs font-semibold uppercase tracking-wider text-primary-solid-text hover:opacity-90 disabled:opacity-60"
+              >
+                {saving && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
+                {saving ? "Đang lưu..." : editingId ? "Lưu thay đổi" : "Tạo tài khoản"}
+              </button>
+            </div>
+          </form>
+        </div>
+      )}
+    </div>
+  );
+}

@@ -31,6 +31,13 @@ export async function POST(request: Request) {
       );
     }
 
+    if (!user.active) {
+      return NextResponse.json(
+        { error: "Tài khoản này đã bị tạm khóa. Vui lòng liên hệ Admin." },
+        { status: 403 }
+      );
+    }
+
     const valid = await bcrypt.compare(password, user.passwordHash);
     if (!valid) {
       return NextResponse.json(
@@ -39,11 +46,13 @@ export async function POST(request: Request) {
       );
     }
 
+    const normalizedRole = user.role === "ADMIN" ? "ADMIN" : "EDITOR";
+
     const token = await createSessionToken({
       userId: user.id,
       email: user.email,
       name: user.name,
-      role: user.role,
+      role: normalizedRole,
     });
 
     const res = NextResponse.json({

@@ -22,6 +22,7 @@ import {
   getStoreInfo,
 } from "@/lib/data";
 import { TechVisual } from "@/components/brand/TechVisual";
+import { RichContent } from "@/components/ui/RichContent";
 
 export const dynamic = "force-dynamic";
 
@@ -143,16 +144,16 @@ export default async function BlogDetailPage({
                 <div className="space-y-8">
                   {post.sections.map((sec, idx) => (
                     <section
-                      key={sec.heading}
+                      key={`${sec.heading}-${idx}`}
                       id={`muc-${idx + 1}`}
                       className="scroll-mt-28 space-y-3"
                     >
-                      <h2 className="font-display text-xl leading-[1.3] font-bold tracking-tight text-foreground sm:text-2xl">
-                        {sec.heading}
-                      </h2>
-                      <p className="text-[15.5px] leading-[1.8] text-foreground/85">
-                        {sec.content}
-                      </p>
+                      {sec.heading && (
+                        <h2 className="font-display text-xl leading-[1.3] font-bold tracking-tight text-foreground sm:text-2xl">
+                          {sec.heading}
+                        </h2>
+                      )}
+                      <RichContent content={sec.content} />
                     </section>
                   ))}
                 </div>
