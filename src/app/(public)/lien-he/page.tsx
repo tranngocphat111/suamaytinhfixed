@@ -61,21 +61,25 @@ export default async function ContactPage() {
                 </h2>
 
                 <div className="space-y-4 text-sm">
-                  <div className="flex items-start gap-3">
-                    <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-muted" />
-                    <div>
+                  <div className="flex items-center gap-3.5">
+                    <span className="flex h-9 w-9 shrink-0 items-center justify-center border border-card-border bg-stage text-foreground/80">
+                      <MapPin className="h-4 w-4" />
+                    </span>
+                    <div className="min-w-0">
                       <p className="font-mono text-[10px] uppercase tracking-wider text-muted">
                         Địa chỉ
                       </p>
-                      <p className="mt-0.5 font-medium text-foreground">
+                      <p className="mt-0.5 font-medium leading-snug text-foreground">
                         {storeInfo.address}
                       </p>
                     </div>
                   </div>
 
-                  <div className="flex items-start gap-3">
-                    <Phone className="mt-0.5 h-4 w-4 shrink-0 text-muted" />
-                    <div>
+                  <div className="flex items-center gap-3.5">
+                    <span className="flex h-9 w-9 shrink-0 items-center justify-center border border-card-border bg-stage text-foreground/80">
+                      <Phone className="h-4 w-4" />
+                    </span>
+                    <div className="min-w-0">
                       <p className="font-mono text-[10px] uppercase tracking-wider text-muted">
                         Hotline / Zalo
                       </p>
@@ -88,24 +92,28 @@ export default async function ContactPage() {
                     </div>
                   </div>
 
-                  <div className="flex items-start gap-3">
-                    <Mail className="mt-0.5 h-4 w-4 shrink-0 text-muted" />
-                    <div>
+                  <div className="flex items-center gap-3.5">
+                    <span className="flex h-9 w-9 shrink-0 items-center justify-center border border-card-border bg-stage text-foreground/80">
+                      <Mail className="h-4 w-4" />
+                    </span>
+                    <div className="min-w-0">
                       <p className="font-mono text-[10px] uppercase tracking-wider text-muted">
                         Email
                       </p>
                       <a
                         href={`mailto:${storeInfo.email}`}
-                        className="mt-0.5 block text-foreground hover:underline"
+                        className="mt-0.5 block truncate text-foreground hover:underline"
                       >
                         {storeInfo.email}
                       </a>
                     </div>
                   </div>
 
-                  <div className="flex items-start gap-3">
-                    <FacebookIcon className="mt-0.5 h-4 w-4 shrink-0 text-muted" />
-                    <div>
+                  <div className="flex items-center gap-3.5">
+                    <span className="flex h-9 w-9 shrink-0 items-center justify-center border border-card-border bg-stage text-foreground/80">
+                      <FacebookIcon className="h-4 w-4" />
+                    </span>
+                    <div className="min-w-0">
                       <p className="font-mono text-[10px] uppercase tracking-wider text-muted">
                         Facebook Fanpage
                       </p>
@@ -113,16 +121,18 @@ export default async function ContactPage() {
                         href={storeInfo.facebookUrl}
                         target="_blank"
                         rel="noreferrer"
-                        className="mt-0.5 block font-medium text-foreground hover:underline"
+                        className="mt-0.5 block truncate font-medium text-foreground hover:underline"
                       >
                         {storeInfo.facebookHandle}
                       </a>
                     </div>
                   </div>
 
-                  <div className="flex items-start gap-3">
-                    <Clock className="mt-0.5 h-4 w-4 shrink-0 text-muted" />
-                    <div>
+                  <div className="flex items-center gap-3.5">
+                    <span className="flex h-9 w-9 shrink-0 items-center justify-center border border-card-border bg-stage text-foreground/80">
+                      <Clock className="h-4 w-4" />
+                    </span>
+                    <div className="min-w-0">
                       <p className="font-mono text-[10px] uppercase tracking-wider text-muted">
                         Giờ mở cửa
                       </p>
