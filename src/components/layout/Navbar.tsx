@@ -11,7 +11,6 @@ import {
   Menu,
   X,
   ArrowUpRight,
-  LayoutDashboard,
   ChevronDown,
   Wrench,
   Keyboard,
@@ -326,14 +325,6 @@ export function Navbar({
               )}
             </button>
 
-            <Link
-              href="/admin"
-              title="Trang Quản Trị (Admin)"
-              className="hidden h-9 w-9 items-center justify-center rounded-full border border-foreground/15 bg-card/70 text-foreground/75 transition-colors hover:border-foreground hover:text-foreground sm:flex"
-            >
-              <LayoutDashboard className="h-4 w-4" />
-            </Link>
-
             <a
               href={`tel:${STORE_INFO.hotlineRaw}`}
               className="hidden items-center gap-2 rounded-full border border-foreground/20 bg-primary-solid px-4 py-2 font-mono text-xs font-semibold tracking-wider text-primary-solid-text transition-opacity hover:opacity-85 md:inline-flex"
@@ -422,15 +413,6 @@ export function Navbar({
                   <ArrowUpRight className="h-4 w-4 opacity-50" />
                 </Link>
               ))}
-
-              <Link
-                href="/admin"
-                onClick={() => setMobileOpen(false)}
-                className="flex items-center justify-between border-b border-card-border/60 py-3 text-sm font-semibold uppercase tracking-wide text-muted"
-              >
-                <span>Trang Quản Trị (Admin)</span>
-                <LayoutDashboard className="h-4 w-4" />
-              </Link>
             </div>
 
             <div className="mt-5 grid grid-cols-2 gap-2.5">

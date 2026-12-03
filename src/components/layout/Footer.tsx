@@ -155,7 +155,6 @@ export function Footer({
                   { label: "Blog kiến thức", href: "/blog" },
                   { label: "Tìm kiếm nhanh", href: "/tim-kiem" },
                   { label: "Đặt lịch & Liên hệ", href: "/lien-he" },
-                  { label: "Trang Quản Trị (Admin)", href: "/admin" },
                 ].map((link) => (
                   <li key={link.href}>
                     <Link
