@@ -252,31 +252,40 @@ export default function AdminSettingsPage() {
 
         {/* Card 2: Email nhận thông báo Đặt lịch — Gọn gàng chỉ cho chủ cửa hàng */}
         <div className="space-y-5 border border-card-border bg-card p-6">
-          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-card-border pb-3">
-            <div className="flex items-center gap-2.5">
-              <Mail className="h-5 w-5 text-foreground" />
-              <div>
-                <h2 className="font-display text-xl font-bold text-foreground">
-                  2. Email nhận thông báo khi có khách Đặt lịch
-                </h2>
-                <p className="text-xs text-muted">
-                  Tự động gửi chi tiết mã phiếu, số điện thoại, dòng máy &amp; lỗi
-                  về hộp thư ngay khi khách hàng gửi yêu cầu ngoài website.
-                </p>
-              </div>
+          <div className="flex items-center justify-between gap-4 border-b border-card-border pb-3">
+            <div className="flex items-center gap-2.5 min-w-0">
+              <Mail className="h-5 w-5 shrink-0 text-foreground" />
+              <h2 className="font-display text-xl font-bold text-foreground">
+                2. Email nhận thông báo khi có khách Đặt lịch
+              </h2>
             </div>
 
-            <label className="inline-flex cursor-pointer items-center gap-2 border border-card-border bg-background px-3 py-1.5 font-mono text-xs font-semibold">
-              <input
-                type="checkbox"
-                checked={form.notifyEnabled}
-                onChange={(e) =>
-                  setForm({ ...form, notifyEnabled: e.target.checked })
-                }
-                className="h-4 w-4 accent-foreground"
-              />
-              {form.notifyEnabled ? "Đang bật nhận mail" : "Đang tắt"}
-            </label>
+            <button
+              type="button"
+              role="switch"
+              aria-checked={form.notifyEnabled}
+              onClick={() =>
+                setForm({ ...form, notifyEnabled: !form.notifyEnabled })
+              }
+              className={`inline-flex w-36 shrink-0 items-center justify-between gap-2 border px-3 py-1.5 font-mono text-xs font-semibold transition-colors ${
+                form.notifyEnabled
+                  ? "border-emerald-500/40 bg-emerald-500/10 text-emerald-700 dark:text-emerald-400"
+                  : "border-card-border bg-stage text-muted"
+              }`}
+            >
+              <span>{form.notifyEnabled ? "Đang bật" : "Đang tắt"}</span>
+              <span
+                className={`relative inline-flex h-4 w-7 items-center rounded-full transition-colors ${
+                  form.notifyEnabled ? "bg-emerald-600" : "bg-muted/40"
+                }`}
+              >
+                <span
+                  className={`inline-block h-3 w-3 rounded-full bg-white transition-transform ${
+                    form.notifyEnabled ? "translate-x-3.5" : "translate-x-0.5"
+                  }`}
+                />
+              </span>
+            </button>
           </div>
 
           <div>
