@@ -1,25 +1,26 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useMemo, useState } from "react";
 import Link from "next/link";
 import { ArrowUpRight, Calendar, Clock } from "lucide-react";
-import { type BlogPost } from "@/lib/types";
+import { DEFAULT_BLOG_CATEGORIES, type BlogPost } from "@/lib/types";
 import { TechVisual } from "@/components/brand/TechVisual";
-
-const CATEGORIES = [
-  "Tất cả",
-  "Bảng giá",
-  "Sửa lỗi",
-  "Tư vấn nâng cấp",
-  "Mẹo dùng máy",
-] as const;
 
 export function BlogHubClient({
   posts = [],
 }: {
   posts?: BlogPost[];
 }) {
-  const [cat, setCat] = useState<(typeof CATEGORIES)[number]>("Tất cả");
+  const [cat, setCat] = useState<string>("Tất cả");
+
+  const categories = useMemo(() => {
+    const used = new Set(posts.map((p) => p.category.trim()).filter(Boolean));
+    const orderedDefaults = DEFAULT_BLOG_CATEGORIES.filter((c) => used.has(c));
+    const customExtras = Array.from(used).filter(
+      (c) => !(DEFAULT_BLOG_CATEGORIES as readonly string[]).includes(c)
+    );
+    return ["Tất cả", ...orderedDefaults, ...customExtras];
+  }, [posts]);
 
   const filtered =
     cat === "Tất cả"
@@ -34,7 +35,7 @@ export function BlogHubClient({
       {/* Category Filter Bar */}
       <div className="flex flex-wrap items-center justify-between gap-4 border-b border-card-border pb-6">
         <div className="flex flex-wrap gap-2">
-          {CATEGORIES.map((c) => (
+          {categories.map((c) => (
             <button
               key={c}
               type="button"

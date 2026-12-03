@@ -2,7 +2,7 @@
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { Check, ChevronDown, Search } from "lucide-react";
+import { Check, ChevronDown, Plus, Search } from "lucide-react";
 
 export interface SelectOption {
   value: string;
@@ -16,6 +16,9 @@ interface CustomSelectProps {
   options: (SelectOption | string)[];
   placeholder?: string;
   searchable?: boolean;
+  allowCreate?: boolean;
+  createPlaceholder?: string;
+  createLabel?: string;
   direction?: "down" | "up";
   size?: "sm" | "md";
   disabled?: boolean;
@@ -29,6 +32,9 @@ export function CustomSelect({
   options,
   placeholder = "Chọn một mục...",
   searchable = false,
+  allowCreate = false,
+  createPlaceholder = "Tìm hoặc nhập mục mới...",
+  createLabel = "Thêm mới",
   direction = "down",
   size = "md",
   disabled = false,
@@ -51,6 +57,24 @@ export function CustomSelect({
   );
 
   const selected = normalized.find((o) => o.value === value);
+  const showSearchBox = allowCreate || (searchable && normalized.length > 6);
+
+  const trimmedSearch = search.trim();
+  const canCreateNew =
+    allowCreate &&
+    trimmedSearch.length > 0 &&
+    !normalized.some(
+      (o) =>
+        o.label.toLowerCase() === trimmedSearch.toLowerCase() ||
+        o.value.toLowerCase() === trimmedSearch.toLowerCase()
+    );
+
+  const handleCreateNew = () => {
+    if (!canCreateNew) return;
+    onChange(trimmedSearch);
+    setOpen(false);
+    setSearch("");
+  };
 
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -128,7 +152,7 @@ export function CustomSelect({
     document.addEventListener("keydown", onKeyDown);
     window.addEventListener("resize", onScrollOrResize);
     window.addEventListener("scroll", onScrollOrResize, true);
-    if (searchable) {
+    if (showSearchBox) {
       setTimeout(() => searchRef.current?.focus(), 20);
     }
     return () => {
@@ -137,7 +161,7 @@ export function CustomSelect({
       window.removeEventListener("resize", onScrollOrResize);
       window.removeEventListener("scroll", onScrollOrResize, true);
     };
-  }, [open, searchable, updatePosition]);
+  }, [open, showSearchBox, updatePosition]);
 
   const heightClass = size === "sm" ? "h-9 px-3 text-xs" : "h-10 px-3 text-sm";
 
@@ -150,7 +174,7 @@ export function CustomSelect({
             style={menuStyle}
             className="z-[120] border border-foreground/25 bg-card text-foreground shadow-xl"
           >
-            {searchable && normalized.length > 6 && (
+            {showSearchBox && (
               <div className="flex items-center border-b border-card-border bg-background px-2.5">
                 <Search className="h-3.5 w-3.5 shrink-0 text-muted" />
                 <input
@@ -158,14 +182,33 @@ export function CustomSelect({
                   type="text"
                   value={search}
                   onChange={(e) => setSearch(e.target.value)}
-                  placeholder="Tìm nhanh..."
-                  className="h-8 w-full bg-transparent px-2 text-xs text-foreground placeholder:text-muted focus:outline-none"
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter" && canCreateNew) {
+                      e.preventDefault();
+                      handleCreateNew();
+                    }
+                  }}
+                  placeholder={allowCreate ? createPlaceholder : "Tìm nhanh..."}
+                  className="h-9 w-full bg-transparent px-2 text-xs text-foreground placeholder:text-muted focus:outline-none"
                 />
               </div>
             )}
 
             <div className="max-h-64 overflow-y-auto py-1">
-              {filtered.length === 0 ? (
+              {canCreateNew && (
+                <button
+                  type="button"
+                  onClick={handleCreateNew}
+                  className="flex w-full items-center gap-2 border-b border-card-border bg-stage/60 px-3 py-2 text-left text-xs font-semibold text-foreground transition-colors hover:bg-primary-solid hover:text-primary-solid-text"
+                >
+                  <Plus className="h-3.5 w-3.5 shrink-0" />
+                  <span className="truncate">
+                    {createLabel}: &ldquo;{trimmedSearch}&rdquo;
+                  </span>
+                </button>
+              )}
+
+              {filtered.length === 0 && !canCreateNew ? (
                 <div className="px-3 py-4 text-center text-xs text-muted">
                   Không tìm thấy mục phù hợp
                 </div>
@@ -230,6 +273,8 @@ export function CustomSelect({
         <span className="truncate font-medium">
           {selected ? (
             selected.label
+          ) : value ? (
+            value
           ) : (
             <span className="text-muted">{placeholder}</span>
           )}

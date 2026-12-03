@@ -10,6 +10,7 @@ import {
   ExternalLink,
   Loader2,
 } from "lucide-react";
+import { DEFAULT_BLOG_CATEGORIES } from "@/lib/types";
 import { AdminPagination } from "@/components/admin/AdminPagination";
 import {
   BulkActionBar,
@@ -27,7 +28,7 @@ interface AdminPost {
   id: string;
   slug: string;
   title: string;
-  category: "Bảng giá" | "Sửa lỗi" | "Tư vấn nâng cấp" | "Mẹo dùng máy";
+  category: string;
   date: string;
   readTime: string;
   author: string;
@@ -56,7 +57,7 @@ function mapApiPost(row: ApiPostRow): AdminPost {
     id: row.id,
     slug: row.slug,
     title: row.title,
-    category: (row.category || "Mẹo dùng máy") as AdminPost["category"],
+    category: row.category || "Mẹo dùng máy",
     date: row.date,
     readTime: row.readTime,
     author: row.author || "Kỹ thuật viên Fixed",
@@ -97,6 +98,19 @@ export default function AdminBlogPage() {
   useEffect(() => {
     loadPosts();
   }, [loadPosts]);
+
+  const categoryTabs = useMemo(
+    () => [
+      "Tất cả",
+      ...Array.from(
+        new Set([
+          ...DEFAULT_BLOG_CATEGORIES,
+          ...posts.map((p) => p.category.trim()).filter(Boolean),
+        ])
+      ),
+    ],
+    [posts]
+  );
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -215,7 +229,7 @@ export default function AdminBlogPage() {
       {/* Filter Bar */}
       <div className="flex flex-col justify-between gap-3 border border-card-border bg-card p-4 lg:flex-row lg:items-center">
         <div className="flex flex-wrap gap-1.5">
-          {["Tất cả", "Bảng giá", "Sửa lỗi", "Tư vấn nâng cấp", "Mẹo dùng máy"].map(
+          {categoryTabs.map(
             (c) => (
               <button
                 key={c}

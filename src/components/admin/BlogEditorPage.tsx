@@ -16,7 +16,7 @@ import {
   Loader2,
   ExternalLink,
 } from "lucide-react";
-import { slugifyVi } from "@/lib/types";
+import { DEFAULT_BLOG_CATEGORIES, slugifyVi } from "@/lib/types";
 import { ImagePickerField } from "@/components/admin/ImagePickerField";
 import { RichTextEditor } from "@/components/admin/RichTextEditor";
 import { RichContent } from "@/components/ui/RichContent";
@@ -30,7 +30,7 @@ interface BlogSection {
 interface BlogFormState {
   slug: string;
   title: string;
-  category: "Bảng giá" | "Sửa lỗi" | "Tư vấn nâng cấp" | "Mẹo dùng máy";
+  category: string;
   date: string;
   readTime: string;
   author: string;
@@ -76,6 +76,27 @@ export function BlogEditorPage({ postId }: { postId?: string }) {
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
   const [mode, setMode] = useState<"edit" | "preview">("edit");
+  const [categories, setCategories] = useState<string[]>([
+    ...DEFAULT_BLOG_CATEGORIES,
+  ]);
+
+  useEffect(() => {
+    fetch("/api/admin/blog", { cache: "no-store" })
+      .then((res) => (res.ok ? res.json() : []))
+      .then((rows: { category?: string }[]) => {
+        if (!Array.isArray(rows)) return;
+        const merged = Array.from(
+          new Set([
+            ...DEFAULT_BLOG_CATEGORIES,
+            ...rows
+              .map((r) => (typeof r.category === "string" ? r.category.trim() : ""))
+              .filter(Boolean),
+          ])
+        );
+        setCategories(merged);
+      })
+      .catch(() => {});
+  }, []);
 
   useEffect(() => {
     if (!postId) return;
@@ -86,10 +107,16 @@ export function BlogEditorPage({ postId }: { postId?: string }) {
         return res.json();
       })
       .then((row) => {
+        const loadedCat = (row.category || "Mẹo dùng máy").trim();
+        if (loadedCat) {
+          setCategories((prev) =>
+            prev.includes(loadedCat) ? prev : [...prev, loadedCat]
+          );
+        }
         setForm({
           slug: row.slug || "",
           title: row.title || "",
-          category: (row.category || "Mẹo dùng máy") as BlogFormState["category"],
+          category: loadedCat,
           date: row.date || new Date().toISOString().slice(0, 10),
           readTime: row.readTime || "4 phút đọc",
           author: row.author || "Kỹ thuật viên Fixed",
@@ -492,20 +519,26 @@ export function BlogEditorPage({ postId }: { postId?: string }) {
                   Chuyên mục
                 </label>
                 <CustomSelect
+                  allowCreate
+                  createPlaceholder="Tìm hoặc gõ chuyên mục mới..."
+                  createLabel="Thêm chuyên mục"
                   value={form.category}
-                  onChange={(v) =>
+                  onChange={(v) => {
+                    const clean = v.trim();
+                    if (!clean) return;
+                    setCategories((prev) =>
+                      prev.includes(clean) ? prev : [...prev, clean]
+                    );
                     setForm({
                       ...form,
-                      category: v as BlogFormState["category"],
-                    })
-                  }
-                  options={[
-                    "Bảng giá",
-                    "Sửa lỗi",
-                    "Tư vấn nâng cấp",
-                    "Mẹo dùng máy",
-                  ]}
+                      category: clean,
+                    });
+                  }}
+                  options={categories}
                 />
+                <p className="mt-1 text-[11px] text-muted">
+                  Chọn chuyên mục có sẵn hoặc gõ tên mới ngay trong ô tìm để thêm.
+                </p>
               </div>
 
               <div>

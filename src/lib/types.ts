@@ -127,10 +127,17 @@ export interface ProductItem {
   highlights: string[];
 }
 
+export const DEFAULT_BLOG_CATEGORIES = [
+  "Bảng giá",
+  "Sửa lỗi",
+  "Tư vấn nâng cấp",
+  "Mẹo dùng máy",
+] as const;
+
 export interface BlogPost {
   slug: string;
   title: string;
-  category: "Mẹo dùng máy" | "Bảng giá" | "Sửa lỗi" | "Tư vấn nâng cấp";
+  category: string;
   date: string;
   readTime: string;
   author?: string;
