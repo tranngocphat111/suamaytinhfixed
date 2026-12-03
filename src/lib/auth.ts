@@ -1,7 +1,10 @@
 import { cookies } from "next/headers";
 
 export const ADMIN_COOKIE_NAME = "fixed_admin_session";
-const SESSION_MAX_AGE_SEC = 60 * 60 * 24 * 7; // 7 days
+export const ADMIN_STORAGE_KEY = "fixed_admin_session";
+// Browser max cookie lifetime (400 days); token itself has no expiry (exp: 0)
+// and is persisted in localStorage until explicit logout.
+const COOKIE_MAX_AGE_SEC = 60 * 60 * 24 * 400;
 
 export type UserRole = "ADMIN" | "EDITOR";
 
@@ -64,7 +67,7 @@ export async function createSessionToken(
 ): Promise<string> {
   const payload: AdminSessionPayload = {
     ...user,
-    exp: Math.floor(Date.now() / 1000) + SESSION_MAX_AGE_SEC,
+    exp: 0, // Persistent session — never expires until explicit logout
   };
   const encoded = toBase64Url(new TextEncoder().encode(JSON.stringify(payload)));
   const sig = await hmacSign(encoded);
@@ -83,7 +86,11 @@ export async function verifySessionToken(
     if (sig !== expectedSig) return null;
     const json = new TextDecoder().decode(fromBase64Url(encoded));
     const payload = JSON.parse(json) as AdminSessionPayload;
-    if (!payload.exp || payload.exp < Math.floor(Date.now() / 1000)) {
+    if (
+      typeof payload.exp === "number" &&
+      payload.exp > 0 &&
+      payload.exp < Math.floor(Date.now() / 1000)
+    ) {
       return null;
     }
     return payload;
@@ -105,12 +112,16 @@ export async function requireAdminRole(): Promise<AdminSessionPayload | null> {
   return session;
 }
 
-export function getCookieOptions() {
+export function getCookieOptions(request?: Request) {
+  const forwardedProto = request?.headers.get("x-forwarded-proto");
+  const isHttps =
+    forwardedProto === "https" ||
+    Boolean(request?.url?.startsWith("https://"));
   return {
     httpOnly: true,
-    secure: process.env.NODE_ENV === "production",
+    secure: isHttps,
     sameSite: "lax" as const,
     path: "/",
-    maxAge: SESSION_MAX_AGE_SEC,
+    maxAge: COOKIE_MAX_AGE_SEC,
   };
 }

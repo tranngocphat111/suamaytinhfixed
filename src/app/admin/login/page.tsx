@@ -1,17 +1,85 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Lock, ArrowRight, ArrowLeft, Loader2 } from "lucide-react";
 import { FixedLogo } from "@/components/brand/FixedLogo";
+
+const ADMIN_STORAGE_KEY = "fixed_admin_session";
+
+function resolvePostLoginDest(role?: string): string {
+  if (typeof window !== "undefined") {
+    const params = new URLSearchParams(window.location.search);
+    const from = params.get("from");
+    if (from && from.startsWith("/admin") && from !== "/admin/login") {
+      if (role === "EDITOR" && !from.startsWith("/admin/blog")) {
+        return "/admin/blog";
+      }
+      return from;
+    }
+  }
+  return role === "EDITOR" ? "/admin/blog" : "/admin";
+}
 
 export default function AdminLoginPage() {
   const router = useRouter();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [loading, setLoading] = useState(false);
+  const [restoring, setRestoring] = useState(true);
   const [error, setError] = useState("");
+
+  useEffect(() => {
+    let active = true;
+    const savedToken = (() => {
+      try {
+        return window.localStorage.getItem(ADMIN_STORAGE_KEY);
+      } catch {
+        return null;
+      }
+    })();
+
+    if (!savedToken) {
+      setRestoring(false);
+      return;
+    }
+
+    fetch("/api/auth/restore", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ token: savedToken }),
+    })
+      .then(async (res) => {
+        if (!active) return;
+        if (!res.ok) {
+          try {
+            window.localStorage.removeItem(ADMIN_STORAGE_KEY);
+          } catch {
+            // ignore
+          }
+          setRestoring(false);
+          return;
+        }
+        const data = await res.json();
+        if (data.token) {
+          try {
+            window.localStorage.setItem(ADMIN_STORAGE_KEY, data.token);
+          } catch {
+            // ignore
+          }
+        }
+        router.replace(resolvePostLoginDest(data.user?.role));
+        router.refresh();
+      })
+      .catch(() => {
+        if (active) setRestoring(false);
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [router]);
 
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -28,8 +96,14 @@ export default function AdminLoginPage() {
         setError(data.error || "Đăng nhập thất bại.");
         return;
       }
-      const nextDest = data.user?.role === "EDITOR" ? "/admin/blog" : "/admin";
-      router.push(nextDest);
+      if (data.token) {
+        try {
+          window.localStorage.setItem(ADMIN_STORAGE_KEY, data.token);
+        } catch {
+          // ignore storage errors
+        }
+      }
+      router.replace(resolvePostLoginDest(data.user?.role));
       router.refresh();
     } catch {
       setError("Không thể kết nối máy chủ.");
@@ -37,6 +111,20 @@ export default function AdminLoginPage() {
       setLoading(false);
     }
   };
+
+  if (restoring) {
+    return (
+      <div className="flex min-h-screen flex-col items-center justify-center bg-background engineering-grid px-4 py-12">
+        <div className="flex w-full max-w-md flex-col items-center border border-card-border bg-card p-10 text-center">
+          <FixedLogo size="md" />
+          <Loader2 className="mt-6 h-5 w-5 animate-spin text-muted" />
+          <p className="mt-3 text-sm text-muted">
+            Đang tự động đăng nhập...
+          </p>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="flex min-h-screen flex-col items-center justify-center bg-background engineering-grid px-4 py-12">

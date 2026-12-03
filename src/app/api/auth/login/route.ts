@@ -57,6 +57,7 @@ export async function POST(request: Request) {
 
     const res = NextResponse.json({
       ok: true,
+      token,
       user: {
         id: user.id,
         email: user.email,
@@ -65,7 +66,7 @@ export async function POST(request: Request) {
       },
     });
 
-    res.cookies.set(ADMIN_COOKIE_NAME, token, getCookieOptions());
+    res.cookies.set(ADMIN_COOKIE_NAME, token, getCookieOptions(request));
     return res;
   } catch (err) {
     console.error("Login error:", err);

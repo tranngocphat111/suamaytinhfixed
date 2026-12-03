@@ -25,7 +25,7 @@ export function BookingForm({
   const STORE_INFO = storeInfo;
   const [name, setName] = useState("");
   const [phone, setPhone] = useState("");
-  const [address, setAddress] = useState("");
+  const [address, setAddress] = useState("Tân Phú");
   const [deviceType, setDeviceType] = useState("Laptop");
   const [timeSlot, setTimeSlot] = useState("Sáng (8h-12h)");
   const [issue, setIssue] = useState(defaultContext);
@@ -93,7 +93,7 @@ export function BookingForm({
               setTicketCode(null);
               setName("");
               setPhone("");
-              setAddress("");
+              setAddress("Tân Phú");
               setIssue(defaultContext);
             }}
             className="border border-foreground/25 px-5 py-2.5 font-mono text-xs uppercase tracking-[0.12em] text-foreground transition-colors hover:border-foreground"

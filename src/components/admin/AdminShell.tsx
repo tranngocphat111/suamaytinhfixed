@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import {
@@ -59,11 +59,36 @@ export function AdminShell({
   const { theme, toggleTheme } = useTheme();
   const [sidebarOpen, setSidebarOpen] = useState(false);
 
+  useEffect(() => {
+    try {
+      if (window.localStorage.getItem("fixed_admin_session")) return;
+    } catch {
+      return;
+    }
+    fetch("/api/auth/me")
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (data?.token) {
+          try {
+            window.localStorage.setItem("fixed_admin_session", data.token);
+          } catch {
+            // ignore storage errors
+          }
+        }
+      })
+      .catch(() => {});
+  }, []);
+
   const visibleNav = ADMIN_NAV.filter((item) => item.roles.includes(user.role));
   const isAdmin = user.role === "ADMIN";
   const homeHref = isAdmin ? "/admin" : "/admin/blog";
 
   const handleLogout = async () => {
+    try {
+      window.localStorage.removeItem("fixed_admin_session");
+    } catch {
+      // ignore storage errors
+    }
     await fetch("/api/auth/logout", { method: "POST" });
     router.push("/admin/login");
     router.refresh();
