@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
-import { Save, Check, Loader2, Mail, Send, Info } from "lucide-react";
+import { Save, Check, Loader2, Mail, Send } from "lucide-react";
 
 export default function AdminSettingsPage() {
   const [loading, setLoading] = useState(true);
@@ -9,7 +9,6 @@ export default function AdminSettingsPage() {
   const [saved, setSaved] = useState(false);
   const [testingMail, setTestingMail] = useState(false);
   const [mailMsg, setMailMsg] = useState<{ type: "ok" | "err"; text: string } | null>(null);
-  const [hasSmtpPass, setHasSmtpPass] = useState(false);
 
   const [form, setForm] = useState({
     fullName: "",
@@ -24,10 +23,6 @@ export default function AdminSettingsPage() {
     mapsUrl: "",
     notifyEnabled: true,
     notifyEmail: "",
-    smtpHost: "smtp.gmail.com",
-    smtpPort: 465,
-    smtpUser: "",
-    smtpPass: "",
   });
 
   useEffect(() => {
@@ -35,7 +30,6 @@ export default function AdminSettingsPage() {
       .then((r) => r.json())
       .then((data) => {
         if (data && data.fullName) {
-          setHasSmtpPass(Boolean(data.hasSmtpPass));
           setForm({
             fullName: data.fullName || "",
             tagline: data.tagline || "",
@@ -49,10 +43,6 @@ export default function AdminSettingsPage() {
             mapsUrl: data.mapsUrl || "",
             notifyEnabled: data.notifyEnabled ?? true,
             notifyEmail: data.notifyEmail || data.email || "",
-            smtpHost: data.smtpHost || "smtp.gmail.com",
-            smtpPort: Number(data.smtpPort || 465),
-            smtpUser: data.smtpUser || "",
-            smtpPass: "",
           });
         }
       })
@@ -70,9 +60,6 @@ export default function AdminSettingsPage() {
         body: JSON.stringify(form),
       });
       if (res.ok) {
-        const updated = await res.json();
-        setHasSmtpPass(Boolean(updated.hasSmtpPass));
-        setForm((prev) => ({ ...prev, smtpPass: "" }));
         setSaved(true);
         setTimeout(() => setSaved(false), 2500);
       }
@@ -85,7 +72,6 @@ export default function AdminSettingsPage() {
     setTestingMail(true);
     setMailMsg(null);
     try {
-      // Save current settings first if user typed anything
       await fetch("/api/admin/settings", {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
@@ -99,7 +85,7 @@ export default function AdminSettingsPage() {
       if (!res.ok) {
         setMailMsg({
           type: "err",
-          text: data.error || "Không thể gửi email kiểm tra.",
+          text: data.error || "Chưa thể gửi email thử lúc này.",
         });
       } else {
         setMailMsg({
@@ -148,7 +134,7 @@ export default function AdminSettingsPage() {
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <div>
               <label className="mb-1.5 block font-mono text-xs uppercase tracking-wider text-muted">
-                Tên thương hiệu
+                Tên cửa hàng
               </label>
               <input
                 type="text"
@@ -160,7 +146,7 @@ export default function AdminSettingsPage() {
 
             <div>
               <label className="mb-1.5 block font-mono text-xs uppercase tracking-wider text-muted">
-                Tagline
+                Khẩu hiệu (Slogan)
               </label>
               <input
                 type="text"
@@ -172,7 +158,7 @@ export default function AdminSettingsPage() {
 
             <div>
               <label className="mb-1.5 block font-mono text-xs uppercase tracking-wider text-muted">
-                Hotline hiển thị
+                Số Hotline hiển thị
               </label>
               <input
                 type="text"
@@ -238,7 +224,7 @@ export default function AdminSettingsPage() {
 
             <div>
               <label className="mb-1.5 block font-mono text-xs uppercase tracking-wider text-muted">
-                Link Zalo OA / Cá nhân
+                Đường dẫn Zalo
               </label>
               <input
                 type="url"
@@ -250,7 +236,7 @@ export default function AdminSettingsPage() {
 
             <div>
               <label className="mb-1.5 block font-mono text-xs uppercase tracking-wider text-muted">
-                Link Facebook Fanpage
+                Đường dẫn Facebook Fanpage
               </label>
               <input
                 type="url"
@@ -264,7 +250,7 @@ export default function AdminSettingsPage() {
           </div>
         </div>
 
-        {/* Card 2: Email nhận thông báo Đặt lịch */}
+        {/* Card 2: Email nhận thông báo Đặt lịch — Gọn gàng chỉ cho chủ cửa hàng */}
         <div className="space-y-5 border border-card-border bg-card p-6">
           <div className="flex flex-wrap items-center justify-between gap-3 border-b border-card-border pb-3">
             <div className="flex items-center gap-2.5">
@@ -274,8 +260,8 @@ export default function AdminSettingsPage() {
                   2. Email nhận thông báo khi có khách Đặt lịch
                 </h2>
                 <p className="text-xs text-muted">
-                  Tự động gửi chi tiết mã phiếu, SĐT, dòng máy &amp; lỗi về hộp thư
-                  ngay khi khách bấm gửi form ngoài website.
+                  Tự động gửi chi tiết mã phiếu, số điện thoại, dòng máy &amp; lỗi
+                  về hộp thư ngay khi khách hàng gửi yêu cầu ngoài website.
                 </p>
               </div>
             </div>
@@ -289,104 +275,27 @@ export default function AdminSettingsPage() {
                 }
                 className="h-4 w-4 accent-foreground"
               />
-              {form.notifyEnabled ? "Đang bật gửi mail" : "Đang tắt"}
+              {form.notifyEnabled ? "Đang bật nhận mail" : "Đang tắt"}
             </label>
           </div>
 
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-            <div className="sm:col-span-2">
-              <label className="mb-1.5 block font-mono text-xs font-semibold uppercase tracking-wider text-foreground">
-                Email nhận thông báo đặt lịch (To) *
-              </label>
-              <input
-                type="text"
-                value={form.notifyEmail}
-                onChange={(e) =>
-                  setForm({ ...form, notifyEmail: e.target.value })
-                }
-                placeholder="VD: sualaptopfixed@gmail.com (nhiều email cách nhau dấu phẩy)"
-                className="h-10 w-full border border-card-border bg-background px-3 font-mono text-sm focus:border-foreground focus:outline-none"
-              />
-              <p className="mt-1 text-[11px] text-muted">
-                Có thể nhập nhiều email nhận cùng lúc, ngăn cách bằng dấu phẩy (VD:{" "}
-                <code>chu@gmail.com, kythuat@gmail.com</code>).
-              </p>
-            </div>
-
-            <div>
-              <label className="mb-1.5 block font-mono text-xs uppercase tracking-wider text-muted">
-                Máy chủ gửi mail
-              </label>
-              <input
-                type="text"
-                value={form.smtpHost}
-                onChange={(e) => setForm({ ...form, smtpHost: e.target.value })}
-                placeholder="smtp.gmail.com"
-                className="h-10 w-full border border-card-border bg-background px-3 font-mono text-xs focus:border-foreground focus:outline-none"
-              />
-            </div>
-
-            <div>
-              <label className="mb-1.5 block font-mono text-xs uppercase tracking-wider text-muted">
-                Cổng gửi mail
-              </label>
-              <input
-                type="number"
-                value={form.smtpPort}
-                onChange={(e) =>
-                  setForm({ ...form, smtpPort: Number(e.target.value) || 465 })
-                }
-                placeholder="465"
-                className="h-10 w-full border border-card-border bg-background px-3 font-mono text-xs focus:border-foreground focus:outline-none"
-              />
-            </div>
-
-            <div>
-              <label className="mb-1.5 block font-mono text-xs uppercase tracking-wider text-muted">
-                Tài khoản Gmail gửi đi
-              </label>
-              <input
-                type="email"
-                value={form.smtpUser}
-                onChange={(e) => setForm({ ...form, smtpUser: e.target.value })}
-                placeholder="sualaptopfixed@gmail.com"
-                className="h-10 w-full border border-card-border bg-background px-3 font-mono text-xs focus:border-foreground focus:outline-none"
-              />
-            </div>
-
-            <div>
-              <label className="mb-1.5 block font-mono text-xs uppercase tracking-wider text-muted">
-                Mật khẩu ứng dụng Gmail{" "}
-                {hasSmtpPass && (
-                  <span className="text-emerald-600 dark:text-emerald-400">
-                    · Đã lưu
-                  </span>
-                )}
-              </label>
-              <input
-                type="password"
-                value={form.smtpPass}
-                onChange={(e) => setForm({ ...form, smtpPass: e.target.value })}
-                placeholder={
-                  hasSmtpPass
-                    ? "Để trống để giữ nguyên mật khẩu đã lưu"
-                    : "Nhập mã mật khẩu ứng dụng 16 ký tự từ Gmail"
-                }
-                className="h-10 w-full border border-card-border bg-background px-3 font-mono text-xs focus:border-foreground focus:outline-none"
-              />
-            </div>
-          </div>
-
-          <div className="flex items-start gap-2.5 border border-card-border bg-stage/60 p-4 text-xs leading-relaxed text-muted">
-            <Info className="mt-0.5 h-4 w-4 shrink-0 text-foreground" />
-            <div>
-              <p className="font-semibold text-foreground">
-                Hướng dẫn nhanh dùng Gmail miễn phí (1 phút):
-              </p>
-              <p className="mt-0.5">
-                Vào <strong>Tài khoản Google → Bảo mật → Bật Xác minh 2 bước → Mật khẩu ứng dụng</strong> → tạo mật khẩu tên <code>FIXED Web</code> → dán chuỗi 16 ký tự vào ô trên rồi bấm <strong>Lưu &amp; Gửi email test ngay</strong>.
-              </p>
-            </div>
+          <div>
+            <label className="mb-1.5 block font-mono text-xs font-semibold uppercase tracking-wider text-foreground">
+              Địa chỉ Email nhận thông báo *
+            </label>
+            <input
+              type="text"
+              value={form.notifyEmail}
+              onChange={(e) =>
+                setForm({ ...form, notifyEmail: e.target.value })
+              }
+              placeholder="VD: sualaptopfixed@gmail.com"
+              className="h-11 w-full border border-card-border bg-background px-3.5 font-mono text-sm focus:border-foreground focus:outline-none"
+            />
+            <p className="mt-1.5 text-xs text-muted">
+              Muốn gửi đồng thời cho nhiều người, bạn chỉ cần nhập cách nhau bằng
+              dấu phẩy (VD: <code>chu@gmail.com, kythuat@gmail.com</code>).
+            </p>
           </div>
 
           {mailMsg && (
@@ -413,14 +322,12 @@ export default function AdminSettingsPage() {
               ) : (
                 <Send className="h-3.5 w-3.5" />
               )}
-              {testingMail ? "Đang gửi mail test..." : "Lưu & Gửi email test ngay"}
+              {testingMail ? "Đang gửi mail thử..." : "Gửi email thử ngay"}
             </button>
 
             <div className="flex items-center gap-3">
               <span className="font-mono text-xs text-muted">
-                {saved
-                  ? "✓ Đã lưu và đồng bộ lên website"
-                  : "Tự động lưu & đồng bộ"}
+                {saved ? "✓ Đã lưu và đồng bộ lên website" : "Tự động lưu & đồng bộ"}
               </span>
               <button
                 type="submit"

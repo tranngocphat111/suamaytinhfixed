@@ -33,13 +33,13 @@ async function getMailerConfig() {
     ""
   ).trim();
   const smtpHost = (
-    setting?.smtpHost ||
     process.env.SMTP_HOST ||
+    setting?.smtpHost ||
     "smtp.gmail.com"
   ).trim();
-  const smtpPort = Number(setting?.smtpPort || process.env.SMTP_PORT || 465);
-  const smtpUser = (setting?.smtpUser || process.env.SMTP_USER || "").trim();
-  const smtpPass = (setting?.smtpPass || process.env.SMTP_PASS || "").trim();
+  const smtpPort = Number(process.env.SMTP_PORT || setting?.smtpPort || 465);
+  const smtpUser = (process.env.SMTP_USER || setting?.smtpUser || "").trim();
+  const smtpPass = (process.env.SMTP_PASS || setting?.smtpPass || "").trim();
 
   return {
     notifyEnabled,
@@ -149,7 +149,7 @@ export async function sendTestNotificationEmail(): Promise<{
   }
   if (!cfg.smtpUser || !cfg.smtpPass) {
     throw new Error(
-      "Chưa nhập Tài khoản SMTP (Gmail gửi đi) hoặc Mật khẩu ứng dụng (App Password)."
+      "Máy chủ gửi email chưa được kích hoạt. Vui lòng liên hệ kỹ thuật viên cấu hình tài khoản gửi thư trên server."
     );
   }
 
