@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useRef, useState } from "react";
+import React, { useRef, useState } from "react";
 import {
   Upload,
   Image as ImageIcon,
@@ -10,9 +10,7 @@ import {
   Loader2,
   Check,
   Trash2,
-  FolderOpen,
 } from "lucide-react";
-import type { MediaAssetItem } from "@/lib/types";
 
 async function uploadToServer(
   file: File
@@ -42,32 +40,11 @@ export function ImagePickerField({
   onChange,
 }: ImagePickerFieldProps) {
   const fileRef = useRef<HTMLInputElement>(null);
-  const [showGallery, setShowGallery] = useState(false);
   const [showUrlInput, setShowUrlInput] = useState(false);
   const [dragging, setDragging] = useState(false);
-  const [library, setLibrary] = useState<MediaAssetItem[]>([]);
-  const [loadingLib, setLoadingLib] = useState(false);
   const [uploading, setUploading] = useState(false);
   const [uploadNote, setUploadNote] = useState("");
   const [error, setError] = useState("");
-
-  useEffect(() => {
-    if (!showGallery || library.length > 0) return;
-    let active = true;
-    setLoadingLib(true);
-    fetch("/api/admin/media", { cache: "no-store" })
-      .then((res) => (res.ok ? res.json() : []))
-      .then((data: MediaAssetItem[]) => {
-        if (active && Array.isArray(data)) setLibrary(data);
-      })
-      .catch(() => {})
-      .finally(() => {
-        if (active) setLoadingLib(false);
-      });
-    return () => {
-      active = false;
-    };
-  }, [showGallery, library.length]);
 
   const processFile = async (file: File) => {
     if (!file.type.startsWith("image/")) {
@@ -80,15 +57,6 @@ export function ImagePickerField({
     try {
       const result = await uploadToServer(file);
       onChange(result.url);
-      setLibrary((prev) => [
-        {
-          id: `up-${Date.now()}`,
-          label: file.name,
-          url: result.url,
-          provider: result.provider,
-        },
-        ...prev.filter((i) => i.url !== result.url),
-      ]);
       setUploadNote("Đã tải ảnh lên thành công");
     } catch (err) {
       setError(err instanceof Error ? err.message : "Lỗi tải ảnh.");
@@ -183,19 +151,6 @@ export function ImagePickerField({
 
                 <button
                   type="button"
-                  onClick={() => setShowGallery((v) => !v)}
-                  className={`inline-flex h-8 items-center gap-1.5 border px-3 font-mono text-[11px] font-medium transition-colors ${
-                    showGallery
-                      ? "border-foreground bg-stage text-foreground"
-                      : "border-card-border bg-card text-foreground hover:border-foreground"
-                  }`}
-                >
-                  <FolderOpen className="h-3.5 w-3.5" />
-                  Thư viện
-                </button>
-
-                <button
-                  type="button"
                   onClick={() => setShowUrlInput((v) => !v)}
                   className={`inline-flex h-8 items-center gap-1.5 border px-3 font-mono text-[11px] font-medium transition-colors ${
                     showUrlInput
@@ -233,8 +188,8 @@ export function ImagePickerField({
                   />
                 </div>
               ) : (
-                <p className="truncate font-mono text-[11px] text-muted">
-                  {value}
+                <p className="text-xs text-muted">
+                  Kéo thả ảnh mới vào khung này hoặc bấm <strong>Đổi ảnh</strong> để thay thế.
                 </p>
               )}
 
@@ -265,7 +220,7 @@ export function ImagePickerField({
                   ? "Đang tải ảnh lên hệ thống..."
                   : dragging
                     ? "Thả ảnh vào đây để tải lên"
-                    : "Kéo thả ảnh vào đây hoặc chọn ảnh"}
+                    : "Kéo thả ảnh vào đây hoặc chọn từ máy"}
               </p>
               <p className="mt-0.5 text-xs text-muted">
                 Tự động tối ưu dung lượng để hiển thị sắc nét trên web
@@ -284,28 +239,15 @@ export function ImagePickerField({
 
                 <button
                   type="button"
-                  onClick={() => setShowGallery((v) => !v)}
-                  className={`inline-flex h-9 items-center gap-1.5 border px-3.5 font-mono text-xs font-medium transition-colors ${
-                    showGallery
-                      ? "border-foreground bg-stage text-foreground"
-                      : "border-card-border bg-background text-foreground hover:border-foreground"
-                  }`}
-                >
-                  <FolderOpen className="h-3.5 w-3.5" />
-                  Thư viện ảnh
-                </button>
-
-                <button
-                  type="button"
                   onClick={() => setShowUrlInput((v) => !v)}
-                  className={`inline-flex h-9 items-center gap-1.5 border px-3 font-mono text-xs font-medium transition-colors ${
+                  className={`inline-flex h-9 items-center gap-1.5 border px-3.5 font-mono text-xs font-medium transition-colors ${
                     showUrlInput
                       ? "border-foreground bg-stage text-foreground"
                       : "border-card-border bg-background text-muted hover:border-foreground hover:text-foreground"
                   }`}
                 >
                   <Link2 className="h-3.5 w-3.5" />
-                  Dán link
+                  Dán link ảnh
                 </button>
               </div>
 
@@ -330,72 +272,6 @@ export function ImagePickerField({
             </div>
           </div>
         )}
-
-        {/* Inline Studio Media Library Drawer */}
-        {showGallery && (
-          <div className="border-t border-card-border bg-card p-3.5">
-            <div className="mb-2.5 flex items-center justify-between">
-              <span className="font-mono text-[11px] font-semibold uppercase tracking-wider text-muted">
-                Thư viện ảnh đã tải lên{" "}
-                {library.length > 0 ? `(${library.length})` : ""}
-              </span>
-              <button
-                type="button"
-                onClick={() => setShowGallery(false)}
-                className="inline-flex items-center gap-1 font-mono text-[11px] text-muted hover:text-foreground"
-              >
-                <X className="h-3.5 w-3.5" /> Đóng
-              </button>
-            </div>
-
-            {loadingLib ? (
-              <div className="flex items-center justify-center gap-2 py-8 font-mono text-xs text-muted">
-                <Loader2 className="h-4 w-4 animate-spin" /> Đang tải thư viện
-                ảnh...
-              </div>
-            ) : library.length === 0 ? (
-              <p className="py-6 text-center text-xs text-muted">
-                Chưa có ảnh nào trong thư viện. Hãy tải ảnh mới từ máy lên.
-              </p>
-            ) : (
-              <div className="grid max-h-56 grid-cols-3 gap-2 overflow-y-auto pr-1 sm:grid-cols-5 md:grid-cols-6">
-                {library.map((img) => {
-                  const isCurrent = value === img.url;
-                  return (
-                    <button
-                      key={img.url}
-                      type="button"
-                      onClick={() => {
-                        onChange(img.url);
-                        setShowGallery(false);
-                        setUploadNote("");
-                        setError("");
-                      }}
-                      className={`group relative aspect-[4/3] overflow-hidden border text-left transition-colors ${
-                        isCurrent
-                          ? "border-2 border-foreground"
-                          : "border-card-border hover:border-foreground"
-                      }`}
-                      title={img.label}
-                    >
-                      <img
-                        src={img.url}
-                        alt={img.label}
-                        loading="lazy"
-                        className="h-full w-full object-cover"
-                      />
-                      {isCurrent && (
-                        <span className="absolute top-1 right-1 flex h-5 w-5 items-center justify-center bg-primary-solid text-primary-solid-text">
-                          <Check className="h-3 w-3 stroke-[3]" />
-                        </span>
-                      )}
-                    </button>
-                  );
-                })}
-              </div>
-            )}
-          </div>
-        )}
       </div>
     </div>
   );
@@ -413,28 +289,7 @@ export function MultiImageGalleryField({
   const fileRef = useRef<HTMLInputElement>(null);
   const [uploading, setUploading] = useState(false);
   const [dragging, setDragging] = useState(false);
-  const [showGallery, setShowGallery] = useState(false);
-  const [library, setLibrary] = useState<MediaAssetItem[]>([]);
-  const [loadingLib, setLoadingLib] = useState(false);
   const [error, setError] = useState("");
-
-  useEffect(() => {
-    if (!showGallery || library.length > 0) return;
-    let active = true;
-    setLoadingLib(true);
-    fetch("/api/admin/media", { cache: "no-store" })
-      .then((res) => (res.ok ? res.json() : []))
-      .then((data: MediaAssetItem[]) => {
-        if (active && Array.isArray(data)) setLibrary(data);
-      })
-      .catch(() => {})
-      .finally(() => {
-        if (active) setLoadingLib(false);
-      });
-    return () => {
-      active = false;
-    };
-  }, [showGallery, library.length]);
 
   const processFiles = async (files: File[]) => {
     const validFiles = files.filter((f) => f.type.startsWith("image/"));
@@ -468,50 +323,28 @@ export function MultiImageGalleryField({
     await processFiles(Array.from(e.dataTransfer.files ?? []));
   };
 
-  const toggleFromLibrary = (url: string) => {
-    if (images.includes(url)) {
-      onChange(images.filter((item) => item !== url));
-    } else {
-      onChange([...images, url]);
-    }
-  };
-
   return (
     <div className="space-y-2">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <label className="font-mono text-xs font-semibold uppercase tracking-wider text-muted">
           Album ảnh chi tiết ({images.length} ảnh)
         </label>
-        <div className="flex items-center gap-2">
-          <button
-            type="button"
-            onClick={() => setShowGallery((v) => !v)}
-            className={`inline-flex h-8 items-center gap-1.5 border px-3 font-mono text-[11px] font-medium transition-colors ${
-              showGallery
-                ? "border-foreground bg-stage text-foreground"
-                : "border-card-border bg-background text-foreground hover:border-foreground"
-            }`}
-          >
-            <FolderOpen className="h-3.5 w-3.5" />
-            Thư viện
-          </button>
-          <button
-            type="button"
-            disabled={uploading}
-            onClick={() => fileRef.current?.click()}
-            className="inline-flex h-8 items-center gap-1.5 bg-primary-solid px-3 font-mono text-[11px] font-semibold uppercase tracking-wider text-primary-solid-text hover:opacity-90 disabled:opacity-50"
-          >
-            {uploading ? (
-              <>
-                <Loader2 className="h-3.5 w-3.5 animate-spin" /> Đang tải...
-              </>
-            ) : (
-              <>
-                <Upload className="h-3.5 w-3.5" /> Tải nhiều ảnh
-              </>
-            )}
-          </button>
-        </div>
+        <button
+          type="button"
+          disabled={uploading}
+          onClick={() => fileRef.current?.click()}
+          className="inline-flex h-8 items-center gap-1.5 bg-primary-solid px-3 font-mono text-[11px] font-semibold uppercase tracking-wider text-primary-solid-text hover:opacity-90 disabled:opacity-50"
+        >
+          {uploading ? (
+            <>
+              <Loader2 className="h-3.5 w-3.5 animate-spin" /> Đang tải...
+            </>
+          ) : (
+            <>
+              <Upload className="h-3.5 w-3.5" /> Tải nhiều ảnh
+            </>
+          )}
+        </button>
       </div>
 
       <input
@@ -581,61 +414,6 @@ export function MultiImageGalleryField({
 
         {error && (
           <p className="mt-2.5 text-xs font-medium text-rose-600">{error}</p>
-        )}
-
-        {showGallery && (
-          <div className="mt-3.5 border-t border-card-border pt-3">
-            <div className="mb-2 flex items-center justify-between">
-              <span className="font-mono text-[11px] font-semibold uppercase tracking-wider text-muted">
-                Bấm vào ảnh để thêm / bỏ khỏi album
-              </span>
-              <button
-                type="button"
-                onClick={() => setShowGallery(false)}
-                className="inline-flex items-center gap-1 font-mono text-[11px] text-muted hover:text-foreground"
-              >
-                <X className="h-3.5 w-3.5" /> Đóng
-              </button>
-            </div>
-
-            {loadingLib ? (
-              <div className="flex items-center justify-center gap-2 py-6 font-mono text-xs text-muted">
-                <Loader2 className="h-4 w-4 animate-spin" /> Đang tải thư viện
-                ảnh...
-              </div>
-            ) : (
-              <div className="grid max-h-48 grid-cols-3 gap-2 overflow-y-auto pr-1 sm:grid-cols-6">
-                {library.map((img) => {
-                  const picked = images.includes(img.url);
-                  return (
-                    <button
-                      key={img.url}
-                      type="button"
-                      onClick={() => toggleFromLibrary(img.url)}
-                      className={`relative aspect-[4/3] overflow-hidden border transition-colors ${
-                        picked
-                          ? "border-2 border-foreground"
-                          : "border-card-border hover:border-foreground"
-                      }`}
-                      title={img.label}
-                    >
-                      <img
-                        src={img.url}
-                        alt={img.label}
-                        loading="lazy"
-                        className="h-full w-full object-cover"
-                      />
-                      {picked && (
-                        <span className="absolute top-1 right-1 flex h-5 w-5 items-center justify-center bg-primary-solid text-primary-solid-text">
-                          <Check className="h-3 w-3 stroke-[3]" />
-                        </span>
-                      )}
-                    </button>
-                  );
-                })}
-              </div>
-            )}
-          </div>
         )}
       </div>
     </div>

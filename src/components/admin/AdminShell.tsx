@@ -137,14 +137,7 @@ export function AdminShell({
           })}
         </nav>
 
-        <div className="border-t border-card-border p-3 space-y-1">
-          <Link
-            href="/"
-            className="flex items-center justify-between px-3.5 py-2 text-xs text-muted transition-colors hover:bg-stage hover:text-foreground"
-          >
-            <span>Xem trang khách</span>
-            <ExternalLink className="h-3.5 w-3.5" />
-          </Link>
+        <div className="border-t border-card-border p-3">
           <button
             type="button"
             onClick={handleLogout}
@@ -200,14 +193,7 @@ export function AdminShell({
                 );
               })}
             </nav>
-            <div className="border-t border-card-border p-3 space-y-1">
-              <Link
-                href="/"
-                className="flex items-center justify-between px-3.5 py-2 text-xs text-muted hover:text-foreground"
-              >
-                <span>Xem trang khách</span>
-                <ExternalLink className="h-3.5 w-3.5" />
-              </Link>
+            <div className="border-t border-card-border p-3">
               <button
                 type="button"
                 onClick={handleLogout}
