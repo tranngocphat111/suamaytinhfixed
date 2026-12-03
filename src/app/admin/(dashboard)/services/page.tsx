@@ -535,7 +535,7 @@ export default function AdminServicesPage() {
               </th>
               <th className="px-4 py-3">Ảnh &amp; Dịch vụ</th>
               <th className="px-4 py-3">Danh mục</th>
-              <th className="px-4 py-3">Gói con / FAQ</th>
+              <th className="px-4 py-3">Gói con / Hỏi đáp</th>
               <th className="px-4 py-3">Giá hiển thị</th>
               <th className="px-4 py-3">Hiển thị</th>
               <th className="px-4 py-3 text-right">Thao tác</th>
@@ -584,7 +584,7 @@ export default function AdminServicesPage() {
                   <p className="font-semibold text-foreground">
                     {svc.skus.length} gói con
                   </p>
-                  <p>{svc.faqs.length} FAQ · {svc.commonIssues.length} lỗi</p>
+                  <p>{svc.faqs.length} hỏi đáp · {svc.commonIssues.length} lỗi</p>
                 </td>
                 <td className="px-4 py-3.5 font-display text-lg font-extrabold text-price">
                   {svc.priceText}
@@ -700,7 +700,7 @@ export default function AdminServicesPage() {
                   ["info", "1. Thông tin & Ảnh"],
                   ["skus", `2. Gói dịch vụ con (${editing.skus.length})`],
                   ["issues", `3. Lỗi thường gặp (${editing.commonIssues.length})`],
-                  ["faq", `4. FAQ (${editing.faqs.length})`],
+                  ["faq", `4. Hỏi đáp (${editing.faqs.length})`],
                 ] as const
               ).map(([id, label]) => (
                 <button
@@ -1114,7 +1114,7 @@ export default function AdminServicesPage() {
                       }}
                       className="bg-primary-solid px-4 py-2 font-mono text-xs font-semibold uppercase text-primary-solid-text"
                     >
-                      + Thêm câu hỏi FAQ
+                      + Thêm câu hỏi thường gặp
                     </button>
                   </div>
                 </div>

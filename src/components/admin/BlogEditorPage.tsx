@@ -175,7 +175,7 @@ export function BlogEditorPage({ postId }: { postId?: string }) {
             <ArrowLeft className="h-3.5 w-3.5" /> Quay lại danh sách bài viết
           </Link>
           <h1 className="mt-1.5 font-display text-2xl font-extrabold tracking-tight text-foreground sm:text-3xl">
-            {isNew ? "Soạn bài viết mới" : "Chỉnh sửa bài viết Blog"}
+            {isNew ? "Soạn bài viết mới" : "Chỉnh sửa bài viết"}
           </h1>
         </div>
 
@@ -516,7 +516,7 @@ export function BlogEditorPage({ postId }: { postId?: string }) {
                   type="text"
                   value={form.slug}
                   onChange={(e) => setForm({ ...form, slug: e.target.value })}
-                  placeholder="tu-dong-tao-tu-tieu-de"
+                  placeholder="Tự động tạo theo tiêu đề bài viết"
                   className="h-10 w-full border border-card-border bg-background px-3 font-mono text-xs focus:border-foreground focus:outline-none"
                 />
               </div>
