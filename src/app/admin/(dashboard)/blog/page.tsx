@@ -11,6 +11,11 @@ import {
   Loader2,
 } from "lucide-react";
 import { AdminPagination } from "@/components/admin/AdminPagination";
+import {
+  BulkActionBar,
+  TableCheckbox,
+  useTableSelection,
+} from "@/components/admin/BulkSelectBar";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 
 interface BlogSection {
@@ -71,6 +76,7 @@ export default function AdminBlogPage() {
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(8);
   const [deleteTarget, setDeleteTarget] = useState<AdminPost | null>(null);
+  const [bulkDeleteMode, setBulkDeleteMode] = useState<"selected" | "all" | null>(null);
   const [deleting, setDeleting] = useState(false);
 
   const loadPosts = useCallback(async () => {
@@ -113,6 +119,11 @@ export default function AdminBlogPage() {
     safePage * pageSize
   );
 
+  const selection = useTableSelection(
+    paginated.map((p) => p.id),
+    filtered.map((p) => p.id)
+  );
+
   const handleTogglePublished = async (post: AdminPost) => {
     const nextPublished = !post.published;
     setPosts((prev) =>
@@ -149,6 +160,36 @@ export default function AdminBlogPage() {
     }
   };
 
+  const confirmBulkDelete = async () => {
+    if (!bulkDeleteMode) return;
+    setDeleting(true);
+    setError("");
+    try {
+      const res = await fetch("/api/admin/blog", {
+        method: "DELETE",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(
+          bulkDeleteMode === "all"
+            ? { deleteAll: true }
+            : { ids: selection.selectedIds }
+        ),
+      });
+      if (!res.ok) throw new Error("Không thể xóa danh sách bài viết.");
+      if (bulkDeleteMode === "all") {
+        setPosts([]);
+      } else {
+        const removed = new Set(selection.selectedIds);
+        setPosts((prev) => prev.filter((p) => !removed.has(p.id)));
+      }
+      selection.clearSelection();
+      setBulkDeleteMode(null);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Lỗi xóa hàng loạt.");
+    } finally {
+      setDeleting(false);
+    }
+  };
+
   return (
     <div className="space-y-6">
       <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
@@ -157,7 +198,7 @@ export default function AdminBlogPage() {
             QUẢN LÝ BÀI VIẾT &amp; TIN TỨC
           </span>
           <h1 className="mt-1 font-display text-3xl font-extrabold tracking-tight text-foreground">
-            Quản lý Bài viết Blog &amp; SEO
+            Quản lý Bài viết &amp; Tin tức
           </h1>
           <p className="mt-1 text-sm text-muted">
             Bấm <strong>Viết bài mới</strong> hoặc biểu tượng bút để mở trang soạn thảo toàn màn hình hỗ trợ đầy đủ định dạng.
@@ -223,9 +264,30 @@ export default function AdminBlogPage() {
             <Loader2 className="h-4 w-4 animate-spin" /> Đang tải danh sách bài viết...
           </div>
         ) : (
-          <table className="w-full min-w-[880px] border-collapse text-left text-sm">
+          <>
+          <BulkActionBar
+            selectedCount={selection.selectedCount}
+            filteredCount={filtered.length}
+            totalCount={posts.length}
+            itemLabel="bài viết"
+            onSelectAllFiltered={selection.selectAllFiltered}
+            onClearSelection={selection.clearSelection}
+            onDeleteSelected={() => setBulkDeleteMode("selected")}
+            onDeleteAll={() => setBulkDeleteMode("all")}
+            disabled={deleting}
+          />
+          <table className="w-full min-w-[920px] border-collapse text-left text-sm">
             <thead>
               <tr className="border-b border-card-border bg-stage font-mono text-[11px] uppercase tracking-[0.12em] text-muted">
+                <th className="w-11 px-4 py-3">
+                  <TableCheckbox
+                    checked={selection.allPageSelected}
+                    indeterminate={selection.somePageSelected}
+                    disabled={paginated.length === 0}
+                    ariaLabel="Chọn tất cả bài viết trên trang này"
+                    onChange={selection.togglePage}
+                  />
+                </th>
                 <th className="px-4 py-3">Ảnh bìa &amp; Tiêu đề</th>
                 <th className="px-4 py-3">Chuyên mục</th>
                 <th className="px-4 py-3">Nội dung</th>
@@ -235,8 +297,17 @@ export default function AdminBlogPage() {
               </tr>
             </thead>
             <tbody className="divide-y divide-card-border">
-              {paginated.map((post) => (
-                <tr key={post.id} className="hover:bg-stage/40">
+              {paginated.map((post) => {
+                const checked = selection.isSelected(post.id);
+                return (
+                <tr key={post.id} className={`hover:bg-stage/40 ${checked ? "bg-stage/55" : ""}`}>
+                  <td className="px-4 py-3.5">
+                    <TableCheckbox
+                      checked={checked}
+                      ariaLabel={`Chọn bài viết ${post.title}`}
+                      onChange={() => selection.toggleOne(post.id)}
+                    />
+                  </td>
                   <td className="max-w-md px-4 py-3.5">
                     <div className="flex items-center gap-3.5">
                       <div className="h-14 w-20 shrink-0 overflow-hidden border border-card-border bg-stage">
@@ -266,7 +337,7 @@ export default function AdminBlogPage() {
                   </td>
                   <td className="px-4 py-3.5 font-mono text-xs text-muted">
                     <p className="font-semibold text-foreground">
-                      {post.sections.length} đề mục H2
+                      {post.sections.length} phần nội dung
                     </p>
                     <p>{post.readTime}</p>
                   </td>
@@ -314,9 +385,11 @@ export default function AdminBlogPage() {
                     </div>
                   </td>
                 </tr>
-              ))}
+                );
+              })}
             </tbody>
           </table>
+          </>
         )}
         <AdminPagination
           totalItems={filtered.length}
@@ -335,6 +408,26 @@ export default function AdminBlogPage() {
         loading={deleting}
         onConfirm={confirmDelete}
         onCancel={() => setDeleteTarget(null)}
+      />
+
+      <ConfirmDialog
+        open={Boolean(bulkDeleteMode)}
+        title={
+          bulkDeleteMode === "all"
+            ? `Xóa toàn bộ ${posts.length} bài viết`
+            : `Xóa ${selection.selectedCount} bài viết đã chọn`
+        }
+        description={
+          bulkDeleteMode === "all"
+            ? `Bạn có chắc muốn xóa vĩnh viễn toàn bộ ${posts.length} bài viết Blog? Thao tác này không thể hoàn tác.`
+            : `Bạn có chắc muốn xóa ${selection.selectedCount} bài viết đã chọn? Thao tác này không thể hoàn tác.`
+        }
+        confirmLabel={
+          bulkDeleteMode === "all" ? "Xóa tất cả" : `Xóa ${selection.selectedCount} bài`
+        }
+        loading={deleting}
+        onConfirm={confirmBulkDelete}
+        onCancel={() => setBulkDeleteMode(null)}
       />
     </div>
   );

@@ -240,7 +240,7 @@ export function RichTextEditor({
           onMouseDown={(e) => e.preventDefault()}
           onClick={() => exec("formatBlock", "H2")}
           className={btnClass}
-          title="Tiêu đề lớn (H2)"
+          title="Tiêu đề lớn"
         >
           <Heading2 className="h-4 w-4" />
         </button>
@@ -249,7 +249,7 @@ export function RichTextEditor({
           onMouseDown={(e) => e.preventDefault()}
           onClick={() => exec("formatBlock", "H3")}
           className={btnClass}
-          title="Tiêu đề phụ (H3)"
+          title="Tiêu đề nhỏ"
         >
           <Heading3 className="h-4 w-4" />
         </button>
@@ -292,7 +292,7 @@ export function RichTextEditor({
             setShowEmoji(false);
           }}
           className={btnClass}
-          title="Chèn liên kết (Link)"
+          title="Chèn đường dẫn"
         >
           <Link2 className="h-4 w-4" />
         </button>

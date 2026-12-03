@@ -17,6 +17,11 @@ import { slugifyVi } from "@/lib/types";
 import { ImagePickerField } from "@/components/admin/ImagePickerField";
 import { RichTextEditor } from "@/components/admin/RichTextEditor";
 import { AdminPagination } from "@/components/admin/AdminPagination";
+import {
+  BulkActionBar,
+  TableCheckbox,
+  useTableSelection,
+} from "@/components/admin/BulkSelectBar";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { CustomSelect } from "@/components/ui/CustomSelect";
 
@@ -150,6 +155,7 @@ export default function AdminServicesPage() {
   const [isNew, setIsNew] = useState(false);
   const [tab, setTab] = useState<"info" | "skus" | "issues" | "faq">("info");
   const [deleteTarget, setDeleteTarget] = useState<AdminService | null>(null);
+  const [bulkDeleteMode, setBulkDeleteMode] = useState<"selected" | "all" | null>(null);
   const [deleting, setDeleting] = useState(false);
 
   // Draft states for sub-items inside modal
@@ -184,6 +190,11 @@ export default function AdminServicesPage() {
   const paginated = filtered.slice(
     (safePage - 1) * pageSize,
     safePage * pageSize
+  );
+
+  const selection = useTableSelection(
+    paginated.map((s) => s.id),
+    filtered.map((s) => s.id)
   );
 
   const openAdd = () => {
@@ -239,6 +250,36 @@ export default function AdminServicesPage() {
       setDeleteTarget(null);
     } catch (e) {
       setError(e instanceof Error ? e.message : "Lỗi khi xóa.");
+    } finally {
+      setDeleting(false);
+    }
+  };
+
+  const confirmBulkDelete = async () => {
+    if (!bulkDeleteMode) return;
+    setDeleting(true);
+    setError("");
+    try {
+      const res = await fetch("/api/admin/services", {
+        method: "DELETE",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(
+          bulkDeleteMode === "all"
+            ? { deleteAll: true }
+            : { ids: selection.selectedIds }
+        ),
+      });
+      if (!res.ok) throw new Error("Không thể xóa danh sách dịch vụ.");
+      if (bulkDeleteMode === "all") {
+        setItems([]);
+      } else {
+        const removed = new Set(selection.selectedIds);
+        setItems((prev) => prev.filter((i) => !removed.has(i.id)));
+      }
+      selection.clearSelection();
+      setBulkDeleteMode(null);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Lỗi khi xóa hàng loạt.");
     } finally {
       setDeleting(false);
     }
@@ -468,9 +509,30 @@ export default function AdminServicesPage() {
             <Loader2 className="h-4 w-4 animate-spin" /> Đang tải danh sách dịch vụ...
           </div>
         ) : (
-        <table className="w-full min-w-[900px] border-collapse text-left text-sm">
+        <>
+        <BulkActionBar
+          selectedCount={selection.selectedCount}
+          filteredCount={filtered.length}
+          totalCount={items.length}
+          itemLabel="dịch vụ"
+          onSelectAllFiltered={selection.selectAllFiltered}
+          onClearSelection={selection.clearSelection}
+          onDeleteSelected={() => setBulkDeleteMode("selected")}
+          onDeleteAll={() => setBulkDeleteMode("all")}
+          disabled={deleting}
+        />
+        <table className="w-full min-w-[940px] border-collapse text-left text-sm">
           <thead>
             <tr className="border-b border-card-border bg-stage font-mono text-[11px] uppercase tracking-[0.12em] text-muted">
+              <th className="w-11 px-4 py-3">
+                <TableCheckbox
+                  checked={selection.allPageSelected}
+                  indeterminate={selection.somePageSelected}
+                  disabled={paginated.length === 0}
+                  ariaLabel="Chọn tất cả dịch vụ trên trang này"
+                  onChange={selection.togglePage}
+                />
+              </th>
               <th className="px-4 py-3">Ảnh &amp; Dịch vụ</th>
               <th className="px-4 py-3">Danh mục</th>
               <th className="px-4 py-3">Gói con / FAQ</th>
@@ -480,8 +542,17 @@ export default function AdminServicesPage() {
             </tr>
           </thead>
           <tbody className="divide-y divide-card-border">
-            {paginated.map((svc) => (
-              <tr key={svc.slug} className="hover:bg-stage/40">
+            {paginated.map((svc) => {
+              const checked = selection.isSelected(svc.id);
+              return (
+              <tr key={svc.slug} className={`hover:bg-stage/40 ${checked ? "bg-stage/55" : ""}`}>
+                <td className="px-4 py-3.5">
+                  <TableCheckbox
+                    checked={checked}
+                    ariaLabel={`Chọn dịch vụ ${svc.title}`}
+                    onChange={() => selection.toggleOne(svc.id)}
+                  />
+                </td>
                 <td className="max-w-md px-4 py-3.5">
                   <div className="flex items-center gap-3.5">
                     <div className="h-14 w-20 shrink-0 overflow-hidden border border-card-border bg-stage">
@@ -578,9 +649,11 @@ export default function AdminServicesPage() {
                   </div>
                 </td>
               </tr>
-            ))}
+              );
+            })}
           </tbody>
         </table>
+        </>
         )}
         <AdminPagination
           totalItems={filtered.length}
@@ -1077,6 +1150,26 @@ export default function AdminServicesPage() {
         loading={deleting}
         onConfirm={confirmDelete}
         onCancel={() => setDeleteTarget(null)}
+      />
+
+      <ConfirmDialog
+        open={Boolean(bulkDeleteMode)}
+        title={
+          bulkDeleteMode === "all"
+            ? `Xóa toàn bộ ${items.length} nhóm dịch vụ`
+            : `Xóa ${selection.selectedCount} dịch vụ đã chọn`
+        }
+        description={
+          bulkDeleteMode === "all"
+            ? `Bạn có chắc muốn xóa vĩnh viễn toàn bộ ${items.length} nhóm dịch vụ cùng tất cả gói con liên quan? Thao tác này không thể hoàn tác.`
+            : `Bạn có chắc muốn xóa ${selection.selectedCount} nhóm dịch vụ đã chọn và toàn bộ gói con thuộc các dịch vụ này? Thao tác này không thể hoàn tác.`
+        }
+        confirmLabel={
+          bulkDeleteMode === "all" ? "Xóa tất cả" : `Xóa ${selection.selectedCount} dịch vụ`
+        }
+        loading={deleting}
+        onConfirm={confirmBulkDelete}
+        onCancel={() => setBulkDeleteMode(null)}
       />
     </div>
   );

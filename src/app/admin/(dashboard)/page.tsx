@@ -68,7 +68,7 @@ export default async function AdminOverviewPage() {
     {
       label: "Laptop & Linh kiện",
       value: String(productCount).padStart(2, "0"),
-      sub: `${blogCount} bài viết SEO đã xuất bản`,
+      sub: `${blogCount} bài viết đã xuất bản`,
       href: "/admin/products",
       icon: Laptop,
     },
@@ -231,7 +231,7 @@ export default async function AdminOverviewPage() {
                   icon: Laptop,
                 },
                 {
-                  label: "Viết bài Blog SEO mới",
+                  label: "Viết bài mới",
                   href: "/admin/blog",
                   icon: FileText,
                 },

@@ -65,3 +65,32 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Không thể tạo sản phẩm." }, { status: 500 });
   }
 }
+
+export async function DELETE(request: Request) {
+  const session = await requireAdminRole();
+  if (!session) return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+
+  try {
+    const body = await request.json().catch(() => ({}));
+    const deleteAll = Boolean(body.deleteAll);
+    const ids: string[] = Array.isArray(body.ids)
+      ? body.ids.filter((id: unknown): id is string => typeof id === "string" && id.trim().length > 0)
+      : [];
+
+    if (!deleteAll && ids.length === 0) {
+      return NextResponse.json({ error: "Chưa chọn sản phẩm nào để xóa." }, { status: 400 });
+    }
+
+    const result = deleteAll
+      ? await prisma.product.deleteMany({})
+      : await prisma.product.deleteMany({ where: { id: { in: ids } } });
+
+    revalidateTag("products", { expire: 0 });
+    revalidatePath("/");
+    revalidatePath("/san-pham");
+    return NextResponse.json({ ok: true, deletedCount: result.count });
+  } catch (err) {
+    console.error("Bulk delete products error:", err);
+    return NextResponse.json({ error: "Không thể xóa danh sách sản phẩm." }, { status: 500 });
+  }
+}

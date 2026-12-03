@@ -19,6 +19,11 @@ import {
   MultiImageGalleryField,
 } from "@/components/admin/ImagePickerField";
 import { AdminPagination } from "@/components/admin/AdminPagination";
+import {
+  BulkActionBar,
+  TableCheckbox,
+  useTableSelection,
+} from "@/components/admin/BulkSelectBar";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { CustomSelect } from "@/components/ui/CustomSelect";
 
@@ -151,6 +156,7 @@ export default function AdminProductsPage() {
   const [activeTab, setActiveTab] = useState<"general" | "specs">("general");
   const [newHighlight, setNewHighlight] = useState("");
   const [deleteTarget, setDeleteTarget] = useState<AdminProduct | null>(null);
+  const [bulkDeleteMode, setBulkDeleteMode] = useState<"selected" | "all" | null>(null);
   const [deleting, setDeleting] = useState(false);
 
   const filtered = useMemo(() => {
@@ -174,6 +180,11 @@ export default function AdminProductsPage() {
   const paginated = filtered.slice(
     (safePage - 1) * pageSize,
     safePage * pageSize
+  );
+
+  const selection = useTableSelection(
+    paginated.map((p) => p.id),
+    filtered.map((p) => p.id)
   );
 
   const openAdd = () => {
@@ -268,6 +279,36 @@ export default function AdminProductsPage() {
       setDeleteTarget(null);
     } catch (e) {
       setError(e instanceof Error ? e.message : "Lỗi xóa sản phẩm.");
+    } finally {
+      setDeleting(false);
+    }
+  };
+
+  const confirmBulkDelete = async () => {
+    if (!bulkDeleteMode) return;
+    setDeleting(true);
+    setError("");
+    try {
+      const res = await fetch("/api/admin/products", {
+        method: "DELETE",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(
+          bulkDeleteMode === "all"
+            ? { deleteAll: true }
+            : { ids: selection.selectedIds }
+        ),
+      });
+      if (!res.ok) throw new Error("Không thể xóa danh sách sản phẩm.");
+      if (bulkDeleteMode === "all") {
+        setItems([]);
+      } else {
+        const removed = new Set(selection.selectedIds);
+        setItems((prev) => prev.filter((i) => !removed.has(i.id)));
+      }
+      selection.clearSelection();
+      setBulkDeleteMode(null);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Lỗi xóa hàng loạt.");
     } finally {
       setDeleting(false);
     }
@@ -434,9 +475,30 @@ export default function AdminProductsPage() {
             <Loader2 className="h-4 w-4 animate-spin" /> Đang tải danh sách sản phẩm...
           </div>
         ) : (
-        <table className="w-full min-w-[920px] border-collapse text-left text-sm">
+        <>
+        <BulkActionBar
+          selectedCount={selection.selectedCount}
+          filteredCount={filtered.length}
+          totalCount={items.length}
+          itemLabel="sản phẩm"
+          onSelectAllFiltered={selection.selectAllFiltered}
+          onClearSelection={selection.clearSelection}
+          onDeleteSelected={() => setBulkDeleteMode("selected")}
+          onDeleteAll={() => setBulkDeleteMode("all")}
+          disabled={deleting}
+        />
+        <table className="w-full min-w-[960px] border-collapse text-left text-sm">
           <thead>
             <tr className="border-b border-card-border bg-stage font-mono text-[11px] uppercase tracking-[0.12em] text-muted">
+              <th className="w-11 px-4 py-3">
+                <TableCheckbox
+                  checked={selection.allPageSelected}
+                  indeterminate={selection.somePageSelected}
+                  disabled={paginated.length === 0}
+                  ariaLabel="Chọn tất cả sản phẩm trên trang này"
+                  onChange={selection.togglePage}
+                />
+              </th>
               <th className="px-4 py-3">Ảnh &amp; Sản phẩm</th>
               <th className="px-4 py-3">Phân loại</th>
               <th className="px-4 py-3">Giá bán</th>
@@ -446,8 +508,17 @@ export default function AdminProductsPage() {
             </tr>
           </thead>
           <tbody className="divide-y divide-card-border">
-            {paginated.map((p) => (
-              <tr key={p.slug} className="hover:bg-stage/40">
+            {paginated.map((p) => {
+              const checked = selection.isSelected(p.id);
+              return (
+              <tr key={p.slug} className={`hover:bg-stage/40 ${checked ? "bg-stage/55" : ""}`}>
+                <td className="px-4 py-3.5">
+                  <TableCheckbox
+                    checked={checked}
+                    ariaLabel={`Chọn sản phẩm ${p.name}`}
+                    onChange={() => selection.toggleOne(p.id)}
+                  />
+                </td>
                 <td className="max-w-md px-4 py-3.5">
                   <div className="flex items-center gap-3.5">
                     <div className="h-14 w-20 shrink-0 overflow-hidden border border-card-border bg-stage">
@@ -566,9 +637,11 @@ export default function AdminProductsPage() {
                   </div>
                 </td>
               </tr>
-            ))}
+              );
+            })}
           </tbody>
         </table>
+        </>
         )}
         <AdminPagination
           totalItems={filtered.length}
@@ -990,6 +1063,26 @@ export default function AdminProductsPage() {
         loading={deleting}
         onConfirm={confirmDelete}
         onCancel={() => setDeleteTarget(null)}
+      />
+
+      <ConfirmDialog
+        open={Boolean(bulkDeleteMode)}
+        title={
+          bulkDeleteMode === "all"
+            ? `Xóa toàn bộ ${items.length} sản phẩm`
+            : `Xóa ${selection.selectedCount} sản phẩm đã chọn`
+        }
+        description={
+          bulkDeleteMode === "all"
+            ? `Bạn có chắc muốn xóa vĩnh viễn toàn bộ ${items.length} laptop và linh kiện trong kho? Thao tác này không thể hoàn tác.`
+            : `Bạn có chắc muốn xóa ${selection.selectedCount} sản phẩm đã chọn? Thao tác này không thể hoàn tác.`
+        }
+        confirmLabel={
+          bulkDeleteMode === "all" ? "Xóa tất cả" : `Xóa ${selection.selectedCount} sản phẩm`
+        }
+        loading={deleting}
+        onConfirm={confirmBulkDelete}
+        onCancel={() => setBulkDeleteMode(null)}
       />
     </div>
   );

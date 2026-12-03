@@ -294,7 +294,7 @@ export function BlogEditorPage({ postId }: { postId?: string }) {
             <div className="space-y-5 border border-card-border bg-card p-6">
               <div>
                 <label className="mb-1.5 block font-mono text-xs font-semibold uppercase tracking-wider text-muted">
-                  Tiêu đề bài viết (H1) *
+                  Tiêu đề bài viết *
                 </label>
                 <input
                   type="text"
@@ -307,20 +307,20 @@ export function BlogEditorPage({ postId }: { postId?: string }) {
                       slug: isNew ? slugifyVi(e.target.value) : form.slug,
                     })
                   }
-                  placeholder="Nhập tiêu đề bài viết hấp dẫn, chuẩn SEO..."
+                  placeholder="Nhập tiêu đề bài viết..."
                   className="h-12 w-full border border-card-border bg-background px-4 font-display text-xl font-bold text-foreground focus:border-foreground focus:outline-none"
                 />
               </div>
 
               <div>
                 <label className="mb-1.5 block font-mono text-xs font-semibold uppercase tracking-wider text-muted">
-                  Đoạn mở đầu / Tóm tắt (Sapo)
+                  Mô tả ngắn / Đoạn mở đầu
                 </label>
                 <textarea
                   rows={3}
                   value={form.excerpt}
                   onChange={(e) => setForm({ ...form, excerpt: e.target.value })}
-                  placeholder="Tóm tắt ngắn gọn nội dung chính sẽ hiển thị ngoài trang danh sách Blog và đầu bài viết..."
+                  placeholder="Tóm tắt ngắn gọn nội dung chính hiển thị ngoài danh sách bài viết và ở đầu bài..."
                   className="w-full border border-card-border bg-background p-3.5 text-sm leading-relaxed text-foreground focus:border-foreground focus:outline-none"
                 />
               </div>
@@ -339,10 +339,10 @@ export function BlogEditorPage({ postId }: { postId?: string }) {
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div>
                   <h2 className="font-display text-lg font-extrabold text-foreground">
-                    Nội dung chi tiết bài viết ({form.sections.length} mục H2)
+                    Nội dung bài viết ({form.sections.length} phần)
                   </h2>
                   <p className="text-xs text-muted">
-                    Hỗ trợ đầy đủ định dạng (In đậm, Nghiêng, Gạch chân, Link, Danh sách, Ảnh) &amp; dán trực tiếp từ Word/Báo mạng. Mỗi mục tự động tạo Mục lục chuẩn SEO.
+                    Hỗ trợ in đậm, in nghiêng, gạch chân, danh sách, chèn ảnh và dán trực tiếp từ Word. Mỗi phần sẽ tự động hiển thị trong Mục lục bài viết.
                   </p>
                 </div>
                 <button
@@ -353,7 +353,7 @@ export function BlogEditorPage({ postId }: { postId?: string }) {
                       sections: [
                         ...form.sections,
                         {
-                          heading: `${form.sections.length + 1}. Tiêu đề mục mới`,
+                          heading: `${form.sections.length + 1}. Tiêu đề phần mới`,
                           content: "",
                         },
                       ],
@@ -361,7 +361,7 @@ export function BlogEditorPage({ postId }: { postId?: string }) {
                   }
                   className="inline-flex items-center gap-1.5 border border-foreground bg-card px-4 py-2 font-mono text-xs font-semibold uppercase text-foreground hover:bg-primary-solid hover:text-primary-solid-text"
                 >
-                  <Plus className="h-3.5 w-3.5" /> Thêm mục H2
+                  <Plus className="h-3.5 w-3.5" /> Thêm phần mới
                 </button>
               </div>
 
@@ -372,7 +372,7 @@ export function BlogEditorPage({ postId }: { postId?: string }) {
                 >
                   <div className="flex items-center justify-between gap-2">
                     <span className="font-mono text-[11px] font-semibold uppercase tracking-wider text-muted">
-                      Mục #{idx + 1} · Heading H2
+                      Phần {idx + 1}
                     </span>
                     <div className="flex items-center gap-1">
                       <button
@@ -419,7 +419,7 @@ export function BlogEditorPage({ postId }: { postId?: string }) {
                       next[idx] = { ...next[idx], heading: e.target.value };
                       setForm({ ...form, sections: next });
                     }}
-                    placeholder="Nhập tiêu đề mục H2 (có thể bỏ trống nếu viết liền mạch)..."
+                    placeholder="Nhập tiêu đề phần này (có thể để trống nếu viết liền mạch)..."
                     className="h-10 w-full border border-card-border bg-background px-3.5 font-display text-base font-bold text-foreground focus:border-foreground focus:outline-none"
                   />
 
@@ -443,7 +443,7 @@ export function BlogEditorPage({ postId }: { postId?: string }) {
                     sections: [
                       ...form.sections,
                       {
-                        heading: `${form.sections.length + 1}. Tiêu đề mục mới`,
+                        heading: `${form.sections.length + 1}. Tiêu đề phần mới`,
                         content: "",
                       },
                     ],
@@ -451,7 +451,7 @@ export function BlogEditorPage({ postId }: { postId?: string }) {
                 }
                 className="flex w-full items-center justify-center gap-2 border border-dashed border-card-border bg-card py-3.5 font-mono text-xs font-semibold uppercase tracking-wider text-muted hover:border-foreground hover:text-foreground"
               >
-                <Plus className="h-4 w-4" /> Thêm mục nội dung H2 tiếp theo
+                <Plus className="h-4 w-4" /> Thêm phần nội dung tiếp theo
               </button>
             </div>
           </div>
@@ -464,17 +464,28 @@ export function BlogEditorPage({ postId }: { postId?: string }) {
                 Cài đặt xuất bản
               </p>
 
-              <label className="flex cursor-pointer items-center justify-between border border-card-border bg-background px-3.5 py-2.5 text-sm font-medium">
-                <span>Xuất bản công khai</span>
-                <input
-                  type="checkbox"
-                  checked={form.published}
-                  onChange={(e) =>
-                    setForm({ ...form, published: e.target.checked })
-                  }
-                  className="h-4 w-4 accent-foreground"
-                />
-              </label>
+              <button
+                type="button"
+                role="switch"
+                aria-checked={form.published}
+                onClick={() =>
+                  setForm({ ...form, published: !form.published })
+                }
+                className="flex w-full items-center justify-between border border-card-border bg-background px-3.5 py-2.5 text-sm font-medium transition-colors hover:border-foreground/50"
+              >
+                <span>{form.published ? "Đang đăng công khai" : "Lưu bản nháp"}</span>
+                <span
+                  className={`relative inline-flex h-5 w-9 shrink-0 items-center rounded-full transition-colors ${
+                    form.published ? "bg-emerald-600" : "bg-muted/35"
+                  }`}
+                >
+                  <span
+                    className={`inline-block h-3.5 w-3.5 transform rounded-full bg-white transition-transform ${
+                      form.published ? "translate-x-[18px]" : "translate-x-[3px]"
+                    }`}
+                  />
+                </span>
+              </button>
 
               <div>
                 <label className="mb-1 block font-mono text-[11px] uppercase text-muted">
@@ -550,10 +561,10 @@ export function BlogEditorPage({ postId }: { postId?: string }) {
               </div>
             </div>
 
-            {/* SEO Box + Google Preview */}
+            {/* Google Preview */}
             <div className="space-y-4 border border-card-border bg-card p-5">
               <div className="flex items-center gap-2 border-b border-card-border pb-2.5 font-mono text-xs font-bold uppercase tracking-wider text-foreground">
-                <Globe className="h-4 w-4" /> Tối ưu SEO Google
+                <Globe className="h-4 w-4" /> Hiển thị trên Google
               </div>
 
               {/* Mini Google Snippet Preview */}
@@ -562,7 +573,7 @@ export function BlogEditorPage({ postId }: { postId?: string }) {
                   https://suamaytinhfixed.com/blog/{form.slug || "duong-dan-bai-viet"}
                 </p>
                 <p className="mt-0.5 line-clamp-2 text-sm font-semibold text-blue-700 dark:text-blue-400">
-                  {form.metaTitle || form.title || "Tiêu đề bài viết SEO"}
+                  {form.metaTitle || form.title || "Tiêu đề hiển thị trên Google"}
                 </p>
                 <p className="mt-1 line-clamp-2 text-xs leading-relaxed text-muted">
                   {form.metaDescription ||
@@ -573,7 +584,7 @@ export function BlogEditorPage({ postId }: { postId?: string }) {
 
               <div>
                 <div className="mb-1 flex justify-between font-mono text-[11px] text-muted">
-                  <label className="uppercase">Meta Title</label>
+                  <label className="uppercase">Tiêu đề tìm kiếm</label>
                   <span>{(form.metaTitle || form.title).length}/60</span>
                 </div>
                 <input
@@ -589,7 +600,7 @@ export function BlogEditorPage({ postId }: { postId?: string }) {
 
               <div>
                 <div className="mb-1 flex justify-between font-mono text-[11px] text-muted">
-                  <label className="uppercase">Meta Description</label>
+                  <label className="uppercase">Mô tả tìm kiếm</label>
                   <span>
                     {(form.metaDescription || form.excerpt).length}/160
                   </span>
@@ -600,14 +611,14 @@ export function BlogEditorPage({ postId }: { postId?: string }) {
                   onChange={(e) =>
                     setForm({ ...form, metaDescription: e.target.value })
                   }
-                  placeholder="Mô tả tóm tắt giúp tăng tỷ lệ click từ Google..."
+                  placeholder="Mô tả ngắn hiển thị khi khách tìm kiếm trên Google..."
                   className="w-full border border-card-border bg-background p-2.5 text-xs focus:border-foreground focus:outline-none"
                 />
               </div>
 
               <div>
                 <label className="mb-1 block font-mono text-[11px] uppercase text-muted">
-                  Từ khóa SEO
+                  Từ khóa tìm kiếm
                 </label>
                 <input
                   type="text"

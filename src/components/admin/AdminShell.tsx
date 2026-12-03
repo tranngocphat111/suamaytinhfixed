@@ -36,7 +36,7 @@ const ADMIN_NAV: NavItem[] = [
   { label: "Nhóm dịch vụ (Cha)", href: "/admin/services", icon: Wrench, roles: ["ADMIN"] },
   { label: "Gói dịch vụ con", href: "/admin/service-items", icon: Layers, roles: ["ADMIN"] },
   { label: "Laptop & Linh kiện", href: "/admin/products", icon: Laptop, roles: ["ADMIN"] },
-  { label: "Bài viết Blog & SEO", href: "/admin/blog", icon: FileText, roles: ["ADMIN", "EDITOR"] },
+  { label: "Bài viết & Tin tức", href: "/admin/blog", icon: FileText, roles: ["ADMIN", "EDITOR"] },
   { label: "Tài khoản & Phân quyền", href: "/admin/users", icon: Users, roles: ["ADMIN"] },
   { label: "Cài đặt & Email", href: "/admin/settings", icon: Settings, roles: ["ADMIN"] },
 ];

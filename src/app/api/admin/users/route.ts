@@ -83,3 +83,42 @@ export async function POST(request: Request) {
     );
   }
 }
+
+export async function DELETE(request: Request) {
+  const session = await requireAdminRole();
+  if (!session) return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+
+  try {
+    const body = await request.json().catch(() => ({}));
+    const deleteAll = Boolean(body.deleteAll);
+    const rawIds: string[] = Array.isArray(body.ids)
+      ? body.ids.filter((id: unknown): id is string => typeof id === "string" && id.trim().length > 0)
+      : [];
+
+    // Always protect the currently logged-in Admin account
+    const safeIds = rawIds.filter((id) => id !== session.userId);
+
+    if (!deleteAll && safeIds.length === 0) {
+      return NextResponse.json(
+        { error: "Chưa chọn tài khoản hợp lệ nào để xóa (không thể tự xóa tài khoản đang đăng nhập)." },
+        { status: 400 }
+      );
+    }
+
+    const result = deleteAll
+      ? await prisma.adminUser.deleteMany({
+          where: { id: { not: session.userId } },
+        })
+      : await prisma.adminUser.deleteMany({
+          where: { id: { in: safeIds } },
+        });
+
+    return NextResponse.json({ ok: true, deletedCount: result.count });
+  } catch (err) {
+    console.error("Bulk delete users error:", err);
+    return NextResponse.json(
+      { error: "Không thể xóa danh sách tài khoản." },
+      { status: 500 }
+    );
+  }
+}

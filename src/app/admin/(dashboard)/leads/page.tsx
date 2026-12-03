@@ -14,6 +14,11 @@ import {
 } from "lucide-react";
 import type { LeadStatus } from "@/lib/types";
 import { AdminPagination } from "@/components/admin/AdminPagination";
+import {
+  BulkActionBar,
+  TableCheckbox,
+  useTableSelection,
+} from "@/components/admin/BulkSelectBar";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { CustomSelect } from "@/components/ui/CustomSelect";
 
@@ -105,6 +110,7 @@ export default function AdminLeadsPage() {
 
   const [creating, setCreating] = useState(false);
   const [deleteTarget, setDeleteTarget] = useState<DbLead | null>(null);
+  const [bulkDeleteMode, setBulkDeleteMode] = useState<"selected" | "all" | null>(null);
   const [deleting, setDeleting] = useState(false);
   const [newLead, setNewLead] = useState({
     customerName: "",
@@ -155,6 +161,11 @@ export default function AdminLeadsPage() {
   const paginated = filtered.slice(
     (safePage - 1) * pageSize,
     safePage * pageSize
+  );
+
+  const selection = useTableSelection(
+    paginated.map((l) => l.id),
+    filtered.map((l) => l.id)
   );
 
   const selectedLead = leads.find((l) => l.id === selectedId) ?? null;
@@ -209,6 +220,36 @@ export default function AdminLeadsPage() {
         setLeads((prev) => prev.filter((l) => l.id !== deleteTarget.id));
         if (selectedId === deleteTarget.id) setSelectedId(null);
         setDeleteTarget(null);
+      }
+    } finally {
+      setDeleting(false);
+    }
+  };
+
+  const confirmBulkDeleteLeads = async () => {
+    if (!bulkDeleteMode) return;
+    setDeleting(true);
+    try {
+      const res = await fetch("/api/admin/leads", {
+        method: "DELETE",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(
+          bulkDeleteMode === "all"
+            ? { deleteAll: true }
+            : { ids: selection.selectedIds }
+        ),
+      });
+      if (res.ok) {
+        if (bulkDeleteMode === "all") {
+          setLeads([]);
+          setSelectedId(null);
+        } else {
+          const removed = new Set(selection.selectedIds);
+          setLeads((prev) => prev.filter((l) => !removed.has(l.id)));
+          if (selectedId && removed.has(selectedId)) setSelectedId(null);
+        }
+        selection.clearSelection();
+        setBulkDeleteMode(null);
       }
     } finally {
       setDeleting(false);
@@ -342,9 +383,29 @@ export default function AdminLeadsPage() {
           </div>
         ) : (
           <>
-            <table className="w-full min-w-[860px] border-collapse text-left text-sm">
+            <BulkActionBar
+              selectedCount={selection.selectedCount}
+              filteredCount={filtered.length}
+              totalCount={leads.length}
+              itemLabel="phiếu"
+              onSelectAllFiltered={selection.selectAllFiltered}
+              onClearSelection={selection.clearSelection}
+              onDeleteSelected={() => setBulkDeleteMode("selected")}
+              onDeleteAll={() => setBulkDeleteMode("all")}
+              disabled={deleting}
+            />
+            <table className="w-full min-w-[900px] border-collapse text-left text-sm">
               <thead>
                 <tr className="border-b border-card-border bg-stage font-mono text-[11px] uppercase tracking-[0.12em] text-muted">
+                  <th className="w-11 px-4 py-3">
+                    <TableCheckbox
+                      checked={selection.allPageSelected}
+                      indeterminate={selection.somePageSelected}
+                      disabled={paginated.length === 0}
+                      ariaLabel="Chọn tất cả phiếu trên trang này"
+                      onChange={selection.togglePage}
+                    />
+                  </th>
                   <th className="px-4 py-3">Mã / Thời gian</th>
                   <th className="px-4 py-3">Khách hàng</th>
                   <th className="px-4 py-3">Thiết bị &amp; Nguồn</th>
@@ -356,11 +417,19 @@ export default function AdminLeadsPage() {
               <tbody className="divide-y divide-card-border">
                 {paginated.map((lead) => {
                   const style = STATUS_STYLE[lead.status] ?? STATUS_STYLE["Mới"];
+                  const checked = selection.isSelected(lead.id);
                   return (
                     <tr
                       key={lead.id}
-                      className="transition-colors hover:bg-stage/40"
+                      className={`transition-colors hover:bg-stage/40 ${checked ? "bg-stage/55" : ""}`}
                     >
+                      <td className="px-4 py-3.5 align-top">
+                        <TableCheckbox
+                          checked={checked}
+                          ariaLabel={`Chọn phiếu ${lead.code}`}
+                          onChange={() => selection.toggleOne(lead.id)}
+                        />
+                      </td>
                       <td className="px-4 py-3.5 align-top">
                         <p className="font-mono text-xs font-bold text-foreground">
                           {lead.code}
@@ -710,6 +779,26 @@ export default function AdminLeadsPage() {
         loading={deleting}
         onConfirm={confirmDeleteLead}
         onCancel={() => setDeleteTarget(null)}
+      />
+
+      <ConfirmDialog
+        open={Boolean(bulkDeleteMode)}
+        title={
+          bulkDeleteMode === "all"
+            ? `Xóa toàn bộ ${leads.length} phiếu tiếp nhận`
+            : `Xóa ${selection.selectedCount} phiếu đã chọn`
+        }
+        description={
+          bulkDeleteMode === "all"
+            ? `Bạn có chắc muốn xóa vĩnh viễn toàn bộ ${leads.length} phiếu đặt lịch và tiếp nhận máy? Thao tác này không thể hoàn tác.`
+            : `Bạn có chắc muốn xóa ${selection.selectedCount} phiếu đã chọn? Thao tác này không thể hoàn tác.`
+        }
+        confirmLabel={
+          bulkDeleteMode === "all" ? "Xóa tất cả" : `Xóa ${selection.selectedCount} phiếu`
+        }
+        loading={deleting}
+        onConfirm={confirmBulkDeleteLeads}
+        onCancel={() => setBulkDeleteMode(null)}
       />
     </div>
   );

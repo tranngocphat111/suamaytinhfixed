@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useCallback, useEffect, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useState } from "react";
 import {
   Plus,
   Pencil,
@@ -12,7 +12,17 @@ import {
   Unlock,
   Loader2,
   KeyRound,
+  Eye,
+  EyeOff,
+  Copy,
+  Check,
+  RefreshCw,
 } from "lucide-react";
+import {
+  BulkActionBar,
+  TableCheckbox,
+  useTableSelection,
+} from "@/components/admin/BulkSelectBar";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 
 interface StaffAccount {
@@ -34,7 +44,10 @@ export default function AdminUsersPage() {
   const [modalOpen, setModalOpen] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<StaffAccount | null>(null);
+  const [bulkDeleteMode, setBulkDeleteMode] = useState<"selected" | "all" | null>(null);
   const [deleting, setDeleting] = useState(false);
+  const [showPassword, setShowPassword] = useState(false);
+  const [copiedCreds, setCopiedCreds] = useState(false);
   const [form, setForm] = useState({
     name: "",
     email: "",
@@ -63,9 +76,38 @@ export default function AdminUsersPage() {
     loadUsers();
   }, [loadUsers]);
 
+  const deletableUserIds = useMemo(
+    () => users.filter((u) => u.id !== currentUserId).map((u) => u.id),
+    [users, currentUserId]
+  );
+
+  const selection = useTableSelection(deletableUserIds, deletableUserIds);
+
+  const generateQuickPassword = () => {
+    const chars = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghjkmnpqrstuvwxyz23456789";
+    let rand = "";
+    for (let i = 0; i < 6; i++) {
+      rand += chars[Math.floor(Math.random() * chars.length)];
+    }
+    const nextPass = `Fixed@${rand}`;
+    setForm((prev) => ({ ...prev, password: nextPass }));
+    setShowPassword(true);
+    setCopiedCreds(false);
+  };
+
+  const copyCredentials = () => {
+    if (!form.email || !form.password) return;
+    const text = `Thông tin đăng nhập Fixed:\nEmail: ${form.email}\nMật khẩu: ${form.password}`;
+    navigator.clipboard?.writeText(text);
+    setCopiedCreds(true);
+    setTimeout(() => setCopiedCreds(false), 2000);
+  };
+
   const openCreate = () => {
     setEditingId(null);
     setError("");
+    setShowPassword(true);
+    setCopiedCreds(false);
     setForm({
       name: "",
       email: "",
@@ -79,6 +121,8 @@ export default function AdminUsersPage() {
   const openEdit = (u: StaffAccount) => {
     setEditingId(u.id);
     setError("");
+    setShowPassword(false);
+    setCopiedCreds(false);
     setForm({
       name: u.name,
       email: u.email,
@@ -144,6 +188,37 @@ export default function AdminUsersPage() {
       setDeleteTarget(null);
     } catch (e) {
       setError(e instanceof Error ? e.message : "Lỗi xóa tài khoản.");
+    } finally {
+      setDeleting(false);
+    }
+  };
+
+  const confirmBulkDelete = async () => {
+    if (!bulkDeleteMode) return;
+    setDeleting(true);
+    setError("");
+    try {
+      const res = await fetch("/api/admin/users", {
+        method: "DELETE",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(
+          bulkDeleteMode === "all"
+            ? { deleteAll: true }
+            : { ids: selection.selectedIds }
+        ),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || "Không thể xóa danh sách tài khoản.");
+      if (bulkDeleteMode === "all") {
+        setUsers((prev) => prev.filter((x) => x.id === currentUserId));
+      } else {
+        const removed = new Set(selection.selectedIds);
+        setUsers((prev) => prev.filter((x) => !removed.has(x.id)));
+      }
+      selection.clearSelection();
+      setBulkDeleteMode(null);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Lỗi xóa hàng loạt.");
     } finally {
       setDeleting(false);
     }
@@ -222,9 +297,30 @@ export default function AdminUsersPage() {
             <Loader2 className="h-4 w-4 animate-spin" /> Đang tải danh sách tài khoản...
           </div>
         ) : (
-          <table className="w-full min-w-[760px] border-collapse text-left text-sm">
+          <>
+          <BulkActionBar
+            selectedCount={selection.selectedCount}
+            filteredCount={deletableUserIds.length}
+            totalCount={deletableUserIds.length}
+            itemLabel="tài khoản khác"
+            onSelectAllFiltered={selection.selectAllFiltered}
+            onClearSelection={selection.clearSelection}
+            onDeleteSelected={() => setBulkDeleteMode("selected")}
+            onDeleteAll={() => setBulkDeleteMode("all")}
+            disabled={deleting}
+          />
+          <table className="w-full min-w-[800px] border-collapse text-left text-sm">
             <thead>
               <tr className="border-b border-card-border bg-stage font-mono text-[11px] uppercase tracking-[0.12em] text-muted">
+                <th className="w-11 px-4 py-3">
+                  <TableCheckbox
+                    checked={selection.allPageSelected}
+                    indeterminate={selection.somePageSelected}
+                    disabled={deletableUserIds.length === 0}
+                    ariaLabel="Chọn tất cả tài khoản khác"
+                    onChange={selection.togglePage}
+                  />
+                </th>
                 <th className="px-4 py-3">Tài khoản</th>
                 <th className="px-4 py-3">Vai trò</th>
                 <th className="px-4 py-3">Trạng thái</th>
@@ -235,8 +331,17 @@ export default function AdminUsersPage() {
             <tbody className="divide-y divide-card-border">
               {users.map((u) => {
                 const isSelf = u.id === currentUserId;
+                const checked = !isSelf && selection.isSelected(u.id);
                 return (
-                  <tr key={u.id} className="hover:bg-stage/40">
+                  <tr key={u.id} className={`hover:bg-stage/40 ${checked ? "bg-stage/55" : ""}`}>
+                    <td className="px-4 py-3.5">
+                      <TableCheckbox
+                        checked={checked}
+                        disabled={isSelf}
+                        ariaLabel={`Chọn tài khoản ${u.name}`}
+                        onChange={() => selection.toggleOne(u.id)}
+                      />
+                    </td>
                     <td className="px-4 py-3.5">
                       <div className="flex items-center gap-2">
                         <p className="font-semibold text-foreground">{u.name}</p>
@@ -311,6 +416,7 @@ export default function AdminUsersPage() {
               })}
             </tbody>
           </table>
+          </>
         )}
       </div>
 
@@ -373,23 +479,78 @@ export default function AdminUsersPage() {
               </div>
 
               <div>
-                <label className="mb-1 flex items-center gap-1.5 font-mono text-xs uppercase text-muted">
-                  <KeyRound className="h-3.5 w-3.5" />
-                  {editingId
-                    ? "Mật khẩu mới (để trống nếu giữ nguyên)"
-                    : "Mật khẩu đăng nhập * (tối thiểu 6 ký tự)"}
-                </label>
-                <input
-                  type="password"
-                  required={!editingId}
-                  minLength={editingId ? undefined : 6}
-                  value={form.password}
-                  onChange={(e) =>
-                    setForm({ ...form, password: e.target.value })
-                  }
-                  placeholder={editingId ? "••••••••" : "Nhập mật khẩu..."}
-                  className="h-10 w-full border border-card-border bg-background px-3 text-sm focus:border-foreground focus:outline-none"
-                />
+                <div className="mb-1 flex flex-wrap items-center justify-between gap-2">
+                  <label className="flex items-center gap-1.5 font-mono text-xs uppercase text-muted">
+                    <KeyRound className="h-3.5 w-3.5" />
+                    {editingId
+                      ? "Đặt lại mật khẩu mới (để trống nếu giữ nguyên)"
+                      : "Mật khẩu đăng nhập * (tối thiểu 6 ký tự)"}
+                  </label>
+                  <button
+                    type="button"
+                    onClick={generateQuickPassword}
+                    className="inline-flex items-center gap-1 font-mono text-[11px] font-semibold text-foreground underline underline-offset-4 hover:opacity-75"
+                  >
+                    <RefreshCw className="h-3 w-3" /> Tạo mật khẩu nhanh
+                  </button>
+                </div>
+                <div className="flex items-center border border-card-border bg-background focus-within:border-foreground">
+                  <input
+                    type={showPassword ? "text" : "password"}
+                    required={!editingId}
+                    minLength={editingId ? undefined : 6}
+                    value={form.password}
+                    onChange={(e) => {
+                      setForm({ ...form, password: e.target.value });
+                      setCopiedCreds(false);
+                    }}
+                    placeholder={
+                      editingId
+                        ? "Nhập mật khẩu mới nếu muốn cấp lại..."
+                        : "Nhập mật khẩu..."
+                    }
+                    className="h-10 w-full bg-transparent px-3 font-mono text-sm text-foreground focus:outline-none"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowPassword((prev) => !prev)}
+                    title={showPassword ? "Ẩn mật khẩu" : "Hiện mật khẩu"}
+                    className="flex h-10 w-10 shrink-0 items-center justify-center text-muted hover:text-foreground"
+                  >
+                    {showPassword ? (
+                      <EyeOff className="h-4 w-4" />
+                    ) : (
+                      <Eye className="h-4 w-4" />
+                    )}
+                  </button>
+                </div>
+                {form.password && form.email && (
+                  <div className="mt-2 flex items-center justify-between border border-card-border bg-stage/60 px-3 py-1.5">
+                    <span className="text-[11px] text-muted">
+                      Gửi nhanh thông tin đăng nhập cho nhân viên:
+                    </span>
+                    <button
+                      type="button"
+                      onClick={copyCredentials}
+                      className="inline-flex items-center gap-1 font-mono text-[11px] font-semibold text-foreground hover:underline"
+                    >
+                      {copiedCreds ? (
+                        <>
+                          <Check className="h-3.5 w-3.5 text-emerald-600" /> Đã sao chép
+                        </>
+                      ) : (
+                        <>
+                          <Copy className="h-3.5 w-3.5" /> Sao chép TK &amp; MK
+                        </>
+                      )}
+                    </button>
+                  </div>
+                )}
+                {editingId && !form.password && (
+                  <p className="mt-1.5 text-[11px] text-muted">
+                    Vì lý do bảo mật, mật khẩu cũ được mã hóa một chiều nên không hiển thị lại. Nếu nhân viên quên mật khẩu, bạn chỉ cần nhập mật khẩu mới hoặc bấm <strong>Tạo mật khẩu nhanh</strong> để cấp lại.
+                  </p>
+                )}
               </div>
 
               <div>
@@ -463,6 +624,26 @@ export default function AdminUsersPage() {
         loading={deleting}
         onConfirm={confirmDelete}
         onCancel={() => setDeleteTarget(null)}
+      />
+
+      <ConfirmDialog
+        open={Boolean(bulkDeleteMode)}
+        title={
+          bulkDeleteMode === "all"
+            ? `Xóa toàn bộ ${deletableUserIds.length} tài khoản khác`
+            : `Xóa ${selection.selectedCount} tài khoản đã chọn`
+        }
+        description={
+          bulkDeleteMode === "all"
+            ? `Bạn có chắc muốn xóa vĩnh viễn toàn bộ ${deletableUserIds.length} tài khoản nhân sự khác (tài khoản Admin bạn đang đăng nhập sẽ được giữ lại an toàn)?`
+            : `Bạn có chắc muốn xóa vĩnh viễn ${selection.selectedCount} tài khoản đã chọn? Thao tác này không thể hoàn tác.`
+        }
+        confirmLabel={
+          bulkDeleteMode === "all" ? "Xóa tất cả" : `Xóa ${selection.selectedCount} tài khoản`
+        }
+        loading={deleting}
+        onConfirm={confirmBulkDelete}
+        onCancel={() => setBulkDeleteMode(null)}
       />
     </div>
   );
