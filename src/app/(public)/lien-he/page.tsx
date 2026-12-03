@@ -66,10 +66,7 @@ export default async function ContactPage() {
                       <MapPin className="h-4 w-4" />
                     </span>
                     <div className="min-w-0">
-                      <p className="font-mono text-[10px] uppercase tracking-wider text-muted">
-                        Địa chỉ
-                      </p>
-                      <p className="mt-0.5 font-medium leading-snug text-foreground">
+                      <p className="font-medium leading-snug text-foreground">
                         {storeInfo.address}
                       </p>
                     </div>
