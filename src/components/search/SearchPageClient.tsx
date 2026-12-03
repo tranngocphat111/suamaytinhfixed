@@ -10,11 +10,22 @@ import {
   SERVICES,
   formatVnd,
   getVisualImageUrl,
+  type BlogPost,
+  type ProductItem,
+  type ServiceItem,
 } from "@/data/mockData";
 
 type ScopeTab = "all" | "services" | "products" | "blog";
 
-export function SearchPageClient() {
+export function SearchPageClient({
+  services: allServices = SERVICES,
+  products: allProducts = PRODUCTS,
+  posts: allPosts = BLOG_POSTS,
+}: {
+  services?: ServiceItem[];
+  products?: ProductItem[];
+  posts?: BlogPost[];
+}) {
   const searchParams = useSearchParams();
   const initialQ = searchParams.get("q") ?? "";
   const [query, setQuery] = useState(initialQ);
@@ -23,16 +34,16 @@ export function SearchPageClient() {
   const results = useMemo(() => {
     const q = query.trim().toLowerCase();
     const services = !q
-      ? SERVICES
-      : SERVICES.filter(
+      ? allServices
+      : allServices.filter(
           (s) =>
             s.title.toLowerCase().includes(q) ||
             s.summary.toLowerCase().includes(q) ||
             s.category.toLowerCase().includes(q)
         );
     const products = !q
-      ? PRODUCTS
-      : PRODUCTS.filter(
+      ? allProducts
+      : allProducts.filter(
           (p) =>
             p.name.toLowerCase().includes(q) ||
             p.brand.toLowerCase().includes(q) ||
@@ -40,15 +51,15 @@ export function SearchPageClient() {
             p.useCase.toLowerCase().includes(q)
         );
     const posts = !q
-      ? BLOG_POSTS
-      : BLOG_POSTS.filter(
+      ? allPosts
+      : allPosts.filter(
           (b) =>
             b.title.toLowerCase().includes(q) ||
             b.excerpt.toLowerCase().includes(q) ||
             b.category.toLowerCase().includes(q)
         );
     return { services, products, posts };
-  }, [query]);
+  }, [query, allServices, allProducts, allPosts]);
 
   const totalCount =
     results.services.length + results.products.length + results.posts.length;
@@ -170,7 +181,7 @@ export function SearchPageClient() {
                   <div className="flex min-w-0 items-center gap-4">
                     <div className="h-14 w-20 shrink-0 overflow-hidden border border-card-border bg-stage">
                       <img
-                        src={getVisualImageUrl(p.visual)}
+                        src={p.imageUrl || getVisualImageUrl(p.visual)}
                         alt={p.name}
                         className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
                       />

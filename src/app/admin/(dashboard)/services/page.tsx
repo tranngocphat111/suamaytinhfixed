@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useMemo, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import {
   Plus,
@@ -11,13 +11,9 @@ import {
   EyeOff,
   Search,
   ExternalLink,
+  Loader2,
 } from "lucide-react";
-import {
-  SERVICES,
-  getSkuSlug,
-  getVisualImageUrl,
-  slugifyVi,
-} from "@/data/mockData";
+import { slugifyVi } from "@/data/mockData";
 import { ImagePickerField } from "@/components/admin/ImagePickerField";
 import { AdminPagination } from "@/components/admin/AdminPagination";
 
@@ -33,9 +29,11 @@ interface AdminSku {
 }
 
 interface AdminService {
+  id: string;
   slug: string;
   code: string;
   title: string;
+  shortTitle?: string;
   category: "Sửa chữa" | "Nâng cấp" | "Vệ sinh & Phần mềm" | "Sửa Main";
   priceText: string;
   turnaround: string;
@@ -52,35 +50,94 @@ interface AdminService {
 
 const ALL_BRANDS = ["Dell", "HP", "Asus", "Lenovo", "Acer", "Apple", "MSI"];
 
+interface ApiServiceRow {
+  id: string;
+  slug: string;
+  code: string;
+  title: string;
+  shortTitle: string;
+  category: string;
+  priceText: string;
+  turnaround: string;
+  warranty: string;
+  summary: string;
+  description: string;
+  imageUrl: string;
+  brands: unknown;
+  commonIssues: unknown;
+  faqs: unknown;
+  active: boolean;
+  items?: {
+    id: string;
+    slug: string;
+    name: string;
+    subType: string;
+    priceLabel: string;
+    turnaround: string;
+    warranty: string;
+    imageUrl: string;
+  }[];
+}
+
+function mapApiService(row: ApiServiceRow): AdminService {
+  return {
+    id: row.id,
+    slug: row.slug,
+    code: row.code,
+    title: row.title,
+    shortTitle: row.shortTitle || row.title,
+    category: (row.category || "Sửa chữa") as AdminService["category"],
+    priceText: row.priceText || "Liên hệ",
+    turnaround: row.turnaround || "30 – 60 phút",
+    warranty: row.warranty || "Bảo hành 6 tháng",
+    summary: row.summary || "",
+    description: row.description || "",
+    imageUrl: row.imageUrl || "/images/workshop-repair.jpg",
+    brands: Array.isArray(row.brands) ? (row.brands as string[]) : [],
+    skus: Array.isArray(row.items)
+      ? row.items.map((sku) => ({
+          id: sku.id,
+          slug: sku.slug,
+          name: sku.name,
+          subType: sku.subType,
+          priceLabel: sku.priceLabel,
+          turnaround: sku.turnaround,
+          warranty: sku.warranty,
+          imageUrl: sku.imageUrl || "/images/workshop-repair.jpg",
+        }))
+      : [],
+    commonIssues: Array.isArray(row.commonIssues)
+      ? (row.commonIssues as { title: string; detail: string }[])
+      : [],
+    faqs: Array.isArray(row.faqs) ? (row.faqs as { q: string; a: string }[]) : [],
+    active: Boolean(row.active),
+  };
+}
+
 export default function AdminServicesPage() {
-  const [items, setItems] = useState<AdminService[]>(
-    SERVICES.map((s) => ({
-      slug: s.slug,
-      code: s.code,
-      title: s.title,
-      category: s.category,
-      priceText: s.priceText,
-      turnaround: s.turnaround,
-      warranty: s.warranty,
-      summary: s.summary,
-      description: s.description,
-      imageUrl: getVisualImageUrl(s.visual),
-      brands: [...s.brands],
-      skus: s.skus.map((sku) => ({
-        id: sku.id,
-        slug: getSkuSlug(sku),
-        name: sku.name,
-        subType: sku.subType,
-        priceLabel: sku.priceLabel,
-        turnaround: sku.turnaround,
-        warranty: sku.warranty,
-        imageUrl: getVisualImageUrl(sku.visual),
-      })),
-      commonIssues: s.commonIssues.map((c) => ({ ...c })),
-      faqs: s.faqs.map((f) => ({ ...f })),
-      active: true,
-    }))
-  );
+  const [items, setItems] = useState<AdminService[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState("");
+
+  const loadServices = useCallback(async () => {
+    setLoading(true);
+    setError("");
+    try {
+      const res = await fetch("/api/admin/services", { cache: "no-store" });
+      if (!res.ok) throw new Error("Không tải được danh sách dịch vụ.");
+      const data: ApiServiceRow[] = await res.json();
+      setItems(data.map(mapApiService));
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Lỗi kết nối server.");
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    loadServices();
+  }, [loadServices]);
 
   const [query, setQuery] = useState("");
   const [catFilter, setCatFilter] = useState("Tất cả");
@@ -127,7 +184,9 @@ export default function AdminServicesPage() {
   const openAdd = () => {
     setIsNew(true);
     setTab("info");
+    setError("");
     setEditing({
+      id: "",
       slug: "",
       code: `SVC-${String(items.length + 1).padStart(2, "0")}`,
       title: "",
@@ -146,21 +205,186 @@ export default function AdminServicesPage() {
     });
   };
 
-  const handleSave = (e: React.FormEvent) => {
+  const handleToggleActive = async (svc: AdminService) => {
+    const nextActive = !svc.active;
+    setItems((prev) =>
+      prev.map((i) => (i.id === svc.id ? { ...i, active: nextActive } : i))
+    );
+    try {
+      const res = await fetch(`/api/admin/services/${svc.id}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ active: nextActive }),
+      });
+      if (!res.ok) throw new Error();
+    } catch {
+      loadServices();
+    }
+  };
+
+  const handleDelete = async (svc: AdminService) => {
+    if (!confirm(`Xóa dịch vụ "${svc.title}" và toàn bộ gói con thuộc dịch vụ này?`)) {
+      return;
+    }
+    try {
+      const res = await fetch(`/api/admin/services/${svc.id}`, {
+        method: "DELETE",
+      });
+      if (!res.ok) throw new Error("Không thể xóa dịch vụ.");
+      setItems((prev) => prev.filter((i) => i.id !== svc.id));
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Lỗi khi xóa.");
+    }
+  };
+
+  const handleAddInlineSku = async () => {
+    if (!editing || !newSku.name.trim()) return;
+    if (!isNew && editing.id) {
+      try {
+        const res = await fetch("/api/admin/service-items", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            serviceId: editing.id,
+            name: newSku.name.trim(),
+            slug: slugifyVi(newSku.name),
+            brand: editing.brands[0] || "Dell",
+            subType: newSku.subType.trim() || "Phổ thông",
+            priceLabel: newSku.priceLabel.trim() || "Liên hệ",
+            turnaround: newSku.turnaround.trim() || "30 phút",
+            warranty: newSku.warranty.trim() || "6 tháng",
+            imageUrl: newSku.imageUrl || editing.imageUrl,
+          }),
+        });
+        if (!res.ok) throw new Error("Không thể thêm gói con.");
+        const created = await res.json();
+        const mappedSku: AdminSku = {
+          id: created.id,
+          slug: created.slug,
+          name: created.name,
+          subType: created.subType,
+          priceLabel: created.priceLabel,
+          turnaround: created.turnaround,
+          warranty: created.warranty,
+          imageUrl: created.imageUrl,
+        };
+        setEditing({ ...editing, skus: [...editing.skus, mappedSku] });
+        setItems((prev) =>
+          prev.map((i) =>
+            i.id === editing.id ? { ...i, skus: [...i.skus, mappedSku] } : i
+          )
+        );
+        setNewSku({ ...newSku, name: "" });
+      } catch (e) {
+        setError(e instanceof Error ? e.message : "Lỗi thêm gói con.");
+      }
+      return;
+    }
+    setEditing({
+      ...editing,
+      skus: [
+        ...editing.skus,
+        {
+          ...newSku,
+          id: `draft-${Date.now()}`,
+          slug: slugifyVi(newSku.name),
+        },
+      ],
+    });
+    setNewSku({ ...newSku, name: "" });
+  };
+
+  const handleDeleteInlineSku = async (skuId: string) => {
+    if (!editing) return;
+    if (!isNew && !skuId.startsWith("draft-")) {
+      try {
+        await fetch(`/api/admin/service-items/${skuId}`, { method: "DELETE" });
+        setItems((prev) =>
+          prev.map((i) =>
+            i.id === editing.id
+              ? { ...i, skus: i.skus.filter((s) => s.id !== skuId) }
+              : i
+          )
+        );
+      } catch {
+        // ignore and refresh on next save
+      }
+    }
+    setEditing({
+      ...editing,
+      skus: editing.skus.filter((s) => s.id !== skuId),
+    });
+  };
+
+  const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!editing || !editing.title.trim()) return;
-    const finalItem: AdminService = {
-      ...editing,
+    setSaving(true);
+    setError("");
+    const payload = {
       slug: editing.slug.trim() || slugifyVi(editing.title),
+      code: editing.code.trim(),
+      title: editing.title.trim(),
+      shortTitle: editing.shortTitle || editing.title.trim(),
+      category: editing.category,
+      priceText: editing.priceText.trim(),
+      turnaround: editing.turnaround.trim(),
+      warranty: editing.warranty.trim(),
+      summary: editing.summary.trim(),
+      description: editing.description.trim(),
+      imageUrl: editing.imageUrl.trim() || "/images/workshop-repair.jpg",
+      brands: editing.brands,
+      commonIssues: editing.commonIssues,
+      faqs: editing.faqs,
+      active: editing.active,
     };
-    if (isNew) {
-      setItems((prev) => [finalItem, ...prev]);
-    } else {
-      setItems((prev) =>
-        prev.map((i) => (i.slug === editing.slug ? finalItem : i))
-      );
+
+    try {
+      if (isNew) {
+        const res = await fetch("/api/admin/services", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload),
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || "Không thể tạo dịch vụ.");
+
+        // Persist any draft SKUs added during creation
+        for (const sku of editing.skus) {
+          await fetch("/api/admin/service-items", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              serviceId: data.id,
+              name: sku.name,
+              slug: sku.slug,
+              brand: editing.brands[0] || "Dell",
+              subType: sku.subType,
+              priceLabel: sku.priceLabel,
+              turnaround: sku.turnaround,
+              warranty: sku.warranty,
+              imageUrl: sku.imageUrl || payload.imageUrl,
+            }),
+          });
+        }
+        await loadServices();
+      } else {
+        const res = await fetch(`/api/admin/services/${editing.id}`, {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload),
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || "Không thể lưu dịch vụ.");
+        const updated = mapApiService(data);
+        setItems((prev) => prev.map((i) => (i.id === updated.id ? updated : i)));
+      }
+      setEditing(null);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Lỗi lưu dịch vụ.");
+    } finally {
+      setSaving(false);
     }
-    setEditing(null);
   };
 
   return (
@@ -224,8 +448,19 @@ export default function AdminServicesPage() {
         </div>
       </div>
 
+      {error && (
+        <div className="border border-red-500/40 bg-red-500/10 px-4 py-3 text-xs font-medium text-red-600 dark:text-red-400">
+          {error}
+        </div>
+      )}
+
       {/* Services Table WITH Thumbnails & SKU Counts */}
       <div className="overflow-x-auto border border-card-border bg-card">
+        {loading ? (
+          <div className="flex items-center justify-center gap-2 py-16 font-mono text-xs text-muted">
+            <Loader2 className="h-4 w-4 animate-spin" /> Đang tải dữ liệu từ Neon PostgreSQL...
+          </div>
+        ) : (
         <table className="w-full min-w-[900px] border-collapse text-left text-sm">
           <thead>
             <tr className="border-b border-card-border bg-stage font-mono text-[11px] uppercase tracking-[0.12em] text-muted">
@@ -279,13 +514,7 @@ export default function AdminServicesPage() {
                 <td className="px-4 py-3.5">
                   <button
                     type="button"
-                    onClick={() =>
-                      setItems((prev) =>
-                        prev.map((i) =>
-                          i.slug === svc.slug ? { ...i, active: !i.active } : i
-                        )
-                      )
-                    }
+                    onClick={() => handleToggleActive(svc)}
                     className={`inline-flex items-center gap-1.5 border px-2.5 py-1 font-mono text-xs uppercase ${
                       svc.active
                         ? "border-emerald-500/40 bg-emerald-500/10 text-emerald-700 dark:text-emerald-400"
@@ -333,11 +562,7 @@ export default function AdminServicesPage() {
                     </button>
                     <button
                       type="button"
-                      onClick={() =>
-                        setItems((prev) =>
-                          prev.filter((i) => i.slug !== svc.slug)
-                        )
-                      }
+                      onClick={() => handleDelete(svc)}
                       className="flex h-8 w-8 items-center justify-center border border-card-border bg-background text-muted hover:border-red-500 hover:text-red-500"
                       title="Xóa"
                     >
@@ -349,6 +574,7 @@ export default function AdminServicesPage() {
             ))}
           </tbody>
         </table>
+        )}
         <AdminPagination
           totalItems={filtered.length}
           page={safePage}
@@ -614,12 +840,7 @@ export default function AdminServicesPage() {
                           </span>
                           <button
                             type="button"
-                            onClick={() =>
-                              setEditing({
-                                ...editing,
-                                skus: editing.skus.filter((s) => s.id !== sku.id),
-                              })
-                            }
+                            onClick={() => handleDeleteInlineSku(sku.id)}
                             className="text-muted hover:text-red-500"
                           >
                             <Trash2 className="h-4 w-4" />
@@ -683,21 +904,7 @@ export default function AdminServicesPage() {
                     </div>
                     <button
                       type="button"
-                      onClick={() => {
-                        if (!newSku.name.trim()) return;
-                        setEditing({
-                          ...editing,
-                          skus: [
-                            ...editing.skus,
-                            {
-                              ...newSku,
-                              id: `sku-${Date.now()}`,
-                              slug: slugifyVi(newSku.name),
-                            },
-                          ],
-                        });
-                        setNewSku({ ...newSku, name: "" });
-                      }}
+                      onClick={handleAddInlineSku}
                       className="bg-primary-solid px-4 py-2 font-mono text-xs font-semibold uppercase text-primary-solid-text"
                     >
                       + Thêm gói con
@@ -847,9 +1054,11 @@ export default function AdminServicesPage() {
               </button>
               <button
                 type="submit"
-                className="bg-primary-solid px-6 py-2.5 font-mono text-xs font-semibold uppercase tracking-wider text-primary-solid-text hover:opacity-90"
+                disabled={saving}
+                className="inline-flex items-center gap-2 bg-primary-solid px-6 py-2.5 font-mono text-xs font-semibold uppercase tracking-wider text-primary-solid-text hover:opacity-90 disabled:opacity-60"
               >
-                Lưu dịch vụ
+                {saving && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
+                {saving ? "Đang lưu..." : "Lưu dịch vụ"}
               </button>
             </div>
           </form>

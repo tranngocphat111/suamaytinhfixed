@@ -190,6 +190,7 @@ export function ServiceDetailClient({
                 <Link href={skuHref} className="block">
                   <TechVisual
                     type={sku.visual}
+                    imageUrl={sku.imageUrl}
                     code={sku.brand}
                     label={sku.subType}
                     aspect="4/3"

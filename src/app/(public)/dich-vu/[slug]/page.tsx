@@ -15,22 +15,22 @@ import {
   ArrowUpRight,
 } from "lucide-react";
 import {
-  SERVICES,
-  STORE_INFO,
   REPAIR_PROCESS,
-  findServiceSkuBySlug,
-  getAllServiceSlugs,
   getSkuSlug,
   getVisualImageUrl,
 } from "@/data/mockData";
+import {
+  getActiveServices,
+  getServiceBySlug,
+  getServiceSkuBySlug,
+  getStoreInfo,
+} from "@/lib/data";
 import { TechVisual } from "@/components/brand/TechVisual";
 import { ServiceDetailClient } from "@/components/services/ServiceDetailClient";
 import { FaqAccordion } from "@/components/ui/FaqAccordion";
 import { BookingForm } from "@/components/sections/BookingForm";
 
-export async function generateStaticParams() {
-  return getAllServiceSlugs().map((slug) => ({ slug }));
-}
+export const dynamic = "force-dynamic";
 
 export async function generateMetadata({
   params,
@@ -38,9 +38,9 @@ export async function generateMetadata({
   params: Promise<{ slug: string }>;
 }): Promise<Metadata> {
   const { slug } = await params;
-  const service = SERVICES.find((s) => s.slug === slug);
+  const service = await getServiceBySlug(slug);
   if (service) {
-    const img = getVisualImageUrl(service.visual);
+    const img = service.imageUrl || getVisualImageUrl(service.visual);
     return {
       title: `${service.title} Tân Phú, TP.HCM`,
       description: service.summary,
@@ -57,9 +57,9 @@ export async function generateMetadata({
       },
     };
   }
-  const skuMatch = findServiceSkuBySlug(slug);
+  const skuMatch = await getServiceSkuBySlug(slug);
   if (skuMatch) {
-    const img = getVisualImageUrl(skuMatch.sku.visual);
+    const img = skuMatch.sku.imageUrl || getVisualImageUrl(skuMatch.sku.visual);
     const desc =
       skuMatch.sku.description ||
       `${skuMatch.sku.name} lấy liền trong ${skuMatch.sku.turnaround}, bảo hành ${skuMatch.sku.warranty} tại 243 Tân Sơn Nhì, Tân Phú.`;
@@ -88,11 +88,14 @@ export default async function ServiceDetailPage({
   params: Promise<{ slug: string }>;
 }) {
   const { slug } = await params;
-  const service = SERVICES.find((s) => s.slug === slug);
+  const [service, storeInfo] = await Promise.all([
+    getServiceBySlug(slug),
+    getStoreInfo(),
+  ]);
 
   // CASE 1: Dedicated Single Sub-Service / SKU Detail Page (e.g. /dich-vu/nang-cap-ram-16gb)
   if (!service) {
-    const skuMatch = findServiceSkuBySlug(slug);
+    const skuMatch = await getServiceSkuBySlug(slug);
     if (!skuMatch) notFound();
 
     const { service: parentService, sku } = skuMatch;
@@ -106,7 +109,7 @@ export default async function ServiceDetailPage({
       { label: "Chế độ bảo hành", value: `${sku.warranty} tại Fixed Tân Phú` },
     ];
 
-    const zaloPrefill = `${STORE_INFO.zaloUrl}?text=${encodeURIComponent(
+    const zaloPrefill = `${storeInfo.zaloUrl}?text=${encodeURIComponent(
       `Chào Fixed, tôi muốn đặt lịch gói "${sku.name}" (${sku.priceLabel}).`
     )}`;
 
@@ -140,6 +143,7 @@ export default async function ServiceDetailPage({
                 <div className="border border-card-border bg-card p-3">
                   <TechVisual
                     type={sku.visual}
+                    imageUrl={sku.imageUrl}
                     code={sku.subType}
                     label={sku.brand}
                     aspect="4/3"
@@ -168,11 +172,11 @@ export default async function ServiceDetailPage({
                       Hotline tư vấn nhanh
                     </span>
                     <a
-                      href={`tel:${STORE_INFO.hotlineRaw}`}
+                      href={`tel:${storeInfo.hotlineRaw}`}
                       className="inline-flex items-center gap-1.5 font-mono text-sm font-bold text-foreground hover:underline"
                     >
                       <Phone className="h-3.5 w-3.5" />
-                      {STORE_INFO.hotlineDisplay}
+                      {storeInfo.hotlineDisplay}
                     </a>
                   </div>
                 </div>
@@ -326,7 +330,8 @@ export default async function ServiceDetailPage({
   }
 
   // CASE 2: Service Category Page (e.g. /dich-vu/nang-cap-ram-ssd, /dich-vu/sua-laptop)
-  const related = SERVICES.filter((s) => s.slug !== service.slug).slice(0, 3);
+  const allServices = await getActiveServices();
+  const related = allServices.filter((s) => s.slug !== service.slug).slice(0, 3);
 
   return (
     <div className="pt-24">
@@ -392,7 +397,7 @@ export default async function ServiceDetailPage({
               {/* Dual CTAs */}
               <div className="flex flex-wrap gap-3 pt-2">
                 <a
-                  href={`${STORE_INFO.zaloUrl}?text=${encodeURIComponent(
+                  href={`${storeInfo.zaloUrl}?text=${encodeURIComponent(
                     `Chào Fixed, tôi cần tư vấn dịch vụ ${service.title}`
                   )}`}
                   target="_blank"
@@ -416,6 +421,7 @@ export default async function ServiceDetailPage({
               <div className="border border-card-border bg-card p-3">
                 <TechVisual
                   type={service.visual}
+                  imageUrl={service.imageUrl}
                   code={service.code}
                   label={service.shortTitle}
                   aspect="4/3"
@@ -471,7 +477,7 @@ export default async function ServiceDetailPage({
               </div>
             </div>
             <a
-              href={STORE_INFO.zaloUrl}
+              href={storeInfo.zaloUrl}
               target="_blank"
               rel="noreferrer"
               className="shrink-0 bg-primary-solid px-5 py-2.5 font-mono text-xs font-semibold uppercase tracking-[0.12em] text-primary-solid-text"

@@ -3,6 +3,9 @@ import type { Metadata } from "next";
 import { ServicesHubClient } from "@/components/services/ServicesHubClient";
 import { ReviewsAndWorkshop } from "@/components/sections/ReviewsAndWorkshop";
 import { CommitmentsStrip } from "@/components/sections/CommitmentsStrip";
+import { getActiveServices } from "@/lib/data";
+
+export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
   title: "Tất Cả Dịch Vụ Sửa Chữa & Nâng Cấp Laptop",
@@ -10,7 +13,8 @@ export const metadata: Metadata = {
     "Danh mục đầy đủ dịch vụ sửa chữa laptop, nâng cấp RAM/SSD, thay màn hình, vệ sinh, cài Windows và sửa main chuyên sâu tại 243 Tân Sơn Nhì, Tân Phú.",
 };
 
-export default function ServicesPage() {
+export default async function ServicesPage() {
+  const services = await getActiveServices();
   return (
     <div className="pt-24">
       {/* Page Header */}
@@ -34,7 +38,7 @@ export default function ServicesPage() {
 
       <section className="border-b border-card-border bg-background py-16">
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-          <ServicesHubClient />
+          <ServicesHubClient services={services} />
         </div>
       </section>
 

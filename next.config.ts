@@ -1,9 +1,7 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
-  output: process.env.VERCEL ? undefined : "standalone",
-  cacheComponents: true,
-  partialPrefetching: true,
+  output: "standalone",
   images: {
     unoptimized: true,
   },

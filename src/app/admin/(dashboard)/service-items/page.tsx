@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useMemo, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import {
   Plus,
@@ -12,18 +12,23 @@ import {
   Copy,
   Eye,
   EyeOff,
+  Loader2,
 } from "lucide-react";
-import {
-  SERVICES,
-  getSkuSlug,
-  getVisualImageUrl,
-  slugifyVi,
-} from "@/data/mockData";
+import { slugifyVi } from "@/data/mockData";
 import { ImagePickerField } from "@/components/admin/ImagePickerField";
 import { AdminPagination } from "@/components/admin/AdminPagination";
 
+interface ParentServiceOption {
+  id: string;
+  slug: string;
+  title: string;
+  shortTitle: string;
+  imageUrl: string;
+}
+
 interface SubServiceRecord {
   id: string;
+  serviceId: string;
   parentSlug: string;
   parentTitle: string;
   slug: string;
@@ -40,37 +45,76 @@ interface SubServiceRecord {
   active: boolean;
 }
 
+interface ApiItemRow {
+  id: string;
+  serviceId: string;
+  slug: string;
+  name: string;
+  brand: string;
+  subType: string;
+  price: number | null;
+  priceLabel: string;
+  turnaround: string;
+  warranty: string;
+  imageUrl: string;
+  description: string;
+  specs: unknown;
+  active: boolean;
+  service: { id: string; slug: string; title: string; shortTitle: string };
+}
+
+function mapApiItem(row: ApiItemRow): SubServiceRecord {
+  return {
+    id: row.id,
+    serviceId: row.serviceId,
+    parentSlug: row.service?.slug || "",
+    parentTitle: row.service?.shortTitle || row.service?.title || "",
+    slug: row.slug,
+    name: row.name,
+    brand: row.brand || "Dell",
+    subType: row.subType || "Phổ thông",
+    price: row.price ?? 0,
+    priceLabel: row.priceLabel || "Liên hệ",
+    turnaround: row.turnaround || "30 phút",
+    warranty: row.warranty || "6 tháng",
+    imageUrl: row.imageUrl || "/images/workshop-repair.jpg",
+    description: row.description || "",
+    specs: Array.isArray(row.specs)
+      ? (row.specs as { label: string; value: string }[])
+      : [],
+    active: Boolean(row.active),
+  };
+}
+
 const BRANDS = ["Dell", "HP", "Asus", "Lenovo", "Acer", "MSI", "Apple"];
 
 export default function AdminServiceItemsPage() {
-  const [items, setItems] = useState<SubServiceRecord[]>(() =>
-    SERVICES.flatMap((svc) =>
-      svc.skus.map((sku) => ({
-        id: sku.id,
-        parentSlug: svc.slug,
-        parentTitle: svc.shortTitle,
-        slug: getSkuSlug(sku),
-        name: sku.name,
-        brand: sku.brand,
-        subType: sku.subType,
-        price: sku.price ?? 0,
-        priceLabel: sku.priceLabel,
-        turnaround: sku.turnaround,
-        warranty: sku.warranty,
-        imageUrl: getVisualImageUrl(sku.visual),
-        description: sku.description || svc.description,
-        specs: sku.specs
-          ? sku.specs.map((x) => ({ ...x }))
-          : [
-              { label: "Nhóm dịch vụ", value: svc.title },
-              { label: "Hãng máy", value: sku.brand },
-              { label: "Thời gian thực hiện", value: sku.turnaround },
-              { label: "Bảo hành", value: sku.warranty },
-            ],
-        active: true,
-      }))
-    )
-  );
+  const [items, setItems] = useState<SubServiceRecord[]>([]);
+  const [services, setServices] = useState<ParentServiceOption[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState("");
+
+  const loadData = useCallback(async () => {
+    setLoading(true);
+    setError("");
+    try {
+      const res = await fetch("/api/admin/service-items", { cache: "no-store" });
+      if (!res.ok) throw new Error("Không tải được danh sách gói dịch vụ con.");
+      const data: { items: ApiItemRow[]; services: ParentServiceOption[] } =
+        await res.json();
+      setItems(data.items.map(mapApiItem));
+      setServices(data.services);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Lỗi kết nối server.");
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    loadData();
+  }, [loadData]);
 
   const [parentFilter, setParentFilter] = useState("Tất cả");
   const [brandFilter, setBrandFilter] = useState("Tất cả");
@@ -109,10 +153,13 @@ export default function AdminServiceItemsPage() {
 
   const openAdd = () => {
     const defaultParent =
-      SERVICES.find((s) => s.slug === parentFilter) ?? SERVICES[0];
+      services.find((s) => s.slug === parentFilter) ?? services[0];
+    if (!defaultParent) return;
     setIsNew(true);
+    setError("");
     setEditing({
-      id: `sku-${Date.now()}`,
+      id: "",
+      serviceId: defaultParent.id,
       parentSlug: defaultParent.slug,
       parentTitle: defaultParent.shortTitle,
       slug: "",
@@ -123,7 +170,7 @@ export default function AdminServiceItemsPage() {
       priceLabel: "Từ 350.000đ",
       turnaround: "30 phút",
       warranty: "6 tháng",
-      imageUrl: getVisualImageUrl(defaultParent.visual),
+      imageUrl: defaultParent.imageUrl || "/images/workshop-repair.jpg",
       description: "",
       specs: [
         { label: "Công lắp đặt", value: "Miễn phí 100% · Ngồi xem trực tiếp" },
@@ -133,34 +180,113 @@ export default function AdminServiceItemsPage() {
     });
   };
 
-  const duplicateRecord = (rec: SubServiceRecord) => {
-    const copy: SubServiceRecord = {
-      ...rec,
-      id: `sku-${Date.now()}`,
-      slug: `${rec.slug}-copy`,
-      name: `${rec.name} (Bản sao)`,
-      specs: rec.specs.map((x) => ({ ...x })),
-    };
-    setItems((prev) => [copy, ...prev]);
+  const duplicateRecord = async (rec: SubServiceRecord) => {
+    setError("");
+    try {
+      const res = await fetch("/api/admin/service-items", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          serviceId: rec.serviceId,
+          slug: `${rec.slug}-copy`,
+          name: `${rec.name} (Bản sao)`,
+          brand: rec.brand,
+          subType: rec.subType,
+          price: rec.price,
+          priceLabel: rec.priceLabel,
+          turnaround: rec.turnaround,
+          warranty: rec.warranty,
+          imageUrl: rec.imageUrl,
+          description: rec.description,
+          specs: rec.specs,
+          active: rec.active,
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || "Không thể nhân bản gói con.");
+      setItems((prev) => [mapApiItem(data), ...prev]);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Lỗi nhân bản.");
+    }
   };
 
-  const handleSave = (e: React.FormEvent) => {
+  const handleToggleActive = async (item: SubServiceRecord) => {
+    const nextActive = !item.active;
+    setItems((prev) =>
+      prev.map((i) => (i.id === item.id ? { ...i, active: nextActive } : i))
+    );
+    try {
+      const res = await fetch(`/api/admin/service-items/${item.id}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ active: nextActive }),
+      });
+      if (!res.ok) throw new Error();
+    } catch {
+      loadData();
+    }
+  };
+
+  const handleDelete = async (item: SubServiceRecord) => {
+    if (!confirm(`Xóa gói dịch vụ con "${item.name}"?`)) return;
+    try {
+      const res = await fetch(`/api/admin/service-items/${item.id}`, {
+        method: "DELETE",
+      });
+      if (!res.ok) throw new Error("Không thể xóa gói con.");
+      setItems((prev) => prev.filter((i) => i.id !== item.id));
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Lỗi xóa gói con.");
+    }
+  };
+
+  const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!editing || !editing.name.trim()) return;
-    const parentObj = SERVICES.find((s) => s.slug === editing.parentSlug);
-    const finalRec: SubServiceRecord = {
-      ...editing,
-      parentTitle: parentObj ? parentObj.shortTitle : editing.parentTitle,
+    setSaving(true);
+    setError("");
+    const parentObj = services.find((s) => s.slug === editing.parentSlug);
+    const payload = {
+      serviceId: parentObj ? parentObj.id : editing.serviceId,
       slug: editing.slug.trim() || slugifyVi(editing.name),
+      name: editing.name.trim(),
+      brand: editing.brand,
+      subType: editing.subType.trim() || "Phổ thông",
+      price: Number(editing.price) || 0,
+      priceLabel: editing.priceLabel.trim(),
+      turnaround: editing.turnaround.trim(),
+      warranty: editing.warranty.trim(),
+      imageUrl: editing.imageUrl.trim() || "/images/workshop-repair.jpg",
+      description: editing.description.trim(),
+      specs: editing.specs,
+      active: editing.active,
     };
-    if (isNew) {
-      setItems((prev) => [finalRec, ...prev]);
-    } else {
-      setItems((prev) =>
-        prev.map((i) => (i.id === editing.id ? finalRec : i))
+
+    try {
+      const res = await fetch(
+        isNew
+          ? "/api/admin/service-items"
+          : `/api/admin/service-items/${editing.id}`,
+        {
+          method: isNew ? "POST" : "PATCH",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload),
+        }
       );
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || "Không thể lưu gói con.");
+      const mapped = mapApiItem(data);
+      if (isNew) {
+        setItems((prev) => [mapped, ...prev]);
+      } else {
+        setItems((prev) => prev.map((i) => (i.id === mapped.id ? mapped : i)));
+      }
+      setEditing(null);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Lỗi lưu gói con.");
+    } finally {
+      setSaving(false);
     }
-    setEditing(null);
   };
 
   return (
@@ -203,7 +329,7 @@ export default function AdminServiceItemsPage() {
             Nhóm dịch vụ cha
           </p>
           <p className="mt-1 font-display text-2xl font-extrabold">
-            {SERVICES.length}
+            {services.length}
           </p>
         </div>
         <div className="border border-card-border bg-card p-4">
@@ -233,8 +359,8 @@ export default function AdminServiceItemsPage() {
               onChange={(e) => setParentFilter(e.target.value)}
               className="h-9 border border-card-border bg-background px-3 font-mono text-xs text-foreground focus:border-foreground focus:outline-none"
             >
-              <option value="Tất cả">Tất cả dịch vụ cha ({SERVICES.length})</option>
-              {SERVICES.map((svc) => (
+              <option value="Tất cả">Tất cả dịch vụ cha ({services.length})</option>
+              {services.map((svc) => (
                 <option key={svc.slug} value={svc.slug}>
                   {svc.title} ({items.filter((i) => i.parentSlug === svc.slug).length})
                 </option>
@@ -268,8 +394,19 @@ export default function AdminServiceItemsPage() {
         </div>
       </div>
 
+      {error && (
+        <div className="border border-red-500/40 bg-red-500/10 px-4 py-3 text-xs font-medium text-red-600 dark:text-red-400">
+          {error}
+        </div>
+      )}
+
       {/* Table with Thumbnail, Parent Service, Brand, SubType, Prominent Price */}
       <div className="overflow-x-auto border border-card-border bg-card">
+        {loading ? (
+          <div className="flex items-center justify-center gap-2 py-16 font-mono text-xs text-muted">
+            <Loader2 className="h-4 w-4 animate-spin" /> Đang tải dữ liệu từ Neon PostgreSQL...
+          </div>
+        ) : (
         <table className="w-full min-w-[940px] border-collapse text-left text-sm">
           <thead>
             <tr className="border-b border-card-border bg-stage font-mono text-[11px] uppercase tracking-[0.12em] text-muted">
@@ -325,13 +462,7 @@ export default function AdminServiceItemsPage() {
                 <td className="px-4 py-3.5">
                   <button
                     type="button"
-                    onClick={() =>
-                      setItems((prev) =>
-                        prev.map((i) =>
-                          i.id === item.id ? { ...i, active: !i.active } : i
-                        )
-                      )
-                    }
+                    onClick={() => handleToggleActive(item)}
                     className={`inline-flex items-center gap-1.5 border px-2.5 py-1 font-mono text-xs uppercase ${
                       item.active
                         ? "border-emerald-500/40 bg-emerald-500/10 text-emerald-700 dark:text-emerald-400"
@@ -383,9 +514,7 @@ export default function AdminServiceItemsPage() {
                     </button>
                     <button
                       type="button"
-                      onClick={() =>
-                        setItems((prev) => prev.filter((i) => i.id !== item.id))
-                      }
+                      onClick={() => handleDelete(item)}
                       className="flex h-8 w-8 items-center justify-center border border-card-border bg-background text-muted hover:border-red-500 hover:text-red-500"
                       title="Xóa"
                     >
@@ -397,6 +526,7 @@ export default function AdminServiceItemsPage() {
             ))}
           </tbody>
         </table>
+        )}
         <AdminPagination
           totalItems={filtered.length}
           page={safePage}
@@ -474,7 +604,7 @@ export default function AdminServiceItemsPage() {
                     }
                     className="h-10 w-full border border-card-border bg-background px-3 text-sm focus:border-foreground focus:outline-none"
                   >
-                    {SERVICES.map((svc) => (
+                    {services.map((svc) => (
                       <option key={svc.slug} value={svc.slug}>
                         {svc.title}
                       </option>
@@ -683,9 +813,11 @@ export default function AdminServiceItemsPage() {
               </button>
               <button
                 type="submit"
-                className="bg-primary-solid px-6 py-2.5 font-mono text-xs font-semibold uppercase tracking-wider text-primary-solid-text hover:opacity-90"
+                disabled={saving}
+                className="inline-flex items-center gap-2 bg-primary-solid px-6 py-2.5 font-mono text-xs font-semibold uppercase tracking-wider text-primary-solid-text hover:opacity-90 disabled:opacity-60"
               >
-                Lưu gói dịch vụ con
+                {saving && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
+                {saving ? "Đang lưu..." : "Lưu gói dịch vụ con"}
               </button>
             </div>
           </form>

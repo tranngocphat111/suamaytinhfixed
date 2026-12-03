@@ -1,12 +1,13 @@
 "use client";
 
 import React, { useState } from "react";
-import { Send, CheckCircle2, MessageCircle, Phone } from "lucide-react";
+import { Send, CheckCircle2, MessageCircle, Phone, Loader2 } from "lucide-react";
 import { STORE_INFO } from "@/data/mockData";
 
 interface BookingFormProps {
   compact?: boolean;
   defaultContext?: string;
+  source?: string;
   title?: string;
   subtitle?: string;
 }
@@ -14,6 +15,7 @@ interface BookingFormProps {
 export function BookingForm({
   compact = false,
   defaultContext = "",
+  source = "Website Fixed",
   title = "Đặt Lịch Sửa Chữa & Nhận Báo Giá",
   subtitle = "Để lại thông tin máy — kỹ thuật viên Fixed sẽ gọi hoặc nhắn Zalo xác nhận trong vòng 15 phút.",
 }: BookingFormProps) {
@@ -23,40 +25,74 @@ export function BookingForm({
   const [deviceType, setDeviceType] = useState("Laptop");
   const [timeSlot, setTimeSlot] = useState("Sáng (8h-12h)");
   const [issue, setIssue] = useState(defaultContext);
-  const [submitted, setSubmitted] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
+  const [error, setError] = useState("");
+  const [ticketCode, setTicketCode] = useState<string | null>(null);
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!name.trim() || !phone.trim()) return;
-    setSubmitted(true);
+    setSubmitting(true);
+    setError("");
+    try {
+      const res = await fetch("/api/leads", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          customerName: name,
+          phone,
+          address,
+          deviceType,
+          timeSlot,
+          source,
+          issue,
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        throw new Error(data.error || "Không thể gửi yêu cầu.");
+      }
+      setTicketCode(data.lead?.code || "LD-FIXED");
+    } catch (err) {
+      setError(
+        err instanceof Error
+          ? err.message
+          : "Lỗi kết nối máy chủ. Vui lòng gọi 0909 450 122."
+      );
+    } finally {
+      setSubmitting(false);
+    }
   };
 
-  if (submitted) {
+  if (ticketCode) {
     return (
       <div className="border border-card-border bg-card p-8 text-center">
         <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full border border-emerald-500/30 bg-emerald-500/10 text-emerald-600 dark:text-emerald-400">
           <CheckCircle2 className="h-6 w-6" />
         </div>
-        <h3 className="mt-4 font-display text-2xl font-bold uppercase tracking-tight text-foreground">
-          Đã tiếp nhận yêu cầu!
+        <span className="mt-4 inline-block border border-card-border bg-stage px-3 py-1 font-mono text-xs font-bold text-foreground">
+          MÃ PHIẾU: {ticketCode}
+        </span>
+        <h3 className="mt-3 font-display text-2xl font-bold tracking-tight text-foreground">
+          Đã tiếp nhận yêu cầu thành công!
         </h3>
-        <p className="mx-auto mt-2 max-w-md text-xs leading-relaxed text-muted">
-          Cảm ơn <strong className="text-foreground">{name}</strong>. Kỹ thuật
-          viên Fixed sẽ liên hệ số{" "}
+        <p className="mx-auto mt-2 max-w-md text-sm leading-relaxed text-muted">
+          Cảm ơn <strong className="text-foreground">{name}</strong>. Yêu cầu đã
+          được lưu vào hệ thống — kỹ thuật viên Fixed sẽ liên hệ số{" "}
           <strong className="font-mono text-foreground">{phone}</strong> trong
-          vòng 15 phút để tư vấn và xác nhận lịch hẹn.
+          vòng 15 phút.
         </p>
         <div className="mt-6 flex flex-wrap justify-center gap-3">
           <button
             type="button"
             onClick={() => {
-              setSubmitted(false);
+              setTicketCode(null);
               setName("");
               setPhone("");
               setAddress("");
               setIssue(defaultContext);
             }}
-            className="border border-foreground/25 px-5 py-2.5 font-mono text-[11px] uppercase tracking-[0.14em] text-foreground transition-colors hover:border-foreground"
+            className="border border-foreground/25 px-5 py-2.5 font-mono text-xs uppercase tracking-[0.12em] text-foreground transition-colors hover:border-foreground"
           >
             Gửi yêu cầu khác
           </button>
@@ -64,7 +100,7 @@ export function BookingForm({
             href={STORE_INFO.zaloUrl}
             target="_blank"
             rel="noreferrer"
-            className="inline-flex items-center gap-2 bg-primary-solid px-5 py-2.5 font-mono text-[11px] font-semibold uppercase tracking-[0.14em] text-primary-solid-text"
+            className="inline-flex items-center gap-2 bg-primary-solid px-5 py-2.5 font-mono text-xs font-semibold uppercase tracking-[0.12em] text-primary-solid-text"
           >
             <MessageCircle className="h-3.5 w-3.5" />
             Nhắn Zalo nhanh hơn
@@ -83,13 +119,13 @@ export function BookingForm({
         <h3 className="mt-1.5 font-display text-2xl leading-[1.2] font-extrabold tracking-tight text-foreground sm:text-3xl">
           {title}
         </h3>
-        <p className="mt-1.5 text-xs leading-relaxed text-muted">{subtitle}</p>
+        <p className="mt-1.5 text-sm leading-relaxed text-muted">{subtitle}</p>
       </div>
 
       <form onSubmit={handleSubmit} className="space-y-4">
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <div>
-            <label className="mb-1.5 block font-mono text-[10px] font-semibold uppercase tracking-[0.18em] text-muted">
+            <label className="mb-1.5 block font-mono text-[11px] font-semibold uppercase tracking-[0.14em] text-muted">
               Họ và tên *
             </label>
             <input
@@ -103,7 +139,7 @@ export function BookingForm({
           </div>
 
           <div>
-            <label className="mb-1.5 block font-mono text-[10px] font-semibold uppercase tracking-[0.18em] text-muted">
+            <label className="mb-1.5 block font-mono text-[11px] font-semibold uppercase tracking-[0.14em] text-muted">
               Số điện thoại / Zalo *
             </label>
             <input
@@ -120,7 +156,7 @@ export function BookingForm({
         {!compact && (
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
             <div>
-              <label className="mb-1.5 block font-mono text-[10px] font-semibold uppercase tracking-[0.18em] text-muted">
+              <label className="mb-1.5 block font-mono text-[11px] font-semibold uppercase tracking-[0.14em] text-muted">
                 Khu vực / Địa chỉ
               </label>
               <input
@@ -133,7 +169,7 @@ export function BookingForm({
             </div>
 
             <div>
-              <label className="mb-1.5 block font-mono text-[10px] font-semibold uppercase tracking-[0.18em] text-muted">
+              <label className="mb-1.5 block font-mono text-[11px] font-semibold uppercase tracking-[0.14em] text-muted">
                 Loại thiết bị
               </label>
               <select
@@ -149,7 +185,7 @@ export function BookingForm({
             </div>
 
             <div>
-              <label className="mb-1.5 block font-mono text-[10px] font-semibold uppercase tracking-[0.18em] text-muted">
+              <label className="mb-1.5 block font-mono text-[11px] font-semibold uppercase tracking-[0.14em] text-muted">
                 Khung giờ dự kiến
               </label>
               <select
@@ -167,7 +203,7 @@ export function BookingForm({
         )}
 
         <div>
-          <label className="mb-1.5 block font-mono text-[10px] font-semibold uppercase tracking-[0.18em] text-muted">
+          <label className="mb-1.5 block font-mono text-[11px] font-semibold uppercase tracking-[0.14em] text-muted">
             Mô tả tình trạng máy / nhu cầu
           </label>
           <textarea
@@ -179,16 +215,32 @@ export function BookingForm({
           />
         </div>
 
+        {error && (
+          <p className="border border-rose-300 bg-rose-50 px-3 py-2 text-xs font-medium text-rose-700">
+            {error}
+          </p>
+        )}
+
         <div className="flex flex-col gap-3 pt-1 sm:flex-row sm:items-center sm:justify-between">
           <button
             type="submit"
-            className="inline-flex h-11 items-center justify-center gap-2 bg-primary-solid px-7 font-mono text-[11px] font-semibold uppercase tracking-[0.16em] text-primary-solid-text transition-opacity hover:opacity-85"
+            disabled={submitting}
+            className="inline-flex h-11 items-center justify-center gap-2 bg-primary-solid px-7 font-mono text-xs font-semibold uppercase tracking-[0.14em] text-primary-solid-text transition-opacity hover:opacity-85 disabled:opacity-60"
           >
-            <Send className="h-3.5 w-3.5" />
-            Gửi yêu cầu ngay
+            {submitting ? (
+              <>
+                <Loader2 className="h-4 w-4 animate-spin" />
+                Đang gửi...
+              </>
+            ) : (
+              <>
+                <Send className="h-3.5 w-3.5" />
+                Gửi yêu cầu ngay
+              </>
+            )}
           </button>
 
-          <div className="flex items-center gap-4 font-mono text-[11px] text-muted">
+          <div className="flex items-center gap-4 font-mono text-xs text-muted">
             <a
               href={`tel:${STORE_INFO.hotlineRaw}`}
               className="inline-flex items-center gap-1.5 hover:text-foreground"

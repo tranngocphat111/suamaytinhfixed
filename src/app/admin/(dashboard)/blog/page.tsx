@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useMemo, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import {
   Plus,
@@ -13,8 +13,9 @@ import {
   ArrowDown,
   Globe,
   Eye,
+  Loader2,
 } from "lucide-react";
-import { BLOG_POSTS, getVisualImageUrl, slugifyVi } from "@/data/mockData";
+import { slugifyVi } from "@/data/mockData";
 import { ImagePickerField } from "@/components/admin/ImagePickerField";
 import { AdminPagination } from "@/components/admin/AdminPagination";
 
@@ -24,6 +25,7 @@ interface BlogSection {
 }
 
 interface AdminPost {
+  id: string;
   slug: string;
   title: string;
   category: "Bảng giá" | "Sửa lỗi" | "Tư vấn nâng cấp" | "Mẹo dùng máy";
@@ -39,24 +41,66 @@ interface AdminPost {
   published: boolean;
 }
 
+interface ApiPostRow {
+  id: string;
+  slug: string;
+  title: string;
+  category: string;
+  date: string;
+  readTime: string;
+  author: string;
+  excerpt: string;
+  coverUrl: string;
+  sections: unknown;
+  metaTitle: string;
+  metaDescription: string;
+  keywords: string;
+  published: boolean;
+}
+
+function mapApiPost(row: ApiPostRow): AdminPost {
+  return {
+    id: row.id,
+    slug: row.slug,
+    title: row.title,
+    category: (row.category || "Mẹo dùng máy") as AdminPost["category"],
+    date: row.date,
+    readTime: row.readTime,
+    author: row.author || "Kỹ thuật viên Fixed",
+    excerpt: row.excerpt || "",
+    coverUrl: row.coverUrl || "/images/workshop-repair.jpg",
+    sections: Array.isArray(row.sections) ? (row.sections as BlogSection[]) : [],
+    metaTitle: row.metaTitle || "",
+    metaDescription: row.metaDescription || "",
+    keywords: row.keywords || "",
+    published: Boolean(row.published),
+  };
+}
+
 export default function AdminBlogPage() {
-  const [posts, setPosts] = useState<AdminPost[]>(
-    BLOG_POSTS.map((b) => ({
-      slug: b.slug,
-      title: b.title,
-      category: b.category,
-      date: b.date,
-      readTime: b.readTime,
-      author: "Kỹ thuật viên Fixed",
-      excerpt: b.excerpt,
-      coverUrl: getVisualImageUrl(b.visual),
-      sections: b.sections.map((s) => ({ ...s })),
-      metaTitle: `${b.title} | Sửa Máy Tính Fixed`,
-      metaDescription: b.excerpt,
-      keywords: "sửa laptop tân phú, nâng cấp laptop, sửa máy tính fixed",
-      published: true,
-    }))
-  );
+  const [posts, setPosts] = useState<AdminPost[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState("");
+
+  const loadPosts = useCallback(async () => {
+    setLoading(true);
+    setError("");
+    try {
+      const res = await fetch("/api/admin/blog", { cache: "no-store" });
+      if (!res.ok) throw new Error("Không tải được danh sách bài viết.");
+      const data: ApiPostRow[] = await res.json();
+      setPosts(data.map(mapApiPost));
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Lỗi kết nối server.");
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    loadPosts();
+  }, [loadPosts]);
 
   const [query, setQuery] = useState("");
   const [catFilter, setCatFilter] = useState("Tất cả");
@@ -90,11 +134,13 @@ export default function AdminBlogPage() {
   const openAdd = () => {
     setIsNew(true);
     setTab("editor");
+    setError("");
     setEditing({
+      id: "",
       slug: "",
       title: "",
       category: "Mẹo dùng máy",
-      date: "2026-12-01",
+      date: new Date().toISOString().slice(0, 10),
       readTime: "4 phút đọc",
       author: "Kỹ thuật viên Fixed",
       excerpt: "",
@@ -116,6 +162,38 @@ export default function AdminBlogPage() {
     });
   };
 
+  const handleTogglePublished = async (post: AdminPost) => {
+    const nextPublished = !post.published;
+    setPosts((prev) =>
+      prev.map((p) =>
+        p.id === post.id ? { ...p, published: nextPublished } : p
+      )
+    );
+    try {
+      const res = await fetch(`/api/admin/blog/${post.id}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ published: nextPublished }),
+      });
+      if (!res.ok) throw new Error();
+    } catch {
+      loadPosts();
+    }
+  };
+
+  const handleDelete = async (post: AdminPost) => {
+    if (!confirm(`Xóa bài viết "${post.title}"?`)) return;
+    try {
+      const res = await fetch(`/api/admin/blog/${post.id}`, {
+        method: "DELETE",
+      });
+      if (!res.ok) throw new Error("Không thể xóa bài viết.");
+      setPosts((prev) => prev.filter((p) => p.id !== post.id));
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Lỗi xóa bài viết.");
+    }
+  };
+
   const moveSection = (index: number, dir: -1 | 1) => {
     if (!editing) return;
     const nextIdx = index + dir;
@@ -126,23 +204,50 @@ export default function AdminBlogPage() {
     setEditing({ ...editing, sections: arr });
   };
 
-  const handleSave = (e: React.FormEvent) => {
+  const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!editing || !editing.title.trim()) return;
-    const finalPost: AdminPost = {
-      ...editing,
+    setSaving(true);
+    setError("");
+    const payload = {
       slug: editing.slug.trim() || slugifyVi(editing.title),
+      title: editing.title.trim(),
+      category: editing.category,
+      date: editing.date,
+      readTime: editing.readTime.trim(),
+      author: editing.author.trim(),
+      excerpt: editing.excerpt.trim(),
+      coverUrl: editing.coverUrl.trim() || "/images/workshop-repair.jpg",
+      sections: editing.sections,
       metaTitle: editing.metaTitle.trim() || `${editing.title} | Fixed`,
       metaDescription: editing.metaDescription.trim() || editing.excerpt,
+      keywords: editing.keywords.trim(),
+      published: editing.published,
     };
-    if (isNew) {
-      setPosts((prev) => [finalPost, ...prev]);
-    } else {
-      setPosts((prev) =>
-        prev.map((p) => (p.slug === editing.slug ? finalPost : p))
+
+    try {
+      const res = await fetch(
+        isNew ? "/api/admin/blog" : `/api/admin/blog/${editing.id}`,
+        {
+          method: isNew ? "POST" : "PATCH",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload),
+        }
       );
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || "Không thể lưu bài viết.");
+      const mapped = mapApiPost(data);
+      if (isNew) {
+        setPosts((prev) => [mapped, ...prev]);
+      } else {
+        setPosts((prev) => prev.map((p) => (p.id === mapped.id ? mapped : p)));
+      }
+      setEditing(null);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Lỗi lưu bài viết.");
+    } finally {
+      setSaving(false);
     }
-    setEditing(null);
   };
 
   return (
@@ -198,8 +303,19 @@ export default function AdminBlogPage() {
         </div>
       </div>
 
+      {error && (
+        <div className="border border-red-500/40 bg-red-500/10 px-4 py-3 text-xs font-medium text-red-600 dark:text-red-400">
+          {error}
+        </div>
+      )}
+
       {/* Blog Table WITH Cover Thumbnails */}
       <div className="overflow-x-auto border border-card-border bg-card">
+        {loading ? (
+          <div className="flex items-center justify-center gap-2 py-16 font-mono text-xs text-muted">
+            <Loader2 className="h-4 w-4 animate-spin" /> Đang tải bài viết từ Neon PostgreSQL...
+          </div>
+        ) : (
         <table className="w-full min-w-[880px] border-collapse text-left text-sm">
           <thead>
             <tr className="border-b border-card-border bg-stage font-mono text-[11px] uppercase tracking-[0.12em] text-muted">
@@ -250,15 +366,7 @@ export default function AdminBlogPage() {
                 <td className="px-4 py-3.5">
                   <button
                     type="button"
-                    onClick={() =>
-                      setPosts((prev) =>
-                        prev.map((p) =>
-                          p.slug === post.slug
-                            ? { ...p, published: !p.published }
-                            : p
-                        )
-                      )
-                    }
+                    onClick={() => handleTogglePublished(post)}
                     className={`border px-2.5 py-1 font-mono text-xs uppercase ${
                       post.published
                         ? "border-emerald-500/40 bg-emerald-500/10 text-emerald-700 dark:text-emerald-400"
@@ -295,11 +403,7 @@ export default function AdminBlogPage() {
                     </button>
                     <button
                       type="button"
-                      onClick={() =>
-                        setPosts((prev) =>
-                          prev.filter((p) => p.slug !== post.slug)
-                        )
-                      }
+                      onClick={() => handleDelete(post)}
                       className="flex h-8 w-8 items-center justify-center border border-card-border bg-background text-muted hover:border-red-500 hover:text-red-500"
                       title="Xóa"
                     >
@@ -311,6 +415,7 @@ export default function AdminBlogPage() {
             ))}
           </tbody>
         </table>
+        )}
         <AdminPagination
           totalItems={filtered.length}
           page={safePage}
@@ -753,9 +858,11 @@ export default function AdminBlogPage() {
                 </button>
                 <button
                   type="submit"
-                  className="bg-primary-solid px-6 py-2.5 font-mono text-xs font-semibold uppercase tracking-wider text-primary-solid-text hover:opacity-90"
+                  disabled={saving}
+                  className="inline-flex items-center gap-2 bg-primary-solid px-6 py-2.5 font-mono text-xs font-semibold uppercase tracking-wider text-primary-solid-text hover:opacity-90 disabled:opacity-60"
                 >
-                  Lưu bài viết
+                  {saving && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
+                  {saving ? "Đang lưu..." : "Lưu bài viết"}
                 </button>
               </div>
             </div>

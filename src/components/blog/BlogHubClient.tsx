@@ -3,7 +3,7 @@
 import React, { useState } from "react";
 import Link from "next/link";
 import { ArrowUpRight, Calendar, Clock } from "lucide-react";
-import { BLOG_POSTS } from "@/data/mockData";
+import { BLOG_POSTS, type BlogPost } from "@/data/mockData";
 import { TechVisual } from "@/components/brand/TechVisual";
 
 const CATEGORIES = [
@@ -14,13 +14,17 @@ const CATEGORIES = [
   "Mẹo dùng máy",
 ] as const;
 
-export function BlogHubClient() {
+export function BlogHubClient({
+  posts = BLOG_POSTS,
+}: {
+  posts?: BlogPost[];
+}) {
   const [cat, setCat] = useState<(typeof CATEGORIES)[number]>("Tất cả");
 
   const filtered =
     cat === "Tất cả"
-      ? BLOG_POSTS
-      : BLOG_POSTS.filter((p) => p.category === cat);
+      ? posts
+      : posts.filter((p) => p.category === cat);
 
   const featured = filtered[0];
   const rest = filtered.slice(1);
@@ -59,6 +63,7 @@ export function BlogHubClient() {
           <div className="lg:col-span-7">
             <TechVisual
               type={featured.visual}
+              imageUrl={featured.coverUrl}
               code={featured.category}
               label="NỔI BẬT"
               aspect="video"
@@ -107,6 +112,7 @@ export function BlogHubClient() {
               <div>
                 <TechVisual
                   type={post.visual}
+                  imageUrl={post.coverUrl}
                   code={post.category}
                   label={post.readTime}
                   aspect="4/3"

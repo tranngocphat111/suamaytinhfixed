@@ -9,14 +9,13 @@ import {
   ShieldCheck,
   Check,
 } from "lucide-react";
-import { PRODUCTS, STORE_INFO, formatVnd, getVisualImageUrl } from "@/data/mockData";
+import { formatVnd, getVisualImageUrl } from "@/data/mockData";
+import { getProductBySlug, getProducts, getStoreInfo } from "@/lib/data";
 import { ProductGalleryClient } from "@/components/products/ProductGalleryClient";
 import { BookingForm } from "@/components/sections/BookingForm";
 import { TechVisual } from "@/components/brand/TechVisual";
 
-export async function generateStaticParams() {
-  return PRODUCTS.map((p) => ({ slug: p.slug }));
-}
+export const dynamic = "force-dynamic";
 
 export async function generateMetadata({
   params,
@@ -24,9 +23,9 @@ export async function generateMetadata({
   params: Promise<{ slug: string }>;
 }): Promise<Metadata> {
   const { slug } = await params;
-  const product = PRODUCTS.find((p) => p.slug === slug);
+  const product = await getProductBySlug(slug);
   if (!product) return { title: "Không tìm thấy sản phẩm" };
-  const img = getVisualImageUrl(product.visual);
+  const img = product.imageUrl || getVisualImageUrl(product.visual);
   const desc = `${product.name} — ${product.shortSpec}. Giá ${formatVnd(product.price)}, ${product.warranty}.`;
   return {
     title: product.name,
@@ -51,12 +50,16 @@ export default async function ProductDetailPage({
   params: Promise<{ slug: string }>;
 }) {
   const { slug } = await params;
-  const product = PRODUCTS.find((p) => p.slug === slug);
+  const [product, allProducts, storeInfo] = await Promise.all([
+    getProductBySlug(slug),
+    getProducts(),
+    getStoreInfo(),
+  ]);
   if (!product) notFound();
 
-  const related = PRODUCTS.filter(
-    (p) => p.slug !== product.slug && p.productType === product.productType
-  ).slice(0, 3);
+  const related = allProducts
+    .filter((p) => p.slug !== product.slug && p.productType === product.productType)
+    .slice(0, 3);
 
   const specRows = [
     { label: "CPU / Vi xử lý", value: product.specs.cpu },
@@ -70,7 +73,7 @@ export default async function ProductDetailPage({
     { label: "Bảo hành", value: product.specs.warranty },
   ];
 
-  const zaloPrefill = `${STORE_INFO.zaloUrl}?text=${encodeURIComponent(
+  const zaloPrefill = `${storeInfo.zaloUrl}?text=${encodeURIComponent(
     `Chào Fixed, tôi muốn hỏi thông tin và xem máy: ${product.name} (SKU: ${product.sku})`
   )}`;
 
@@ -96,6 +99,7 @@ export default async function ProductDetailPage({
             <div className="lg:col-span-5">
               <ProductGalleryClient
                 visuals={product.galleryVisuals}
+                images={product.gallery}
                 sku={product.sku}
                 label={product.useCase}
               />
@@ -225,6 +229,7 @@ export default async function ProductDetailPage({
               >
                 <TechVisual
                   type={item.visual}
+                  imageUrl={item.imageUrl}
                   code={item.brand}
                   label={item.useCase}
                   aspect="4/3"

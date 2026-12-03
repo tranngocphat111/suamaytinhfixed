@@ -32,7 +32,8 @@ const IMAGE_MAP: Partial<Record<VisualType, string>> = {
 };
 
 interface TechVisualProps {
-  type: VisualType;
+  type?: VisualType;
+  imageUrl?: string;
   label?: string;
   code?: string;
   className?: string;
@@ -41,10 +42,12 @@ interface TechVisualProps {
 
 /**
  * Renders vivid, colorful hardware/repair photography for almost all items,
+ * supporting both uploaded Cloudinary/local URLs (`imageUrl`) and built-in visual types,
  * keeping `battery` (and any unmapped item) as an intentional clean technical fallback.
  */
 export function TechVisual({
   type,
+  imageUrl,
   label,
   code,
   className = "",
@@ -59,7 +62,12 @@ export function TechVisual({
           ? "aspect-[16/10]"
           : "aspect-[4/3]";
 
-  const src = IMAGE_MAP[type];
+  const src =
+    imageUrl && imageUrl.trim() && imageUrl !== "__battery_fallback__"
+      ? imageUrl.trim()
+      : type
+        ? IMAGE_MAP[type]
+        : undefined;
 
   if (src) {
     return (

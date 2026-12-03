@@ -3,7 +3,7 @@
 import React, { useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { RotateCcw } from "lucide-react";
-import { PRODUCTS, formatVnd } from "@/data/mockData";
+import { PRODUCTS, formatVnd, type ProductItem } from "@/data/mockData";
 import { TechVisual } from "@/components/brand/TechVisual";
 
 const BRANDS = [
@@ -36,7 +36,11 @@ const USE_CASES = [
 
 const PER_PAGE = 8;
 
-export function ProductsCatalogClient() {
+export function ProductsCatalogClient({
+  products = PRODUCTS,
+}: {
+  products?: ProductItem[];
+}) {
   const catalogTopRef = useRef<HTMLDivElement>(null);
   const [brand, setBrand] = useState<string>("Tất cả");
   const [priceRange, setPriceRange] = useState<string>("all");
@@ -57,7 +61,7 @@ export function ProductsCatalogClient() {
   };
 
   const filtered = useMemo(() => {
-    const list = PRODUCTS.filter((p) => {
+    const list = products.filter((p) => {
       if (brand !== "Tất cả" && p.brand !== brand) return false;
       if (useCase !== "Tất cả" && p.useCase !== useCase) return false;
       if (priceRange === "under10" && p.price >= 10000000) return false;
@@ -78,7 +82,7 @@ export function ProductsCatalogClient() {
     if (sortBy === "asc") list.sort((a, b) => a.price - b.price);
     if (sortBy === "desc") list.sort((a, b) => b.price - a.price);
     return list;
-  }, [brand, priceRange, useCase, sortBy]);
+  }, [brand, priceRange, useCase, sortBy, products]);
 
   const totalPages = Math.max(1, Math.ceil(filtered.length / PER_PAGE));
   const safePage = Math.min(page, totalPages);
@@ -244,6 +248,7 @@ export function ProductsCatalogClient() {
               <div>
                 <TechVisual
                   type={product.visual}
+                  imageUrl={product.imageUrl}
                   code={product.brand}
                   label={product.useCase}
                   aspect="4/3"

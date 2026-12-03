@@ -1,0 +1,162 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model AdminUser {
+  id           String   @id @default(cuid())
+  email        String   @unique
+  passwordHash String
+  name         String   @default("Admin Fixed")
+  role         String   @default("ADMIN")
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+}
+
+model Service {
+  id           String        @id @default(cuid())
+  slug         String        @unique
+  code         String
+  title        String
+  shortTitle   String
+  category     String
+  featured     Boolean       @default(false)
+  active       Boolean       @default(true)
+  priceFrom    Int?
+  priceText    String
+  turnaround   String
+  warranty     String
+  summary      String
+  description  String
+  imageUrl     String
+  brands       Json          @default("[]")
+  commonIssues Json          @default("[]")
+  faqs         Json          @default("[]")
+  sortOrder    Int           @default(0)
+  items        ServiceItem[]
+  createdAt    DateTime      @default(now())
+  updatedAt    DateTime      @updatedAt
+
+  @@index([category])
+  @@index([active])
+}
+
+model ServiceItem {
+  id          String   @id @default(cuid())
+  slug        String   @unique
+  serviceId   String
+  service     Service  @relation(fields: [serviceId], references: [id], onDelete: Cascade)
+  name        String
+  brand       String
+  subType     String
+  price       Int?
+  priceLabel  String
+  turnaround  String
+  warranty    String
+  imageUrl    String
+  description String   @default("")
+  specs       Json     @default("[]")
+  active      Boolean  @default(true)
+  sortOrder   Int      @default(0)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@index([serviceId])
+  @@index([brand])
+  @@index([active])
+}
+
+model Product {
+  id          String   @id @default(cuid())
+  slug        String   @unique
+  sku         String   @unique
+  name        String
+  brand       String
+  productType String   @default("Laptop")
+  useCase     String   @default("Văn phòng")
+  price       Int
+  oldPrice    Int?
+  condition   String   @default("Like New 99%")
+  warranty    String   @default("12 tháng tại Fixed")
+  shortSpec   String   @default("")
+  featured    Boolean  @default(false)
+  inStock     Boolean  @default(true)
+  imageUrl    String
+  gallery     Json     @default("[]")
+  specs       Json     @default("{}")
+  highlights  Json     @default("[]")
+  sortOrder   Int      @default(0)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@index([brand])
+  @@index([productType])
+  @@index([useCase])
+  @@index([featured])
+}
+
+model BlogPost {
+  id              String   @id @default(cuid())
+  slug            String   @unique
+  title           String
+  category        String
+  date            String
+  readTime        String   @default("4 phút đọc")
+  author          String   @default("Kỹ thuật viên Fixed")
+  excerpt         String
+  coverUrl        String
+  sections        Json     @default("[]")
+  metaTitle       String   @default("")
+  metaDescription String   @default("")
+  keywords        String   @default("")
+  published       Boolean  @default(true)
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  @@index([category])
+  @@index([published])
+}
+
+model Lead {
+  id             String   @id @default(cuid())
+  code           String   @unique
+  customerName   String
+  phone          String
+  address        String   @default("")
+  deviceType     String   @default("Laptop")
+  source         String   @default("Website")
+  timeSlot       String   @default("Sáng (8h-12h)")
+  issue          String
+  status         String   @default("Mới")
+  technicianNote String   @default("")
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  @@index([status])
+  @@index([createdAt])
+}
+
+model SiteSetting {
+  id             String   @id @default("default")
+  brand          String   @default("FIXED")
+  fullName       String   @default("Sửa Máy Tính Fixed")
+  tagline        String   @default("Repair and care your laptop!")
+  hotlineDisplay String   @default("0909 450 122")
+  hotlineRaw     String   @default("0909450122")
+  zaloUrl        String   @default("https://zalo.me/0909450122")
+  email          String   @default("sualaptopfixed@gmail.com")
+  facebookUrl    String   @default("https://www.facebook.com/sualaptopfixed")
+  facebookHandle String   @default("facebook.com/sualaptopfixed")
+  mapsUrl        String
+  mapsEmbedUrl   String
+  address        String
+  shortAddress   String
+  hoursWeekday   String
+  hoursWeekend   String
+  reviews        Json     @default("[]")
+  updatedAt      DateTime @updatedAt
+}

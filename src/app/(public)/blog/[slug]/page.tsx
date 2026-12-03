@@ -14,12 +14,16 @@ import {
   List,
   Wrench,
 } from "lucide-react";
-import { BLOG_POSTS, SERVICES, STORE_INFO, getVisualImageUrl } from "@/data/mockData";
+import { getVisualImageUrl } from "@/data/mockData";
+import {
+  getActiveServices,
+  getBlogPostBySlug,
+  getPublishedBlogPosts,
+  getStoreInfo,
+} from "@/lib/data";
 import { TechVisual } from "@/components/brand/TechVisual";
 
-export async function generateStaticParams() {
-  return BLOG_POSTS.map((p) => ({ slug: p.slug }));
-}
+export const dynamic = "force-dynamic";
 
 export async function generateMetadata({
   params,
@@ -27,22 +31,24 @@ export async function generateMetadata({
   params: Promise<{ slug: string }>;
 }): Promise<Metadata> {
   const { slug } = await params;
-  const post = BLOG_POSTS.find((p) => p.slug === slug);
+  const post = await getBlogPostBySlug(slug);
   if (!post) return { title: "Không tìm thấy bài viết" };
-  const img = getVisualImageUrl(post.visual);
+  const img = post.coverUrl || getVisualImageUrl(post.visual);
+  const title = post.metaTitle || post.title;
+  const description = post.metaDescription || post.excerpt;
   return {
-    title: post.title,
-    description: post.excerpt,
+    title,
+    description,
     openGraph: {
       type: "article",
-      title: post.title,
-      description: post.excerpt,
+      title,
+      description,
       images: [{ url: img, width: 1200, height: 675, alt: post.title }],
     },
     twitter: {
       card: "summary_large_image",
-      title: post.title,
-      description: post.excerpt,
+      title,
+      description,
       images: [img],
     },
   };
@@ -54,14 +60,19 @@ export default async function BlogDetailPage({
   params: Promise<{ slug: string }>;
 }) {
   const { slug } = await params;
-  const post = BLOG_POSTS.find((p) => p.slug === slug);
+  const [post, allPosts, allServices, storeInfo] = await Promise.all([
+    getBlogPostBySlug(slug),
+    getPublishedBlogPosts(),
+    getActiveServices(),
+    getStoreInfo(),
+  ]);
   if (!post) notFound();
 
-  const relatedPosts = BLOG_POSTS.filter((p) => p.slug !== post.slug).slice(
+  const relatedPosts = allPosts.filter((p) => p.slug !== post.slug).slice(
     0,
     3
   );
-  const featuredServices = SERVICES.slice(0, 4);
+  const featuredServices = allServices.slice(0, 4);
 
   return (
     <div className="pt-24">
@@ -103,7 +114,7 @@ export default async function BlogDetailPage({
                   <span>·</span>
                   <span className="inline-flex items-center gap-1">
                     <User className="h-3.5 w-3.5" />
-                    Kỹ thuật viên Fixed
+                    {post.author || "Kỹ thuật viên Fixed"}
                   </span>
                 </div>
 
@@ -121,6 +132,7 @@ export default async function BlogDetailPage({
                 <div className="my-7 overflow-hidden border border-card-border bg-stage">
                   <TechVisual
                     type={post.visual}
+                    imageUrl={post.coverUrl}
                     code={post.category}
                     label="FIXED TECHNICAL GUIDE"
                     aspect="video"
@@ -159,7 +171,7 @@ export default async function BlogDetailPage({
                   </p>
                   <div className="mt-5 flex flex-wrap gap-3">
                     <a
-                      href={STORE_INFO.zaloUrl}
+                      href={storeInfo.zaloUrl}
                       target="_blank"
                       rel="noreferrer"
                       className="inline-flex items-center gap-2 bg-background px-5 py-2.5 font-mono text-xs font-semibold uppercase tracking-[0.12em] text-foreground hover:opacity-90"
@@ -220,19 +232,19 @@ export default async function BlogDetailPage({
                     Sửa Máy Tính Fixed
                   </h3>
                   <p className="mt-1 text-xs leading-relaxed text-muted">
-                    {STORE_INFO.address}
+                    {storeInfo.address}
                   </p>
                 </div>
                 <div className="grid grid-cols-1 gap-2">
                   <a
-                    href={`tel:${STORE_INFO.hotlineRaw}`}
+                    href={`tel:${storeInfo.hotlineRaw}`}
                     className="inline-flex items-center justify-center gap-2 bg-primary-solid py-2.5 font-mono text-xs font-semibold tracking-wider text-primary-solid-text hover:opacity-90"
                   >
                     <Phone className="h-3.5 w-3.5" />
-                    Hotline: {STORE_INFO.hotlineDisplay}
+                    Hotline: {storeInfo.hotlineDisplay}
                   </a>
                   <a
-                    href={STORE_INFO.zaloUrl}
+                    href={storeInfo.zaloUrl}
                     target="_blank"
                     rel="noreferrer"
                     className="inline-flex items-center justify-center gap-2 border border-foreground/25 bg-background py-2.5 font-mono text-xs font-semibold uppercase tracking-wider text-foreground hover:border-foreground"
@@ -292,7 +304,11 @@ export default async function BlogDetailPage({
                       className="group flex items-start gap-3"
                     >
                       <div className="w-20 shrink-0 overflow-hidden border border-card-border bg-stage">
-                        <TechVisual type={item.visual} aspect="4/3" />
+                        <TechVisual
+                          type={item.visual}
+                          imageUrl={item.coverUrl}
+                          aspect="4/3"
+                        />
                       </div>
                       <div className="min-w-0">
                         <span className="font-mono text-[10px] uppercase text-muted">
@@ -341,6 +357,7 @@ export default async function BlogDetailPage({
                 <div>
                   <TechVisual
                     type={item.visual}
+                    imageUrl={item.coverUrl}
                     code={item.category}
                     label={item.readTime}
                     aspect="4/3"

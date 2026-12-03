@@ -37,6 +37,7 @@ export interface ServiceSku {
   turnaround: string;
   warranty: string;
   visual: VisualType;
+  imageUrl?: string;
   description?: string;
   specs?: { label: string; value: string }[];
 }
@@ -55,6 +56,7 @@ export interface ServiceItem {
   summary: string;
   description: string;
   visual: VisualType;
+  imageUrl?: string;
   brands: string[];
   commonIssues: { title: string; detail: string }[];
   skus: ServiceSku[];
@@ -1464,7 +1466,9 @@ export interface ProductItem {
   featured: boolean;
   inStock: boolean;
   visual: VisualType;
+  imageUrl?: string;
   galleryVisuals: VisualType[];
+  gallery?: string[];
   specs: {
     cpu: string;
     gpu: string;
@@ -1806,8 +1810,12 @@ export interface BlogPost {
   category: "Mẹo dùng máy" | "Bảng giá" | "Sửa lỗi" | "Tư vấn nâng cấp";
   date: string;
   readTime: string;
+  author?: string;
   excerpt: string;
   visual: VisualType;
+  coverUrl?: string;
+  metaTitle?: string;
+  metaDescription?: string;
   sections: { heading: string; content: string }[];
 }
 

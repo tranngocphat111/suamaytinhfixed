@@ -1,24 +1,35 @@
 "use client";
 
-import React, { useEffect, useMemo, useRef, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { Search, X, ArrowUpRight, Wrench, Laptop, FileText } from "lucide-react";
-import {
-  BLOG_POSTS,
-  PRODUCTS,
-  SERVICES,
-  formatVnd,
-  getVisualImageUrl,
-} from "@/data/mockData";
+import { formatVnd } from "@/data/mockData";
 
 interface SearchModalProps {
   open: boolean;
   onClose: () => void;
 }
 
+interface SearchResponse {
+  services: { slug: string; title: string; priceText: string; turnaround: string }[];
+  products: {
+    slug: string;
+    name: string;
+    shortSpec: string;
+    price: number;
+    imageUrl: string;
+  }[];
+  posts: { slug: string; title: string; category: string }[];
+}
+
 export function SearchModal({ open, onClose }: SearchModalProps) {
   const [query, setQuery] = useState("");
+  const [results, setResults] = useState<SearchResponse>({
+    services: [],
+    products: [],
+    posts: [],
+  });
   const inputRef = useRef<HTMLInputElement>(null);
   const router = useRouter();
 
@@ -37,35 +48,28 @@ export function SearchModal({ open, onClose }: SearchModalProps) {
     return () => window.removeEventListener("keydown", onKeyDown);
   }, [open, onClose]);
 
-  const results = useMemo(() => {
-    const q = query.trim().toLowerCase();
-    if (!q) {
-      return {
-        services: SERVICES.slice(0, 4),
-        products: PRODUCTS.slice(0, 3),
-        posts: BLOG_POSTS.slice(0, 2),
-      };
-    }
-    return {
-      services: SERVICES.filter(
-        (s) =>
-          s.title.toLowerCase().includes(q) ||
-          s.summary.toLowerCase().includes(q) ||
-          s.category.toLowerCase().includes(q)
-      ).slice(0, 4),
-      products: PRODUCTS.filter(
-        (p) =>
-          p.name.toLowerCase().includes(q) ||
-          p.brand.toLowerCase().includes(q) ||
-          p.shortSpec.toLowerCase().includes(q)
-      ).slice(0, 4),
-      posts: BLOG_POSTS.filter(
-        (b) =>
-          b.title.toLowerCase().includes(q) ||
-          b.excerpt.toLowerCase().includes(q)
-      ).slice(0, 3),
+  useEffect(() => {
+    if (!open) return;
+    const controller = new AbortController();
+    const timer = setTimeout(async () => {
+      try {
+        const res = await fetch(
+          `/api/search?q=${encodeURIComponent(query.trim())}`,
+          { signal: controller.signal }
+        );
+        if (res.ok) {
+          const data: SearchResponse = await res.json();
+          setResults(data);
+        }
+      } catch {
+        // aborted or network error
+      }
+    }, query ? 180 : 0);
+    return () => {
+      clearTimeout(timer);
+      controller.abort();
     };
-  }, [query]);
+  }, [query, open]);
 
   if (!open) return null;
 
@@ -184,7 +188,7 @@ export function SearchModal({ open, onClose }: SearchModalProps) {
                     <div className="flex min-w-0 items-center gap-3">
                       <div className="h-12 w-16 shrink-0 overflow-hidden border border-card-border bg-stage">
                         <img
-                          src={getVisualImageUrl(p.visual)}
+                          src={p.imageUrl}
                           alt={p.name}
                           className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
                         />

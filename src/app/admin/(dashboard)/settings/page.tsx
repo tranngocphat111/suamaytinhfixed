@@ -1,42 +1,85 @@
 "use client";
 
-import React, { useState } from "react";
-import { Save, Check } from "lucide-react";
-import { STORE_INFO } from "@/data/mockData";
+import React, { useEffect, useState } from "react";
+import { Save, Check, Loader2 } from "lucide-react";
 
 export default function AdminSettingsPage() {
-  const [form, setForm] = useState({
-    fullName: STORE_INFO.fullName,
-    tagline: STORE_INFO.tagline,
-    hotlineDisplay: STORE_INFO.hotlineDisplay,
-    zaloUrl: STORE_INFO.zaloUrl,
-    email: STORE_INFO.email,
-    address: STORE_INFO.address,
-    hoursWeekday: STORE_INFO.hoursWeekday,
-    hoursWeekend: STORE_INFO.hoursWeekend,
-    facebookUrl: STORE_INFO.facebookUrl,
-    mapsUrl: STORE_INFO.mapsUrl,
-  });
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
+  const [form, setForm] = useState({
+    fullName: "",
+    tagline: "",
+    hotlineDisplay: "",
+    zaloUrl: "",
+    email: "",
+    address: "",
+    hoursWeekday: "",
+    hoursWeekend: "",
+    facebookUrl: "",
+    mapsUrl: "",
+  });
 
-  const handleSubmit = (e: React.FormEvent) => {
+  useEffect(() => {
+    fetch("/api/admin/settings")
+      .then((r) => r.json())
+      .then((data) => {
+        if (data && data.fullName) {
+          setForm({
+            fullName: data.fullName || "",
+            tagline: data.tagline || "",
+            hotlineDisplay: data.hotlineDisplay || "",
+            zaloUrl: data.zaloUrl || "",
+            email: data.email || "",
+            address: data.address || "",
+            hoursWeekday: data.hoursWeekday || "",
+            hoursWeekend: data.hoursWeekend || "",
+            facebookUrl: data.facebookUrl || "",
+            mapsUrl: data.mapsUrl || "",
+          });
+        }
+      })
+      .finally(() => setLoading(false));
+  }, []);
+
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    setSaved(true);
-    setTimeout(() => setSaved(false), 2500);
+    setSaving(true);
+    try {
+      const res = await fetch("/api/admin/settings", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(form),
+      });
+      if (res.ok) {
+        setSaved(true);
+        setTimeout(() => setSaved(false), 2500);
+      }
+    } finally {
+      setSaving(false);
+    }
   };
+
+  if (loading) {
+    return (
+      <div className="flex items-center gap-2 py-16 font-mono text-xs text-muted">
+        <Loader2 className="h-4 w-4 animate-spin" /> Đang tải cài đặt từ Neon...
+      </div>
+    );
+  }
 
   return (
     <div className="max-w-3xl space-y-6">
       <div>
-        <span className="font-mono text-[10px] uppercase tracking-[0.2em] text-muted">
-          STORE CONFIGURATION
+        <span className="font-mono text-xs uppercase tracking-[0.18em] text-muted">
+          STORE CONFIGURATION · LIVE DB
         </span>
-        <h1 className="mt-1 font-display text-3xl font-bold uppercase tracking-tight text-foreground sm:text-4xl">
-          Cài Đặt Cửa Hàng Fixed
+        <h1 className="mt-1 font-display text-3xl font-extrabold tracking-tight text-foreground">
+          Cài đặt cửa hàng Fixed
         </h1>
-        <p className="mt-1 text-xs text-muted">
-          Thay đổi hotline, Zalo, địa chỉ và giờ mở cửa hiển thị đồng bộ trên
-          toàn bộ website mà không cần chỉnh code.
+        <p className="mt-1 text-sm text-muted">
+          Mọi thay đổi ở đây được lưu trực tiếp vào Database Neon và đồng bộ lên
+          website.
         </p>
       </div>
 
@@ -46,7 +89,7 @@ export default function AdminSettingsPage() {
       >
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <div>
-            <label className="mb-1.5 block font-mono text-[10px] uppercase tracking-wider text-muted">
+            <label className="mb-1.5 block font-mono text-xs uppercase tracking-wider text-muted">
               Tên thương hiệu
             </label>
             <input
@@ -58,7 +101,7 @@ export default function AdminSettingsPage() {
           </div>
 
           <div>
-            <label className="mb-1.5 block font-mono text-[10px] uppercase tracking-wider text-muted">
+            <label className="mb-1.5 block font-mono text-xs uppercase tracking-wider text-muted">
               Tagline
             </label>
             <input
@@ -70,7 +113,7 @@ export default function AdminSettingsPage() {
           </div>
 
           <div>
-            <label className="mb-1.5 block font-mono text-[10px] uppercase tracking-wider text-muted">
+            <label className="mb-1.5 block font-mono text-xs uppercase tracking-wider text-muted">
               Hotline hiển thị
             </label>
             <input
@@ -84,7 +127,7 @@ export default function AdminSettingsPage() {
           </div>
 
           <div>
-            <label className="mb-1.5 block font-mono text-[10px] uppercase tracking-wider text-muted">
+            <label className="mb-1.5 block font-mono text-xs uppercase tracking-wider text-muted">
               Email liên hệ
             </label>
             <input
@@ -96,7 +139,7 @@ export default function AdminSettingsPage() {
           </div>
 
           <div className="sm:col-span-2">
-            <label className="mb-1.5 block font-mono text-[10px] uppercase tracking-wider text-muted">
+            <label className="mb-1.5 block font-mono text-xs uppercase tracking-wider text-muted">
               Địa chỉ cửa hàng
             </label>
             <input
@@ -108,7 +151,7 @@ export default function AdminSettingsPage() {
           </div>
 
           <div>
-            <label className="mb-1.5 block font-mono text-[10px] uppercase tracking-wider text-muted">
+            <label className="mb-1.5 block font-mono text-xs uppercase tracking-wider text-muted">
               Giờ mở cửa (Thứ 2 – Thứ 7)
             </label>
             <input
@@ -122,7 +165,7 @@ export default function AdminSettingsPage() {
           </div>
 
           <div>
-            <label className="mb-1.5 block font-mono text-[10px] uppercase tracking-wider text-muted">
+            <label className="mb-1.5 block font-mono text-xs uppercase tracking-wider text-muted">
               Giờ mở cửa (Chủ Nhật)
             </label>
             <input
@@ -136,7 +179,7 @@ export default function AdminSettingsPage() {
           </div>
 
           <div>
-            <label className="mb-1.5 block font-mono text-[10px] uppercase tracking-wider text-muted">
+            <label className="mb-1.5 block font-mono text-xs uppercase tracking-wider text-muted">
               Link Zalo OA / Cá nhân
             </label>
             <input
@@ -148,7 +191,7 @@ export default function AdminSettingsPage() {
           </div>
 
           <div>
-            <label className="mb-1.5 block font-mono text-[10px] uppercase tracking-wider text-muted">
+            <label className="mb-1.5 block font-mono text-xs uppercase tracking-wider text-muted">
               Link Facebook Fanpage
             </label>
             <input
@@ -163,22 +206,23 @@ export default function AdminSettingsPage() {
         </div>
 
         <div className="flex items-center justify-between border-t border-card-border pt-5">
-          <span className="font-mono text-[10px] text-muted">
+          <span className="font-mono text-xs text-muted">
             {saved
-              ? "Đã lưu cấu hình thành công (UI Preview)"
-              : "Sẵn sàng đồng bộ Database ở Giai đoạn 2"}
+              ? "✓ Đã lưu vĩnh viễn vào Neon PostgreSQL"
+              : "Kết nối trực tiếp Neon DB"}
           </span>
           <button
             type="submit"
-            className="inline-flex items-center gap-2 bg-primary-solid px-6 py-2.5 font-mono text-[11px] font-semibold uppercase tracking-[0.14em] text-primary-solid-text"
+            disabled={saving}
+            className="inline-flex items-center gap-2 bg-primary-solid px-6 py-2.5 font-mono text-xs font-semibold uppercase tracking-[0.12em] text-primary-solid-text disabled:opacity-60"
           >
             {saved ? (
               <>
-                <Check className="h-3.5 w-3.5" /> Đã lưu
+                <Check className="h-4 w-4" /> Đã lưu
               </>
             ) : (
               <>
-                <Save className="h-3.5 w-3.5" /> Lưu cài đặt
+                <Save className="h-4 w-4" /> {saving ? "Đang lưu..." : "Lưu cài đặt"}
               </>
             )}
           </button>

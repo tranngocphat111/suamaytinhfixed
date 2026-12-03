@@ -4,7 +4,7 @@ import React, { useMemo, useState } from "react";
 import Link from "next/link";
 import { motion } from "framer-motion";
 import { ArrowUpRight } from "lucide-react";
-import { PRODUCTS, formatVnd } from "@/data/mockData";
+import { PRODUCTS, formatVnd, type ProductItem } from "@/data/mockData";
 import { TechVisual } from "@/components/brand/TechVisual";
 import { EDITORIAL_EASE, Reveal } from "@/components/ui/Motion";
 
@@ -17,16 +17,23 @@ const TABS = [
   "Linh kiện",
 ] as const;
 
-export function ProductShowcase() {
+export function ProductShowcase({
+  products = PRODUCTS,
+}: {
+  products?: ProductItem[];
+}) {
   const [activeTab, setActiveTab] = useState<(typeof TABS)[number]>("Tất cả");
 
   const items = useMemo(() => {
-    if (activeTab === "Tất cả") return PRODUCTS.slice(0, 8);
+    const featuredFirst = [...products].sort(
+      (a, b) => Number(b.featured) - Number(a.featured)
+    );
+    if (activeTab === "Tất cả") return featuredFirst.slice(0, 8);
     if (activeTab === "Linh kiện") {
-      return PRODUCTS.filter((p) => p.productType === "Linh kiện");
+      return featuredFirst.filter((p) => p.productType === "Linh kiện");
     }
-    return PRODUCTS.filter((p) => p.useCase === activeTab);
-  }, [activeTab]);
+    return featuredFirst.filter((p) => p.useCase === activeTab);
+  }, [activeTab, products]);
 
   return (
     <section className="border-b border-card-border bg-background py-20 sm:py-24">
@@ -87,6 +94,7 @@ export function ProductShowcase() {
               <div>
                 <TechVisual
                   type={product.visual}
+                  imageUrl={product.imageUrl}
                   code={product.brand}
                   label={product.useCase}
                   aspect="4/3"

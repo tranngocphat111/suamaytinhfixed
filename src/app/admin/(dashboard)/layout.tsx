@@ -2,7 +2,7 @@
 
 import React, { useState } from "react";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import {
   LayoutDashboard,
   ClipboardList,
@@ -37,8 +37,15 @@ export default function AdminDashboardLayout({
   children: React.ReactNode;
 }) {
   const pathname = usePathname();
+  const router = useRouter();
   const { theme, toggleTheme } = useTheme();
   const [sidebarOpen, setSidebarOpen] = useState(false);
+
+  const handleLogout = async () => {
+    await fetch("/api/auth/logout", { method: "POST" });
+    router.push("/admin/login");
+    router.refresh();
+  };
 
   return (
     <div className="flex min-h-screen bg-background text-foreground">
@@ -85,13 +92,14 @@ export default function AdminDashboardLayout({
             <span>Xem trang khách</span>
             <ExternalLink className="h-3.5 w-3.5" />
           </Link>
-          <Link
-            href="/admin/login"
-            className="flex items-center justify-between px-3.5 py-2 text-xs text-muted transition-colors hover:bg-stage hover:text-foreground"
+          <button
+            type="button"
+            onClick={handleLogout}
+            className="flex w-full items-center justify-between px-3.5 py-2 text-xs text-muted transition-colors hover:bg-stage hover:text-foreground"
           >
             <span>Đăng xuất</span>
             <LogOut className="h-3.5 w-3.5" />
-          </Link>
+          </button>
         </div>
       </aside>
 

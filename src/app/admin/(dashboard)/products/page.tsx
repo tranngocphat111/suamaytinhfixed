@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useMemo, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import {
   Plus,
@@ -11,13 +11,9 @@ import {
   ExternalLink,
   Star,
   Copy,
+  Loader2,
 } from "lucide-react";
-import {
-  PRODUCTS,
-  formatVnd,
-  getVisualImageUrl,
-  slugifyVi,
-} from "@/data/mockData";
+import { formatVnd, slugifyVi } from "@/data/mockData";
 import {
   ImagePickerField,
   MultiImageGalleryField,
@@ -25,6 +21,7 @@ import {
 import { AdminPagination } from "@/components/admin/AdminPagination";
 
 interface AdminProduct {
+  id: string;
   slug: string;
   sku: string;
   name: string;
@@ -54,28 +51,92 @@ interface AdminProduct {
   highlights: string[];
 }
 
+interface ApiProductRow {
+  id: string;
+  slug: string;
+  sku: string;
+  name: string;
+  brand: string;
+  productType: string;
+  useCase: string;
+  price: number;
+  oldPrice: number | null;
+  condition: string;
+  warranty: string;
+  shortSpec: string;
+  featured: boolean;
+  inStock: boolean;
+  imageUrl: string;
+  gallery: unknown;
+  specs: unknown;
+  highlights: unknown;
+}
+
+const DEFAULT_SPECS: AdminProduct["specs"] = {
+  cpu: "",
+  gpu: "",
+  ram: "",
+  storage: "",
+  display: "",
+  battery: "",
+  os: "",
+  weight: "",
+  warranty: "",
+};
+
+function mapApiProduct(row: ApiProductRow): AdminProduct {
+  const rawSpecs =
+    row.specs && typeof row.specs === "object"
+      ? (row.specs as Partial<AdminProduct["specs"]>)
+      : {};
+  return {
+    id: row.id,
+    slug: row.slug,
+    sku: row.sku,
+    name: row.name,
+    brand: row.brand,
+    productType: (row.productType === "Linh kiện" ? "Linh kiện" : "Laptop") as
+      | "Laptop"
+      | "Linh kiện",
+    useCase: row.useCase,
+    price: Number(row.price || 0),
+    oldPrice: row.oldPrice ?? undefined,
+    condition: row.condition,
+    warranty: row.warranty,
+    shortSpec: row.shortSpec,
+    featured: Boolean(row.featured),
+    inStock: Boolean(row.inStock),
+    imageUrl: row.imageUrl || "/images/laptop-office.jpg",
+    gallery: Array.isArray(row.gallery) ? (row.gallery as string[]) : [],
+    specs: { ...DEFAULT_SPECS, ...rawSpecs },
+    highlights: Array.isArray(row.highlights) ? (row.highlights as string[]) : [],
+  };
+}
+
 export default function AdminProductsPage() {
-  const [items, setItems] = useState<AdminProduct[]>(
-    PRODUCTS.map((p) => ({
-      slug: p.slug,
-      sku: p.sku,
-      name: p.name,
-      brand: p.brand,
-      productType: p.productType,
-      useCase: p.useCase,
-      price: p.price,
-      oldPrice: p.oldPrice,
-      condition: p.condition,
-      warranty: p.warranty,
-      shortSpec: p.shortSpec,
-      featured: p.featured,
-      inStock: p.inStock,
-      imageUrl: getVisualImageUrl(p.visual),
-      gallery: p.galleryVisuals.map((v) => getVisualImageUrl(v)),
-      specs: { ...p.specs },
-      highlights: [...p.highlights],
-    }))
-  );
+  const [items, setItems] = useState<AdminProduct[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState("");
+
+  const loadProducts = useCallback(async () => {
+    setLoading(true);
+    setError("");
+    try {
+      const res = await fetch("/api/admin/products", { cache: "no-store" });
+      if (!res.ok) throw new Error("Không tải được danh sách sản phẩm.");
+      const data: ApiProductRow[] = await res.json();
+      setItems(data.map(mapApiProduct));
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Lỗi kết nối server.");
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    loadProducts();
+  }, [loadProducts]);
 
   const [query, setQuery] = useState("");
   const [typeFilter, setTypeFilter] = useState<"Tất cả" | "Laptop" | "Linh kiện">("Tất cả");
@@ -114,7 +175,9 @@ export default function AdminProductsPage() {
   const openAdd = () => {
     setIsNew(true);
     setActiveTab("general");
+    setError("");
     setEditing({
+      id: "",
       slug: "",
       sku: `FX-${String(items.length + 101)}`,
       name: "",
@@ -148,34 +211,108 @@ export default function AdminProductsPage() {
     });
   };
 
-  const duplicateItem = (p: AdminProduct) => {
-    const copy: AdminProduct = {
-      ...p,
-      slug: `${p.slug}-copy-${Date.now().toString().slice(-3)}`,
-      sku: `${p.sku}-2`,
-      name: `${p.name} (Bản sao)`,
-      specs: { ...p.specs },
-      gallery: [...p.gallery],
-      highlights: [...p.highlights],
-    };
-    setItems((prev) => [copy, ...prev]);
+  const duplicateItem = async (p: AdminProduct) => {
+    setError("");
+    try {
+      const res = await fetch("/api/admin/products", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          ...p,
+          slug: `${p.slug}-copy-${Date.now().toString().slice(-3)}`,
+          sku: `${p.sku}-2`,
+          name: `${p.name} (Bản sao)`,
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || "Không thể nhân bản sản phẩm.");
+      setItems((prev) => [mapApiProduct(data), ...prev]);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Lỗi nhân bản.");
+    }
   };
 
-  const handleSave = (e: React.FormEvent) => {
+  const handleToggleField = async (
+    p: AdminProduct,
+    field: "featured" | "inStock"
+  ) => {
+    const nextVal = !p[field];
+    setItems((prev) =>
+      prev.map((i) => (i.id === p.id ? { ...i, [field]: nextVal } : i))
+    );
+    try {
+      const res = await fetch(`/api/admin/products/${p.id}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ [field]: nextVal }),
+      });
+      if (!res.ok) throw new Error();
+    } catch {
+      loadProducts();
+    }
+  };
+
+  const handleDelete = async (p: AdminProduct) => {
+    if (!confirm(`Xóa sản phẩm "${p.name}"?`)) return;
+    try {
+      const res = await fetch(`/api/admin/products/${p.id}`, {
+        method: "DELETE",
+      });
+      if (!res.ok) throw new Error("Không thể xóa sản phẩm.");
+      setItems((prev) => prev.filter((i) => i.id !== p.id));
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Lỗi xóa sản phẩm.");
+    }
+  };
+
+  const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!editing || !editing.name.trim()) return;
-    const finalItem: AdminProduct = {
-      ...editing,
+    setSaving(true);
+    setError("");
+    const payload = {
       slug: editing.slug.trim() || slugifyVi(editing.name),
+      sku: editing.sku.trim(),
+      name: editing.name.trim(),
+      brand: editing.brand,
+      productType: editing.productType,
+      useCase: editing.useCase,
+      price: Number(editing.price || 0),
+      oldPrice: editing.oldPrice ? Number(editing.oldPrice) : null,
+      condition: editing.condition.trim(),
+      warranty: editing.warranty.trim(),
+      shortSpec: editing.shortSpec.trim(),
+      featured: editing.featured,
+      inStock: editing.inStock,
+      imageUrl: editing.imageUrl.trim() || "/images/laptop-office.jpg",
+      gallery: editing.gallery,
+      specs: editing.specs,
+      highlights: editing.highlights,
     };
-    if (isNew) {
-      setItems((prev) => [finalItem, ...prev]);
-    } else {
-      setItems((prev) =>
-        prev.map((i) => (i.slug === editing.slug ? finalItem : i))
+
+    try {
+      const res = await fetch(
+        isNew ? "/api/admin/products" : `/api/admin/products/${editing.id}`,
+        {
+          method: isNew ? "POST" : "PATCH",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload),
+        }
       );
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || "Không thể lưu sản phẩm.");
+      const mapped = mapApiProduct(data);
+      if (isNew) {
+        setItems((prev) => [mapped, ...prev]);
+      } else {
+        setItems((prev) => prev.map((i) => (i.id === mapped.id ? mapped : i)));
+      }
+      setEditing(null);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Lỗi lưu sản phẩm.");
+    } finally {
+      setSaving(false);
     }
-    setEditing(null);
   };
 
   return (
@@ -269,8 +406,19 @@ export default function AdminProductsPage() {
         </div>
       </div>
 
+      {error && (
+        <div className="border border-red-500/40 bg-red-500/10 px-4 py-3 text-xs font-medium text-red-600 dark:text-red-400">
+          {error}
+        </div>
+      )}
+
       {/* Table WITH Real Product Thumbnails */}
       <div className="overflow-x-auto border border-card-border bg-card">
+        {loading ? (
+          <div className="flex items-center justify-center gap-2 py-16 font-mono text-xs text-muted">
+            <Loader2 className="h-4 w-4 animate-spin" /> Đang tải kho hàng từ Neon PostgreSQL...
+          </div>
+        ) : (
         <table className="w-full min-w-[920px] border-collapse text-left text-sm">
           <thead>
             <tr className="border-b border-card-border bg-stage font-mono text-[11px] uppercase tracking-[0.12em] text-muted">
@@ -331,13 +479,7 @@ export default function AdminProductsPage() {
                 <td className="px-4 py-3.5">
                   <button
                     type="button"
-                    onClick={() =>
-                      setItems((prev) =>
-                        prev.map((i) =>
-                          i.slug === p.slug ? { ...i, featured: !i.featured } : i
-                        )
-                      )
-                    }
+                    onClick={() => handleToggleField(p, "featured")}
                     className={`flex h-8 w-8 items-center justify-center border ${
                       p.featured
                         ? "border-amber-500/40 bg-amber-500/10 text-amber-500"
@@ -353,13 +495,7 @@ export default function AdminProductsPage() {
                 <td className="px-4 py-3.5">
                   <button
                     type="button"
-                    onClick={() =>
-                      setItems((prev) =>
-                        prev.map((i) =>
-                          i.slug === p.slug ? { ...i, inStock: !i.inStock } : i
-                        )
-                      )
-                    }
+                    onClick={() => handleToggleField(p, "inStock")}
                     className={`border px-2.5 py-1 font-mono text-xs uppercase ${
                       p.inStock
                         ? "border-emerald-500/40 bg-emerald-500/10 text-emerald-700 dark:text-emerald-400"
@@ -406,11 +542,7 @@ export default function AdminProductsPage() {
                     </button>
                     <button
                       type="button"
-                      onClick={() =>
-                        setItems((prev) =>
-                          prev.filter((i) => i.slug !== p.slug)
-                        )
-                      }
+                      onClick={() => handleDelete(p)}
                       className="flex h-8 w-8 items-center justify-center border border-card-border bg-background text-muted hover:border-red-500 hover:text-red-500"
                       title="Xóa"
                     >
@@ -422,6 +554,7 @@ export default function AdminProductsPage() {
             ))}
           </tbody>
         </table>
+        )}
         <AdminPagination
           totalItems={filtered.length}
           page={safePage}
@@ -824,9 +957,11 @@ export default function AdminProductsPage() {
                 </button>
                 <button
                   type="submit"
-                  className="bg-primary-solid px-6 py-2.5 font-mono text-xs font-semibold uppercase tracking-wider text-primary-solid-text hover:opacity-90"
+                  disabled={saving}
+                  className="inline-flex items-center gap-2 bg-primary-solid px-6 py-2.5 font-mono text-xs font-semibold uppercase tracking-wider text-primary-solid-text hover:opacity-90 disabled:opacity-60"
                 >
-                  Lưu sản phẩm
+                  {saving && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
+                  {saving ? "Đang lưu..." : "Lưu sản phẩm"}
                 </button>
               </div>
             </div>

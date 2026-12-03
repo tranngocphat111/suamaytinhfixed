@@ -3,17 +3,38 @@
 import React, { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Lock, ArrowRight, ArrowLeft } from "lucide-react";
+import { Lock, ArrowRight, ArrowLeft, Loader2 } from "lucide-react";
 import { FixedLogo } from "@/components/brand/FixedLogo";
 
 export default function AdminLoginPage() {
   const router = useRouter();
   const [email, setEmail] = useState("admin@suamaytinhfixed.com");
-  const [password, setPassword] = useState("••••••••••••");
+  const [password, setPassword] = useState("");
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState("");
 
-  const handleLogin = (e: React.FormEvent) => {
+  const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
-    router.push("/admin");
+    setLoading(true);
+    setError("");
+    try {
+      const res = await fetch("/api/auth/login", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email, password }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        setError(data.error || "Đăng nhập thất bại.");
+        return;
+      }
+      router.push("/admin");
+      router.refresh();
+    } catch {
+      setError("Không thể kết nối máy chủ.");
+    } finally {
+      setLoading(false);
+    }
   };
 
   return (
@@ -22,20 +43,20 @@ export default function AdminLoginPage() {
         <div className="mb-8 flex flex-col items-start">
           <FixedLogo size="md" />
           <span className="mt-2 border border-card-border bg-stage px-2.5 py-0.5 font-mono text-[10px] uppercase tracking-[0.2em] text-muted">
-            ADMIN CONSOLE · UI PREVIEW
+            ADMIN CONSOLE · NEON POSTGRESQL
           </span>
         </div>
 
-        <h1 className="font-display text-3xl font-bold uppercase tracking-tight text-foreground">
-          Đăng Nhập Quản Trị
+        <h1 className="font-display text-3xl font-extrabold tracking-tight text-foreground">
+          Đăng nhập quản trị
         </h1>
-        <p className="mt-1.5 text-xs text-muted">
+        <p className="mt-1.5 text-sm text-muted">
           Quản lý lịch hẹn sửa chữa, dịch vụ, bảng giá, kho máy và bài viết SEO.
         </p>
 
         <form onSubmit={handleLogin} className="mt-6 space-y-4">
           <div>
-            <label className="mb-1.5 block font-mono text-[10px] font-semibold uppercase tracking-[0.18em] text-muted">
+            <label className="mb-1.5 block font-mono text-xs font-semibold uppercase tracking-[0.14em] text-muted">
               Tài khoản Email
             </label>
             <input
@@ -48,7 +69,7 @@ export default function AdminLoginPage() {
           </div>
 
           <div>
-            <label className="mb-1.5 block font-mono text-[10px] font-semibold uppercase tracking-[0.18em] text-muted">
+            <label className="mb-1.5 block font-mono text-xs font-semibold uppercase tracking-[0.14em] text-muted">
               Mật khẩu
             </label>
             <input
@@ -56,29 +77,46 @@ export default function AdminLoginPage() {
               required
               value={password}
               onChange={(e) => setPassword(e.target.value)}
+              placeholder="Nhập mật khẩu quản trị..."
               className="h-10 w-full border border-card-border bg-background px-3 text-sm text-foreground focus:border-foreground focus:outline-none"
             />
           </div>
 
+          {error && (
+            <p className="border border-rose-300 bg-rose-50 px-3 py-2 text-xs font-medium text-rose-700">
+              {error}
+            </p>
+          )}
+
           <button
             type="submit"
-            className="mt-2 inline-flex h-11 w-full items-center justify-center gap-2 bg-primary-solid font-mono text-[11px] font-semibold uppercase tracking-[0.16em] text-primary-solid-text transition-opacity hover:opacity-85"
+            disabled={loading}
+            className="mt-2 inline-flex h-11 w-full items-center justify-center gap-2 bg-primary-solid font-mono text-xs font-semibold uppercase tracking-[0.14em] text-primary-solid-text transition-opacity hover:opacity-85 disabled:opacity-60"
           >
-            <Lock className="h-3.5 w-3.5" />
-            Đăng nhập vào Admin
-            <ArrowRight className="h-3.5 w-3.5" />
+            {loading ? (
+              <>
+                <Loader2 className="h-4 w-4 animate-spin" />
+                Đang xác thực...
+              </>
+            ) : (
+              <>
+                <Lock className="h-3.5 w-3.5" />
+                Đăng nhập vào Admin
+                <ArrowRight className="h-3.5 w-3.5" />
+              </>
+            )}
           </button>
         </form>
 
-        <div className="mt-6 border-t border-card-border pt-5 flex items-center justify-between text-xs">
+        <div className="mt-6 flex items-center justify-between border-t border-card-border pt-5 text-xs">
           <Link
             href="/"
-            className="inline-flex items-center gap-1.5 font-mono text-[10px] uppercase tracking-wider text-muted hover:text-foreground"
+            className="inline-flex items-center gap-1.5 font-mono text-xs uppercase tracking-wider text-muted hover:text-foreground"
           >
-            <ArrowLeft className="h-3 w-3" /> Về trang khách
+            <ArrowLeft className="h-3.5 w-3.5" /> Về trang khách
           </Link>
           <span className="font-mono text-[10px] text-muted">
-            Demo mode · Bấm đăng nhập ngay
+            HttpOnly Session Auth
           </span>
         </div>
       </div>

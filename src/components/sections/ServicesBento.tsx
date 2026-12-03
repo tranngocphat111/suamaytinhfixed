@@ -3,11 +3,15 @@
 import React from "react";
 import Link from "next/link";
 import { ArrowUpRight, MessageCircle, Wrench } from "lucide-react";
-import { SERVICES, STORE_INFO } from "@/data/mockData";
+import { SERVICES, STORE_INFO, type ServiceItem } from "@/data/mockData";
 import { Reveal, StaggerGroup, StaggerItem } from "@/components/ui/Motion";
 
-export function ServicesBento() {
-  const mainServices = SERVICES.slice(0, 5);
+export function ServicesBento({
+  services = SERVICES,
+}: {
+  services?: ServiceItem[];
+}) {
+  const mainServices = services.slice(0, 5);
 
   return (
     <section className="border-b border-card-border bg-background py-20 sm:py-24">
@@ -26,7 +30,7 @@ export function ServicesBento() {
             href="/dich-vu"
             className="inline-flex items-center gap-2 border border-foreground/20 bg-card px-5 py-2.5 font-mono text-xs font-semibold uppercase tracking-[0.12em] text-foreground transition-colors duration-200 hover:border-foreground hover:bg-primary-solid hover:text-primary-solid-text"
           >
-            <span>Tất cả {SERVICES.length} dịch vụ</span>
+            <span>Tất cả {services.length} dịch vụ</span>
             <ArrowUpRight className="h-4 w-4" />
           </Link>
         </Reveal>

@@ -3,7 +3,7 @@
 import React, { useState } from "react";
 import Link from "next/link";
 import { ArrowUpRight, MessageCircle } from "lucide-react";
-import { SERVICES, STORE_INFO } from "@/data/mockData";
+import { SERVICES, STORE_INFO, type ServiceItem } from "@/data/mockData";
 import { TechVisual } from "@/components/brand/TechVisual";
 
 const CATEGORIES = [
@@ -14,14 +14,18 @@ const CATEGORIES = [
   "Sửa Main",
 ] as const;
 
-export function ServicesHubClient() {
+export function ServicesHubClient({
+  services = SERVICES,
+}: {
+  services?: ServiceItem[];
+}) {
   const [activeCat, setActiveCat] =
     useState<(typeof CATEGORIES)[number]>("Tất cả");
 
   const filtered =
     activeCat === "Tất cả"
-      ? SERVICES
-      : SERVICES.filter((s) => s.category === activeCat);
+      ? services
+      : services.filter((s) => s.category === activeCat);
 
   return (
     <div>
@@ -32,8 +36,8 @@ export function ServicesHubClient() {
             const isActive = activeCat === cat;
             const count =
               cat === "Tất cả"
-                ? SERVICES.length
-                : SERVICES.filter((s) => s.category === cat).length;
+                ? services.length
+                : services.filter((s) => s.category === cat).length;
             return (
               <button
                 key={cat}
@@ -52,7 +56,7 @@ export function ServicesHubClient() {
         </div>
         <span className="font-mono text-xs uppercase tracking-wider text-muted">
           Hiển thị <strong className="text-foreground">{filtered.length}</strong>{" "}
-          / {SERVICES.length} dịch vụ
+          / {services.length} dịch vụ
         </span>
       </div>
 
@@ -67,6 +71,7 @@ export function ServicesHubClient() {
             <div>
               <TechVisual
                 type={svc.visual}
+                imageUrl={svc.imageUrl}
                 code={svc.code}
                 label={svc.category}
                 aspect="4/3"

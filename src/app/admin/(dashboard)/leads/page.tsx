@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import {
   Search,
   Phone,
@@ -9,13 +9,26 @@ import {
   Check,
   Plus,
   Copy,
+  Trash2,
+  Loader2,
 } from "lucide-react";
-import {
-  INITIAL_LEADS,
-  type AdminLead,
-  type LeadStatus,
-} from "@/data/mockData";
+import type { LeadStatus } from "@/data/mockData";
 import { AdminPagination } from "@/components/admin/AdminPagination";
+
+interface DbLead {
+  id: string;
+  code: string;
+  createdAt: string;
+  customerName: string;
+  phone: string;
+  address: string;
+  deviceType: string;
+  source: string;
+  timeSlot: string;
+  issue: string;
+  status: LeadStatus;
+  technicianNote: string;
+}
 
 const STATUSES: ("Tất cả" | LeadStatus)[] = [
   "Tất cả",
@@ -62,20 +75,32 @@ const STATUS_STYLE: Record<
   },
 };
 
+function formatDate(iso: string): string {
+  try {
+    return new Intl.DateTimeFormat("vi-VN", {
+      day: "2-digit",
+      month: "2-digit",
+      hour: "2-digit",
+      minute: "2-digit",
+    }).format(new Date(iso));
+  } catch {
+    return iso;
+  }
+}
+
 export default function AdminLeadsPage() {
-  const [leads, setLeads] = useState<AdminLead[]>(INITIAL_LEADS);
-  const [statusFilter, setStatusFilter] = useState<"Tất cả" | LeadStatus>(
-    "Tất cả"
-  );
+  const [leads, setLeads] = useState<DbLead[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [statusFilter, setStatusFilter] = useState<"Tất cả" | LeadStatus>("Tất cả");
   const [query, setQuery] = useState("");
   const [page, setPage] = useState(1);
-  const [pageSize, setPageSize] = useState(5);
+  const [pageSize, setPageSize] = useState(8);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [noteDraft, setNoteDraft] = useState("");
+  const [saving, setSaving] = useState(false);
   const [savedNotice, setSavedNotice] = useState(false);
   const [copiedTicket, setCopiedTicket] = useState(false);
 
-  // Manual walk-in ticket creation modal
   const [creating, setCreating] = useState(false);
   const [newLead, setNewLead] = useState({
     customerName: "",
@@ -87,6 +112,23 @@ export default function AdminLeadsPage() {
     technicianNote: "",
   });
 
+  const loadLeads = async () => {
+    setLoading(true);
+    try {
+      const res = await fetch("/api/admin/leads");
+      if (res.ok) {
+        const data = await res.json();
+        setLeads(data);
+      }
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    loadLeads();
+  }, []);
+
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
     return leads.filter((l) => {
@@ -96,7 +138,7 @@ export default function AdminLeadsPage() {
         !l.customerName.toLowerCase().includes(q) &&
         !l.phone.toLowerCase().includes(q) &&
         !l.issue.toLowerCase().includes(q) &&
-        !l.id.toLowerCase().includes(q)
+        !l.code.toLowerCase().includes(q)
       ) {
         return false;
       }
@@ -113,62 +155,88 @@ export default function AdminLeadsPage() {
 
   const selectedLead = leads.find((l) => l.id === selectedId) ?? null;
 
-  const openDetail = (lead: AdminLead) => {
+  const openDetail = (lead: DbLead) => {
     setSelectedId(lead.id);
     setNoteDraft(lead.technicianNote);
     setSavedNotice(false);
     setCopiedTicket(false);
   };
 
-  const updateStatus = (id: string, status: LeadStatus) => {
+  const updateStatus = async (id: string, status: LeadStatus) => {
     setLeads((prev) => prev.map((l) => (l.id === id ? { ...l, status } : l)));
+    await fetch(`/api/admin/leads/${id}`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ status }),
+    });
   };
 
-  const saveNote = () => {
+  const saveNote = async () => {
     if (!selectedId) return;
-    setLeads((prev) =>
-      prev.map((l) =>
-        l.id === selectedId ? { ...l, technicianNote: noteDraft } : l
-      )
-    );
-    setSavedNotice(true);
-    setTimeout(() => setSavedNotice(false), 2000);
+    setSaving(true);
+    try {
+      const res = await fetch(`/api/admin/leads/${selectedId}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ technicianNote: noteDraft }),
+      });
+      if (res.ok) {
+        setLeads((prev) =>
+          prev.map((l) =>
+            l.id === selectedId ? { ...l, technicianNote: noteDraft } : l
+          )
+        );
+        setSavedNotice(true);
+        setTimeout(() => setSavedNotice(false), 2000);
+      }
+    } finally {
+      setSaving(false);
+    }
   };
 
-  const copyTicketInfo = (lead: AdminLead) => {
-    const text = `[PHIẾU NHẬN MÁY FIXED] ${lead.id}\nKhách: ${lead.customerName} (${lead.phone})\nThiết bị: ${lead.deviceType}\nTình trạng: ${lead.issue}\nGhi chú KT: ${noteDraft || lead.technicianNote}\nTrạng thái: ${lead.status}`;
+  const deleteLead = async (id: string) => {
+    if (!confirm("Bạn có chắc muốn xóa phiếu nhận máy này?")) return;
+    const res = await fetch(`/api/admin/leads/${id}`, { method: "DELETE" });
+    if (res.ok) {
+      setLeads((prev) => prev.filter((l) => l.id !== id));
+      if (selectedId === id) setSelectedId(null);
+    }
+  };
+
+  const copyTicketInfo = (lead: DbLead) => {
+    const text = `[PHIẾU NHẬN MÁY FIXED] ${lead.code}\nKhách: ${lead.customerName} (${lead.phone})\nThiết bị: ${lead.deviceType}\nTình trạng: ${lead.issue}\nGhi chú KT: ${noteDraft || lead.technicianNote}\nTrạng thái: ${lead.status}`;
     navigator.clipboard?.writeText(text);
     setCopiedTicket(true);
     setTimeout(() => setCopiedTicket(false), 2000);
   };
 
-  const handleCreateLead = (e: React.FormEvent) => {
+  const handleCreateLead = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!newLead.customerName.trim() || !newLead.phone.trim()) return;
-    const created: AdminLead = {
-      id: `LD-2026-0${90 + leads.length}`,
-      createdAt: "Vừa xong",
-      customerName: newLead.customerName,
-      phone: newLead.phone,
-      address: newLead.address,
-      deviceType: newLead.deviceType,
-      source: "Tiếp nhận trực tiếp tại quầy",
-      timeSlot: newLead.timeSlot,
-      issue: newLead.issue,
-      status: "Đang sửa",
-      technicianNote: newLead.technicianNote || "Đã lập phiếu nhận máy.",
-    };
-    setLeads((prev) => [created, ...prev]);
-    setCreating(false);
-    setNewLead({
-      customerName: "",
-      phone: "",
-      address: "Tại cửa hàng 243 Tân Sơn Nhì",
-      deviceType: "Laptop",
-      timeSlot: "Khách ghé trực tiếp",
-      issue: "",
-      technicianNote: "",
-    });
+    setSaving(true);
+    try {
+      const res = await fetch("/api/admin/leads", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(newLead),
+      });
+      if (res.ok) {
+        const created = await res.json();
+        setLeads((prev) => [created, ...prev]);
+        setCreating(false);
+        setNewLead({
+          customerName: "",
+          phone: "",
+          address: "Tại cửa hàng 243 Tân Sơn Nhì",
+          deviceType: "Laptop",
+          timeSlot: "Khách ghé trực tiếp",
+          issue: "",
+          technicianNote: "",
+        });
+      }
+    } finally {
+      setSaving(false);
+    }
   };
 
   return (
@@ -176,7 +244,7 @@ export default function AdminLeadsPage() {
       <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
         <div>
           <span className="font-mono text-xs uppercase tracking-[0.18em] text-muted">
-            BOOKINGS &amp; REPAIR TICKETS
+            BOOKINGS &amp; REPAIR TICKETS · LIVE DB
           </span>
           <h1 className="mt-1 font-display text-3xl font-extrabold tracking-tight text-foreground">
             Quản lý Đặt lịch &amp; Phiếu nhận máy
@@ -224,7 +292,10 @@ export default function AdminLeadsPage() {
             <button
               key={st}
               type="button"
-              onClick={() => setStatusFilter(st)}
+              onClick={() => {
+                setStatusFilter(st);
+                setPage(1);
+              }}
               className={`rounded-full border px-3.5 py-1 font-mono text-xs transition-colors ${
                 statusFilter === st
                   ? "border-foreground bg-primary-solid text-primary-solid-text"
@@ -241,7 +312,10 @@ export default function AdminLeadsPage() {
           <input
             type="text"
             value={query}
-            onChange={(e) => setQuery(e.target.value)}
+            onChange={(e) => {
+              setQuery(e.target.value);
+              setPage(1);
+            }}
             placeholder="Tìm tên, SĐT, mã phiếu..."
             className="h-9 w-full bg-transparent px-2 text-sm text-foreground placeholder:text-muted focus:outline-none"
           />
@@ -250,95 +324,123 @@ export default function AdminLeadsPage() {
 
       {/* Leads Table */}
       <div className="overflow-x-auto border border-card-border bg-card">
-        <table className="w-full min-w-[860px] border-collapse text-left text-sm">
-          <thead>
-            <tr className="border-b border-card-border bg-stage font-mono text-[11px] uppercase tracking-[0.12em] text-muted">
-              <th className="px-4 py-3">Mã / Thời gian</th>
-              <th className="px-4 py-3">Khách hàng</th>
-              <th className="px-4 py-3">Thiết bị &amp; Nguồn</th>
-              <th className="px-4 py-3">Mô tả lỗi / Nhu cầu</th>
-              <th className="px-4 py-3">Trạng thái</th>
-              <th className="px-4 py-3 text-right">Thao tác</th>
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-card-border">
-            {paginated.map((lead) => (
-              <tr key={lead.id} className="transition-colors hover:bg-stage/40">
-                <td className="px-4 py-3.5 align-top">
-                  <p className="font-mono text-xs font-bold text-foreground">
-                    {lead.id}
-                  </p>
-                  <p className="mt-0.5 font-mono text-[11px] text-muted">
-                    {lead.createdAt}
-                  </p>
-                </td>
-                <td className="px-4 py-3.5 align-top">
-                  <p className="font-semibold text-foreground">
-                    {lead.customerName}
-                  </p>
-                  <p className="mt-0.5 font-mono text-xs text-muted">
-                    {lead.phone}
-                  </p>
-                  <p className="text-xs text-muted">{lead.address}</p>
-                </td>
-                <td className="px-4 py-3.5 align-top">
-                  <p className="font-medium text-foreground">
-                    {lead.deviceType} · {lead.timeSlot}
-                  </p>
-                  <p className="mt-0.5 text-xs text-muted">{lead.source}</p>
-                </td>
-                <td className="max-w-xs px-4 py-3.5 align-top">
-                  <p className="line-clamp-2 text-foreground/85">{lead.issue}</p>
-                </td>
-                <td className="px-4 py-3.5 align-top">
-                  <div className="relative inline-flex items-center">
-                    <span
-                      className={`pointer-events-none absolute left-2.5 h-2 w-2 rounded-full ${STATUS_STYLE[lead.status].dot}`}
-                    />
-                    <select
-                      value={lead.status}
-                      onChange={(e) =>
-                        updateStatus(lead.id, e.target.value as LeadStatus)
-                      }
-                      className={`h-9 cursor-pointer border pr-3 pl-6 font-mono text-xs font-semibold transition-colors focus:outline-none ${STATUS_STYLE[lead.status].badge}`}
+        {loading ? (
+          <div className="flex items-center justify-center gap-2 py-16 font-mono text-xs text-muted">
+            <Loader2 className="h-4 w-4 animate-spin" /> Đang tải dữ liệu từ Neon...
+          </div>
+        ) : (
+          <>
+            <table className="w-full min-w-[860px] border-collapse text-left text-sm">
+              <thead>
+                <tr className="border-b border-card-border bg-stage font-mono text-[11px] uppercase tracking-[0.12em] text-muted">
+                  <th className="px-4 py-3">Mã / Thời gian</th>
+                  <th className="px-4 py-3">Khách hàng</th>
+                  <th className="px-4 py-3">Thiết bị &amp; Nguồn</th>
+                  <th className="px-4 py-3">Mô tả lỗi / Nhu cầu</th>
+                  <th className="px-4 py-3">Trạng thái</th>
+                  <th className="px-4 py-3 text-right">Thao tác</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-card-border">
+                {paginated.map((lead) => {
+                  const style = STATUS_STYLE[lead.status] ?? STATUS_STYLE["Mới"];
+                  return (
+                    <tr
+                      key={lead.id}
+                      className="transition-colors hover:bg-stage/40"
                     >
-                      {(
-                        ["Mới", "Đã liên hệ", "Đang sửa", "Hoàn thành", "Hủy"] as LeadStatus[]
-                      ).map((s) => (
-                        <option
-                          key={s}
-                          value={s}
-                          className="bg-card text-foreground"
-                        >
-                          {s}
-                        </option>
-                      ))}
-                    </select>
-                  </div>
-                </td>
-                <td className="px-4 py-3.5 text-right align-top">
-                  <button
-                    type="button"
-                    onClick={() => openDetail(lead)}
-                    className="border border-card-border bg-background px-3.5 py-2 font-mono text-xs font-semibold uppercase tracking-wider text-foreground hover:border-foreground"
-                  >
-                    Chi tiết
-                  </button>
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-        <AdminPagination
-          totalItems={filtered.length}
-          page={safePage}
-          pageSize={pageSize}
-          onPageChange={setPage}
-          onPageSizeChange={setPageSize}
-        />
+                      <td className="px-4 py-3.5 align-top">
+                        <p className="font-mono text-xs font-bold text-foreground">
+                          {lead.code}
+                        </p>
+                        <p className="mt-0.5 font-mono text-[11px] text-muted">
+                          {formatDate(lead.createdAt)}
+                        </p>
+                      </td>
+                      <td className="px-4 py-3.5 align-top">
+                        <p className="font-semibold text-foreground">
+                          {lead.customerName}
+                        </p>
+                        <p className="mt-0.5 font-mono text-xs text-muted">
+                          {lead.phone}
+                        </p>
+                        <p className="text-xs text-muted">{lead.address}</p>
+                      </td>
+                      <td className="px-4 py-3.5 align-top">
+                        <p className="font-medium text-foreground">
+                          {lead.deviceType} · {lead.timeSlot}
+                        </p>
+                        <p className="mt-0.5 text-xs text-muted">
+                          {lead.source}
+                        </p>
+                      </td>
+                      <td className="max-w-xs px-4 py-3.5 align-top">
+                        <p className="line-clamp-2 text-foreground/85">
+                          {lead.issue}
+                        </p>
+                      </td>
+                      <td className="px-4 py-3.5 align-top">
+                        <div className="relative inline-flex items-center">
+                          <span
+                            className={`pointer-events-none absolute left-2.5 h-2 w-2 rounded-full ${style.dot}`}
+                          />
+                          <select
+                            value={lead.status}
+                            onChange={(e) =>
+                              updateStatus(lead.id, e.target.value as LeadStatus)
+                            }
+                            className={`h-9 cursor-pointer border pr-3 pl-6 font-mono text-xs font-semibold transition-colors focus:outline-none ${style.badge}`}
+                          >
+                            {(
+                              ["Mới", "Đã liên hệ", "Đang sửa", "Hoàn thành", "Hủy"] as LeadStatus[]
+                            ).map((s) => (
+                              <option
+                                key={s}
+                                value={s}
+                                className="bg-card text-foreground"
+                              >
+                                {s}
+                              </option>
+                            ))}
+                          </select>
+                        </div>
+                      </td>
+                      <td className="px-4 py-3.5 text-right align-top">
+                        <div className="inline-flex items-center gap-1.5">
+                          <button
+                            type="button"
+                            onClick={() => openDetail(lead)}
+                            className="border border-card-border bg-background px-3 py-1.5 font-mono text-xs font-semibold uppercase tracking-wider text-foreground hover:border-foreground"
+                          >
+                            Chi tiết
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => deleteLead(lead.id)}
+                            title="Xóa phiếu"
+                            className="flex h-8 w-8 items-center justify-center border border-card-border bg-background text-muted hover:border-red-500 hover:text-red-500"
+                          >
+                            <Trash2 className="h-3.5 w-3.5" />
+                          </button>
+                        </div>
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+            <AdminPagination
+              totalItems={filtered.length}
+              page={safePage}
+              pageSize={pageSize}
+              onPageChange={setPage}
+              onPageSizeChange={setPageSize}
+            />
+          </>
+        )}
       </div>
 
-      {/* Lead Detail Modal — ZERO backdrop blur! */}
+      {/* Lead Detail Modal */}
       {selectedLead && (
         <div
           className="fixed inset-0 z-50 flex items-center justify-center bg-black/55 p-4"
@@ -351,7 +453,7 @@ export default function AdminLeadsPage() {
             <div className="flex items-start justify-between border-b border-card-border pb-4">
               <div>
                 <p className="font-mono text-xs uppercase tracking-wider text-muted">
-                  {selectedLead.id} · {selectedLead.createdAt}
+                  {selectedLead.code} · {formatDate(selectedLead.createdAt)}
                 </p>
                 <h2 className="mt-1 font-display text-2xl font-extrabold text-foreground">
                   {selectedLead.customerName}
@@ -443,13 +545,16 @@ export default function AdminLeadsPage() {
 
                 <button
                   type="button"
+                  disabled={saving}
                   onClick={saveNote}
-                  className="inline-flex items-center gap-1.5 bg-primary-solid px-5 py-2.5 font-mono text-xs font-semibold uppercase tracking-[0.12em] text-primary-solid-text"
+                  className="inline-flex items-center gap-1.5 bg-primary-solid px-5 py-2.5 font-mono text-xs font-semibold uppercase tracking-[0.12em] text-primary-solid-text disabled:opacity-60"
                 >
                   {savedNotice ? (
                     <>
-                      <Check className="h-4 w-4" /> Đã lưu ghi chú
+                      <Check className="h-4 w-4" /> Đã lưu vào DB
                     </>
+                  ) : saving ? (
+                    "Đang lưu..."
                   ) : (
                     "Lưu ghi chú"
                   )}
@@ -460,7 +565,7 @@ export default function AdminLeadsPage() {
         </div>
       )}
 
-      {/* Manual Walk-In Ticket Creation Modal — ZERO backdrop blur! */}
+      {/* Manual Walk-In Ticket Creation Modal */}
       {creating && (
         <div
           className="fixed inset-0 z-50 flex items-center justify-center bg-black/55 p-4"
@@ -583,9 +688,10 @@ export default function AdminLeadsPage() {
               </button>
               <button
                 type="submit"
-                className="bg-primary-solid px-5 py-2 font-mono text-xs font-semibold uppercase text-primary-solid-text"
+                disabled={saving}
+                className="bg-primary-solid px-5 py-2 font-mono text-xs font-semibold uppercase text-primary-solid-text disabled:opacity-60"
               >
-                Tạo phiếu ngay
+                {saving ? "Đang lưu..." : "Tạo phiếu ngay"}
               </button>
             </div>
           </form>

@@ -12,7 +12,13 @@ import { ReviewsAndWorkshop } from "@/components/sections/ReviewsAndWorkshop";
 import { BookingForm } from "@/components/sections/BookingForm";
 import { FaqAccordion } from "@/components/ui/FaqAccordion";
 import { Reveal } from "@/components/ui/Motion";
-import { BLOG_POSTS } from "@/data/mockData";
+import {
+  getActiveServices,
+  getProducts,
+  getPublishedBlogPosts,
+} from "@/lib/data";
+
+export const dynamic = "force-dynamic";
 
 const HOME_FAQS = [
   {
@@ -33,16 +39,22 @@ const HOME_FAQS = [
   },
 ];
 
-export default function HomePage() {
+export default async function HomePage() {
+  const [services, products, blogPosts] = await Promise.all([
+    getActiveServices(),
+    getProducts(),
+    getPublishedBlogPosts(),
+  ]);
+
   return (
     <>
       <HeroSection />
       <CommitmentsStrip />
-      <ServicesBento />
+      <ServicesBento services={services} />
       <HudFeaturesSection />
       <ProcessSection />
       <QuickPricePreview />
-      <ProductShowcase />
+      <ProductShowcase products={products} />
       <ReviewsAndWorkshop />
 
       {/* FAQ + Blog Preview Band */}
@@ -82,7 +94,7 @@ export default function HomePage() {
               </div>
 
               <div className="divide-y divide-card-border border-y border-card-border">
-                {BLOG_POSTS.slice(0, 4).map((post) => (
+                {blogPosts.slice(0, 4).map((post) => (
                   <Link
                     key={post.slug}
                     href={`/blog/${post.slug}`}

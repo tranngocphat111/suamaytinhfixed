@@ -1,6 +1,9 @@
 import React from "react";
 import type { Metadata } from "next";
 import { BlogHubClient } from "@/components/blog/BlogHubClient";
+import { getPublishedBlogPosts } from "@/lib/data";
+
+export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
   title: "Blog Kiến Thức Sửa Chữa & Nâng Cấp Laptop",
@@ -8,7 +11,8 @@ export const metadata: Metadata = {
     "Chia sẻ kinh nghiệm sửa lỗi laptop, bảng giá minh bạch tại Tân Phú, cách tự kiểm tra RAM/SSD và bảo dưỡng máy bền bỉ từ đội ngũ kỹ thuật Fixed.",
 };
 
-export default function BlogPage() {
+export default async function BlogPage() {
+  const posts = await getPublishedBlogPosts();
   return (
     <div className="pt-24">
       <section className="border-b border-card-border bg-background engineering-grid py-14 sm:py-16">
@@ -29,7 +33,7 @@ export default function BlogPage() {
 
       <section className="bg-background py-14">
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-          <BlogHubClient />
+          <BlogHubClient posts={posts} />
         </div>
       </section>
     </div>
