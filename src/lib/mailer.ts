@@ -10,6 +10,19 @@ interface LeadEmailPayload {
   timeSlot: string;
   source: string;
   issue: string;
+  createdAt?: Date | string;
+}
+
+function formatVietnamDateTime(dateInput?: Date | string): string {
+  const date = dateInput ? new Date(dateInput) : new Date();
+  return new Intl.DateTimeFormat("vi-VN", {
+    timeZone: "Asia/Ho_Chi_Minh",
+    hour: "2-digit",
+    minute: "2-digit",
+    day: "2-digit",
+    month: "2-digit",
+    year: "numeric",
+  }).format(date);
 }
 
 function escapeHtml(str: string): string {
@@ -75,6 +88,7 @@ export async function sendLeadNotificationEmail(
     });
 
     const cleanPhone = lead.phone.replace(/\D+/g, "");
+    const bookedAt = formatVietnamDateTime(lead.createdAt);
     const html = `
       <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; max-width: 600px; margin: 0 auto; border: 1px solid #e2e8f0; background: #ffffff; color: #0f172a;">
         <div style="background: #111111; color: #ffffff; padding: 20px 24px;">
@@ -96,6 +110,10 @@ export async function sendLeadNotificationEmail(
             <tr>
               <td style="padding: 10px 0; border-bottom: 1px solid #e2e8f0; color: #64748b;">Thiết bị</td>
               <td style="padding: 10px 0; border-bottom: 1px solid #e2e8f0;">${escapeHtml(lead.deviceType)}</td>
+            </tr>
+            <tr>
+              <td style="padding: 10px 0; border-bottom: 1px solid #e2e8f0; color: #64748b;">Thời gian đặt</td>
+              <td style="padding: 10px 0; border-bottom: 1px solid #e2e8f0; font-weight: 600;">${escapeHtml(bookedAt)}</td>
             </tr>
             <tr>
               <td style="padding: 10px 0; border-bottom: 1px solid #e2e8f0; color: #64748b;">Khung giờ hẹn</td>
