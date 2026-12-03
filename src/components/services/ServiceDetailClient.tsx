@@ -10,6 +10,7 @@ import {
   type StoreInfo,
 } from "@/lib/types";
 import { TechVisual } from "@/components/brand/TechVisual";
+import { CustomSelect } from "@/components/ui/CustomSelect";
 
 interface ServiceDetailClientProps {
   skus: ServiceSku[];
@@ -139,17 +140,18 @@ export function ServiceDetailClient({
             <span className="font-mono text-xs uppercase tracking-wider text-muted">
               Sắp xếp:
             </span>
-            <select
+            <CustomSelect
+              size="sm"
               value={sortBy}
-              onChange={(e) =>
-                setSortBy(e.target.value as "default" | "asc" | "desc")
-              }
-              className="h-9 border border-card-border bg-background px-3 font-mono text-xs text-foreground focus:border-foreground focus:outline-none"
-            >
-              <option value="default">Mặc định</option>
-              <option value="asc">Giá tăng dần</option>
-              <option value="desc">Giá giảm dần</option>
-            </select>
+              onChange={(v) => setSortBy(v as "default" | "asc" | "desc")}
+              options={[
+                { value: "default", label: "Mặc định" },
+                { value: "asc", label: "Giá tăng dần" },
+                { value: "desc", label: "Giá giảm dần" },
+              ]}
+              className="w-40"
+              triggerClassName="font-mono text-xs"
+            />
           </div>
         </div>
       </div>

@@ -2,6 +2,7 @@
 
 import React from "react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
+import { CustomSelect } from "@/components/ui/CustomSelect";
 
 interface AdminPaginationProps {
   totalItems: number;
@@ -55,23 +56,24 @@ export function AdminPagination({
           <strong className="text-foreground">{totalItems}</strong> mục
         </span>
         <span className="hidden sm:inline">·</span>
-        <label className="inline-flex items-center gap-1.5">
+        <div className="inline-flex items-center gap-1.5">
           <span>Mỗi trang:</span>
-          <select
-            value={pageSize}
-            onChange={(e) => {
-              onPageSizeChange(Number(e.target.value));
+          <CustomSelect
+            size="sm"
+            direction="up"
+            value={String(pageSize)}
+            onChange={(val) => {
+              onPageSizeChange(Number(val));
               onPageChange(1);
             }}
-            className="h-8 border border-card-border bg-card px-2 font-mono text-xs text-foreground focus:border-foreground focus:outline-none"
-          >
-            {pageSizeOptions.map((opt) => (
-              <option key={opt} value={opt}>
-                {opt}
-              </option>
-            ))}
-          </select>
-        </label>
+            options={pageSizeOptions.map((opt) => ({
+              value: String(opt),
+              label: String(opt),
+            }))}
+            className="w-20"
+            triggerClassName="h-8 bg-card font-mono text-xs"
+          />
+        </div>
       </div>
 
       {/* Right: Page buttons */}

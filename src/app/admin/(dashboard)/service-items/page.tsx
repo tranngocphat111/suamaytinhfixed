@@ -18,6 +18,8 @@ import { slugifyVi } from "@/lib/types";
 import { ImagePickerField } from "@/components/admin/ImagePickerField";
 import { RichTextEditor } from "@/components/admin/RichTextEditor";
 import { AdminPagination } from "@/components/admin/AdminPagination";
+import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
+import { CustomSelect } from "@/components/ui/CustomSelect";
 
 interface ParentServiceOption {
   id: string;
@@ -126,6 +128,8 @@ export default function AdminServiceItemsPage() {
   const [editing, setEditing] = useState<SubServiceRecord | null>(null);
   const [isNew, setIsNew] = useState(false);
   const [newSpec, setNewSpec] = useState({ label: "", value: "" });
+  const [deleteTarget, setDeleteTarget] = useState<SubServiceRecord | null>(null);
+  const [deleting, setDeleting] = useState(false);
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -171,7 +175,9 @@ export default function AdminServiceItemsPage() {
       priceLabel: "Từ 350.000đ",
       turnaround: "30 phút",
       warranty: "6 tháng",
-      imageUrl: defaultParent.imageUrl || "/images/workshop-repair.jpg",
+      imageUrl: defaultParent.imageUrl?.startsWith("http")
+        ? defaultParent.imageUrl
+        : "",
       description: "",
       specs: [
         { label: "Công lắp đặt", value: "Miễn phí 100% · Ngồi xem trực tiếp" },
@@ -228,16 +234,20 @@ export default function AdminServiceItemsPage() {
     }
   };
 
-  const handleDelete = async (item: SubServiceRecord) => {
-    if (!confirm(`Xóa gói dịch vụ con "${item.name}"?`)) return;
+  const confirmDelete = async () => {
+    if (!deleteTarget) return;
+    setDeleting(true);
     try {
-      const res = await fetch(`/api/admin/service-items/${item.id}`, {
+      const res = await fetch(`/api/admin/service-items/${deleteTarget.id}`, {
         method: "DELETE",
       });
       if (!res.ok) throw new Error("Không thể xóa gói con.");
-      setItems((prev) => prev.filter((i) => i.id !== item.id));
+      setItems((prev) => prev.filter((i) => i.id !== deleteTarget.id));
+      setDeleteTarget(null);
     } catch (e) {
       setError(e instanceof Error ? e.message : "Lỗi xóa gói con.");
+    } finally {
+      setDeleting(false);
     }
   };
 
@@ -295,10 +305,10 @@ export default function AdminServiceItemsPage() {
       <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
         <div>
           <span className="font-mono text-xs uppercase tracking-[0.18em] text-muted">
-            SUB-SERVICES &amp; PACKAGES CMS
+            QUẢN LÝ GÓI DỊCH VỤ CHI TIẾT
           </span>
           <h1 className="mt-1 font-display text-3xl font-extrabold tracking-tight text-foreground">
-            Quản lý Gói Dịch Vụ Con (SKUs)
+            Quản lý Gói Dịch Vụ Con
           </h1>
           <p className="mt-1 text-sm text-muted">
             Quản lý từng gói chi tiết theo hãng &amp; loại máy (VD: Nâng cấp RAM
@@ -355,31 +365,43 @@ export default function AdminServiceItemsPage() {
       <div className="space-y-3 border border-card-border bg-card p-4">
         <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
           <div className="flex flex-wrap items-center gap-2.5">
-            <select
+            <CustomSelect
+              size="sm"
+              searchable
               value={parentFilter}
-              onChange={(e) => setParentFilter(e.target.value)}
-              className="h-9 border border-card-border bg-background px-3 font-mono text-xs text-foreground focus:border-foreground focus:outline-none"
-            >
-              <option value="Tất cả">Tất cả dịch vụ cha ({services.length})</option>
-              {services.map((svc) => (
-                <option key={svc.slug} value={svc.slug}>
-                  {svc.title} ({items.filter((i) => i.parentSlug === svc.slug).length})
-                </option>
-              ))}
-            </select>
+              onChange={(v) => {
+                setParentFilter(v);
+                setPage(1);
+              }}
+              options={[
+                {
+                  value: "Tất cả",
+                  label: `Tất cả dịch vụ cha (${services.length})`,
+                },
+                ...services.map((svc) => ({
+                  value: svc.slug,
+                  label: svc.title,
+                  meta: `${items.filter((i) => i.parentSlug === svc.slug).length} gói`,
+                })),
+              ]}
+              className="w-72"
+              triggerClassName="font-mono text-xs"
+            />
 
-            <select
+            <CustomSelect
+              size="sm"
               value={brandFilter}
-              onChange={(e) => setBrandFilter(e.target.value)}
-              className="h-9 border border-card-border bg-background px-3 font-mono text-xs text-foreground focus:border-foreground focus:outline-none"
-            >
-              <option value="Tất cả">Tất cả thương hiệu</option>
-              {BRANDS.map((b) => (
-                <option key={b} value={b}>
-                  Hãng: {b}
-                </option>
-              ))}
-            </select>
+              onChange={(v) => {
+                setBrandFilter(v);
+                setPage(1);
+              }}
+              options={[
+                { value: "Tất cả", label: "Tất cả thương hiệu" },
+                ...BRANDS.map((b) => ({ value: b, label: `Hãng: ${b}` })),
+              ]}
+              className="w-48"
+              triggerClassName="font-mono text-xs"
+            />
           </div>
 
           <div className="flex items-center border border-card-border bg-background px-3 focus-within:border-foreground lg:w-80">
@@ -405,7 +427,7 @@ export default function AdminServiceItemsPage() {
       <div className="overflow-x-auto border border-card-border bg-card">
         {loading ? (
           <div className="flex items-center justify-center gap-2 py-16 font-mono text-xs text-muted">
-            <Loader2 className="h-4 w-4 animate-spin" /> Đang tải dữ liệu từ Neon PostgreSQL...
+            <Loader2 className="h-4 w-4 animate-spin" /> Đang tải danh sách gói dịch vụ...
           </div>
         ) : (
         <table className="w-full min-w-[940px] border-collapse text-left text-sm">
@@ -515,7 +537,7 @@ export default function AdminServiceItemsPage() {
                     </button>
                     <button
                       type="button"
-                      onClick={() => handleDelete(item)}
+                      onClick={() => setDeleteTarget(item)}
                       className="flex h-8 w-8 items-center justify-center border border-card-border bg-background text-muted hover:border-red-500 hover:text-red-500"
                       title="Xóa"
                     >
@@ -598,24 +620,22 @@ export default function AdminServiceItemsPage() {
                   <label className="mb-1 block font-mono text-xs uppercase text-muted">
                     Thuộc dịch vụ cha *
                   </label>
-                  <select
+                  <CustomSelect
+                    searchable
                     value={editing.parentSlug}
-                    onChange={(e) =>
-                      setEditing({ ...editing, parentSlug: e.target.value })
+                    onChange={(val) =>
+                      setEditing({ ...editing, parentSlug: val })
                     }
-                    className="h-10 w-full border border-card-border bg-background px-3 text-sm focus:border-foreground focus:outline-none"
-                  >
-                    {services.map((svc) => (
-                      <option key={svc.slug} value={svc.slug}>
-                        {svc.title}
-                      </option>
-                    ))}
-                  </select>
+                    options={services.map((svc) => ({
+                      value: svc.slug,
+                      label: svc.title,
+                    }))}
+                  />
                 </div>
 
                 <div>
                   <label className="mb-1 block font-mono text-xs uppercase text-muted">
-                    Đường dẫn trang chi tiết (Slug)
+                    Đường dẫn trang chi tiết
                   </label>
                   <input
                     type="text"
@@ -632,19 +652,11 @@ export default function AdminServiceItemsPage() {
                   <label className="mb-1 block font-mono text-xs uppercase text-muted">
                     Thương hiệu (dùng cho bộ lọc hãng)
                   </label>
-                  <select
+                  <CustomSelect
                     value={editing.brand}
-                    onChange={(e) =>
-                      setEditing({ ...editing, brand: e.target.value })
-                    }
-                    className="h-10 w-full border border-card-border bg-background px-3 text-sm focus:border-foreground focus:outline-none"
-                  >
-                    {BRANDS.map((b) => (
-                      <option key={b} value={b}>
-                        {b}
-                      </option>
-                    ))}
-                  </select>
+                    onChange={(val) => setEditing({ ...editing, brand: val })}
+                    options={BRANDS}
+                  />
                 </div>
 
                 <div>
@@ -824,6 +836,16 @@ export default function AdminServiceItemsPage() {
           </form>
         </div>
       )}
+
+      <ConfirmDialog
+        open={Boolean(deleteTarget)}
+        title="Xóa gói dịch vụ con"
+        description={`Bạn có chắc muốn xóa gói "${deleteTarget?.name ?? ""}"? Thao tác này không thể hoàn tác.`}
+        confirmLabel="Xóa gói con"
+        loading={deleting}
+        onConfirm={confirmDelete}
+        onCancel={() => setDeleteTarget(null)}
+      />
     </div>
   );
 }

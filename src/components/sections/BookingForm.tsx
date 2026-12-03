@@ -3,6 +3,7 @@
 import React, { useState } from "react";
 import { Send, CheckCircle2, MessageCircle, Phone, Loader2 } from "lucide-react";
 import { DEFAULT_STORE_INFO, type StoreInfo } from "@/lib/types";
+import { CustomSelect } from "@/components/ui/CustomSelect";
 
 interface BookingFormProps {
   compact?: boolean;
@@ -175,32 +176,32 @@ export function BookingForm({
               <label className="mb-1.5 block font-mono text-[11px] font-semibold uppercase tracking-[0.14em] text-muted">
                 Loại thiết bị
               </label>
-              <select
+              <CustomSelect
                 value={deviceType}
-                onChange={(e) => setDeviceType(e.target.value)}
-                className="h-10 w-full border border-card-border bg-background px-3 text-sm text-foreground focus:border-foreground focus:outline-none"
-              >
-                <option value="Laptop">Laptop</option>
-                <option value="Máy tính bàn">Máy tính bàn (PC)</option>
-                <option value="iMac/Macbook">MacBook / iMac</option>
-                <option value="Máy tính All-in-One">All-in-One</option>
-              </select>
+                onChange={setDeviceType}
+                options={[
+                  { value: "Laptop", label: "Laptop" },
+                  { value: "Máy tính bàn", label: "Máy tính bàn (PC)" },
+                  { value: "iMac/Macbook", label: "MacBook / iMac" },
+                  { value: "Máy tính All-in-One", label: "All-in-One" },
+                ]}
+              />
             </div>
 
             <div>
               <label className="mb-1.5 block font-mono text-[11px] font-semibold uppercase tracking-[0.14em] text-muted">
                 Khung giờ dự kiến
               </label>
-              <select
+              <CustomSelect
                 value={timeSlot}
-                onChange={(e) => setTimeSlot(e.target.value)}
-                className="h-10 w-full border border-card-border bg-background px-3 text-sm text-foreground focus:border-foreground focus:outline-none"
-              >
-                <option value="Sáng (8h-12h)">Sáng (08:00 – 12:00)</option>
-                <option value="Chiều (13h-17h)">Chiều (13:00 – 17:00)</option>
-                <option value="Tối (18h-21h)">Tối (18:00 – 21:00)</option>
-                <option value="Cuối tuần">Cuối tuần</option>
-              </select>
+                onChange={setTimeSlot}
+                options={[
+                  { value: "Sáng (8h-12h)", label: "Sáng (08:00 – 12:00)" },
+                  { value: "Chiều (13h-17h)", label: "Chiều (13:00 – 17:00)" },
+                  { value: "Tối (18h-21h)", label: "Tối (18:00 – 21:00)" },
+                  { value: "Cuối tuần", label: "Cuối tuần" },
+                ]}
+              />
             </div>
           </div>
         )}

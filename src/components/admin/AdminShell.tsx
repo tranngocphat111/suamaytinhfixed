@@ -84,7 +84,7 @@ export function AdminShell({
                 : "border-blue-500/35 bg-blue-500/10 text-blue-700 dark:text-blue-400"
             }`}
           >
-            {isAdmin ? "ADMIN CONSOLE" : "EDITOR · ĐĂNG BÀI"}
+            {isAdmin ? "QUẢN TRỊ VIÊN" : "NGƯỜI ĐĂNG BÀI"}
           </span>
         </div>
 
@@ -250,7 +250,7 @@ export function AdminShell({
               />
               <span className="hidden sm:inline">{user.name}</span>
               <span className="border-l border-card-border pl-2 text-[10px] uppercase text-muted">
-                {isAdmin ? "Admin" : "Editor"}
+                {isAdmin ? "Quản trị" : "Biên tập"}
               </span>
             </div>
           </div>

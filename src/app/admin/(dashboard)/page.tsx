@@ -47,7 +47,7 @@ export default async function AdminOverviewPage() {
     {
       label: "Yêu cầu mới cần gọi",
       value: String(newLeadsCount).padStart(2, "0"),
-      sub: `${totalLeads} tổng phiếu trong Neon DB`,
+      sub: `Trên tổng ${totalLeads} phiếu tiếp nhận`,
       href: "/admin/leads",
       icon: ClipboardList,
     },
@@ -79,7 +79,7 @@ export default async function AdminOverviewPage() {
       <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
         <div>
           <span className="font-mono text-xs uppercase tracking-[0.18em] text-muted">
-            DASHBOARD OVERVIEW · LIVE NEON POSTGRESQL
+            TỔNG QUAN HỆ THỐNG · FIXED
           </span>
           <h1 className="mt-1 font-display text-3xl font-extrabold tracking-tight text-foreground sm:text-4xl">
             Tổng quan cửa hàng Fixed
@@ -135,7 +135,7 @@ export default async function AdminOverviewPage() {
                 Yêu cầu đặt lịch &amp; báo giá mới nhất
               </h2>
               <p className="font-mono text-[11px] text-muted">
-                Dữ liệu thời gian thực từ Database Neon
+                Cập nhật tự động theo thời gian thực
               </p>
             </div>
             <Link
@@ -221,7 +221,7 @@ export default async function AdminOverviewPage() {
                   icon: Wrench,
                 },
                 {
-                  label: "Quản lý Gói dịch vụ con (SKUs)",
+                  label: "Quản lý Gói dịch vụ con",
                   href: "/admin/service-items",
                   icon: Layers,
                 },
@@ -257,12 +257,11 @@ export default async function AdminOverviewPage() {
           <div className="border border-emerald-500/30 bg-emerald-500/5 p-5">
             <p className="inline-flex items-center gap-2 font-mono text-xs font-semibold uppercase tracking-[0.14em] text-emerald-700 dark:text-emerald-400">
               <span className="h-2 w-2 rounded-full bg-emerald-500" />
-              DATABASE CONNECTED · NEON SINGAPORE
+              HỆ THỐNG ĐANG HOẠT ĐỘNG ỔN ĐỊNH
             </p>
             <p className="mt-2 text-xs leading-relaxed text-foreground/80">
-              Hệ thống đã kết nối trực tiếp PostgreSQL (Neon) và hỗ trợ upload
-              ảnh lên Cloudinary. Mọi thao tác thêm/sửa/xóa và đơn khách đặt
-              lịch đều được lưu vĩnh viễn.
+              Mọi thao tác thêm, sửa, xóa dịch vụ, sản phẩm, bài viết và lịch
+              hẹn khách hàng đều được lưu tự động và đồng bộ ngay lên website.
             </p>
           </div>
         </div>

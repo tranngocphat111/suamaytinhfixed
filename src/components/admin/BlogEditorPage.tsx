@@ -20,6 +20,7 @@ import { slugifyVi } from "@/lib/types";
 import { ImagePickerField } from "@/components/admin/ImagePickerField";
 import { RichTextEditor } from "@/components/admin/RichTextEditor";
 import { RichContent } from "@/components/ui/RichContent";
+import { CustomSelect } from "@/components/ui/CustomSelect";
 
 interface BlogSection {
   heading: string;
@@ -326,7 +327,7 @@ export function BlogEditorPage({ postId }: { postId?: string }) {
 
               <div className="border-t border-card-border pt-5">
                 <ImagePickerField
-                  label="Ảnh bìa bài viết (Cover Image — Cloudinary CDN)"
+                  label="Ảnh bìa bài viết"
                   value={form.coverUrl}
                   onChange={(coverUrl) => setForm({ ...form, coverUrl })}
                 />
@@ -479,29 +480,26 @@ export function BlogEditorPage({ postId }: { postId?: string }) {
                 <label className="mb-1 block font-mono text-[11px] uppercase text-muted">
                   Chuyên mục
                 </label>
-                <select
+                <CustomSelect
                   value={form.category}
-                  onChange={(e) =>
+                  onChange={(v) =>
                     setForm({
                       ...form,
-                      category: e.target.value as BlogFormState["category"],
+                      category: v as BlogFormState["category"],
                     })
                   }
-                  className="h-10 w-full border border-card-border bg-background px-3 text-sm focus:border-foreground focus:outline-none"
-                >
-                  {["Bảng giá", "Sửa lỗi", "Tư vấn nâng cấp", "Mẹo dùng máy"].map(
-                    (c) => (
-                      <option key={c} value={c}>
-                        {c}
-                      </option>
-                    )
-                  )}
-                </select>
+                  options={[
+                    "Bảng giá",
+                    "Sửa lỗi",
+                    "Tư vấn nâng cấp",
+                    "Mẹo dùng máy",
+                  ]}
+                />
               </div>
 
               <div>
                 <label className="mb-1 block font-mono text-[11px] uppercase text-muted">
-                  Đường dẫn bài viết (Slug)
+                  Đường dẫn bài viết
                 </label>
                 <input
                   type="text"

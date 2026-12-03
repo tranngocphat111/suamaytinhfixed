@@ -17,6 +17,8 @@ import { slugifyVi } from "@/lib/types";
 import { ImagePickerField } from "@/components/admin/ImagePickerField";
 import { RichTextEditor } from "@/components/admin/RichTextEditor";
 import { AdminPagination } from "@/components/admin/AdminPagination";
+import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
+import { CustomSelect } from "@/components/ui/CustomSelect";
 
 interface AdminSku {
   id: string;
@@ -147,6 +149,8 @@ export default function AdminServicesPage() {
   const [editing, setEditing] = useState<AdminService | null>(null);
   const [isNew, setIsNew] = useState(false);
   const [tab, setTab] = useState<"info" | "skus" | "issues" | "faq">("info");
+  const [deleteTarget, setDeleteTarget] = useState<AdminService | null>(null);
+  const [deleting, setDeleting] = useState(false);
 
   // Draft states for sub-items inside modal
   const [newSku, setNewSku] = useState({
@@ -197,7 +201,7 @@ export default function AdminServicesPage() {
       warranty: "Bảo hành 6 tháng",
       summary: "",
       description: "",
-      imageUrl: "/images/workshop-repair.jpg",
+      imageUrl: "",
       brands: ["Dell", "HP", "Asus", "Lenovo", "Acer"],
       skus: [],
       commonIssues: [],
@@ -223,18 +227,20 @@ export default function AdminServicesPage() {
     }
   };
 
-  const handleDelete = async (svc: AdminService) => {
-    if (!confirm(`Xóa dịch vụ "${svc.title}" và toàn bộ gói con thuộc dịch vụ này?`)) {
-      return;
-    }
+  const confirmDelete = async () => {
+    if (!deleteTarget) return;
+    setDeleting(true);
     try {
-      const res = await fetch(`/api/admin/services/${svc.id}`, {
+      const res = await fetch(`/api/admin/services/${deleteTarget.id}`, {
         method: "DELETE",
       });
       if (!res.ok) throw new Error("Không thể xóa dịch vụ.");
-      setItems((prev) => prev.filter((i) => i.id !== svc.id));
+      setItems((prev) => prev.filter((i) => i.id !== deleteTarget.id));
+      setDeleteTarget(null);
     } catch (e) {
       setError(e instanceof Error ? e.message : "Lỗi khi xóa.");
+    } finally {
+      setDeleting(false);
     }
   };
 
@@ -393,7 +399,7 @@ export default function AdminServicesPage() {
       <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
         <div>
           <span className="font-mono text-xs uppercase tracking-[0.18em] text-muted">
-            SERVICE &amp; PRICING CMS
+            QUẢN LÝ DỊCH VỤ &amp; BẢNG GIÁ
           </span>
           <h1 className="mt-1 font-display text-3xl font-extrabold tracking-tight text-foreground">
             Quản lý Dịch vụ, Gói con &amp; Bảng giá
@@ -459,7 +465,7 @@ export default function AdminServicesPage() {
       <div className="overflow-x-auto border border-card-border bg-card">
         {loading ? (
           <div className="flex items-center justify-center gap-2 py-16 font-mono text-xs text-muted">
-            <Loader2 className="h-4 w-4 animate-spin" /> Đang tải dữ liệu từ Neon PostgreSQL...
+            <Loader2 className="h-4 w-4 animate-spin" /> Đang tải danh sách dịch vụ...
           </div>
         ) : (
         <table className="w-full min-w-[900px] border-collapse text-left text-sm">
@@ -563,7 +569,7 @@ export default function AdminServicesPage() {
                     </button>
                     <button
                       type="button"
-                      onClick={() => handleDelete(svc)}
+                      onClick={() => setDeleteTarget(svc)}
                       className="flex h-8 w-8 items-center justify-center border border-card-border bg-background text-muted hover:border-red-500 hover:text-red-500"
                       title="Xóa"
                     >
@@ -670,7 +676,7 @@ export default function AdminServicesPage() {
 
                     <div>
                       <label className="mb-1 block font-mono text-xs uppercase text-muted">
-                        Đường dẫn Slug
+                        Đường dẫn dịch vụ
                       </label>
                       <input
                         type="text"
@@ -686,21 +692,21 @@ export default function AdminServicesPage() {
                       <label className="mb-1 block font-mono text-xs uppercase text-muted">
                         Danh mục
                       </label>
-                      <select
+                      <CustomSelect
                         value={editing.category}
-                        onChange={(e) =>
+                        onChange={(val) =>
                           setEditing({
                             ...editing,
-                            category: e.target.value as AdminService["category"],
+                            category: val as AdminService["category"],
                           })
                         }
-                        className="h-10 w-full border border-card-border bg-background px-3 text-sm focus:border-foreground focus:outline-none"
-                      >
-                        <option value="Sửa chữa">Sửa chữa</option>
-                        <option value="Nâng cấp">Nâng cấp</option>
-                        <option value="Vệ sinh & Phần mềm">Vệ sinh &amp; Phần mềm</option>
-                        <option value="Sửa Main">Sửa Main</option>
-                      </select>
+                        options={[
+                          "Sửa chữa",
+                          "Nâng cấp",
+                          "Vệ sinh & Phần mềm",
+                          "Sửa Main",
+                        ]}
+                      />
                     </div>
 
                     <div>
@@ -1062,6 +1068,16 @@ export default function AdminServicesPage() {
           </form>
         </div>
       )}
+
+      <ConfirmDialog
+        open={Boolean(deleteTarget)}
+        title="Xóa nhóm dịch vụ"
+        description={`Bạn có chắc muốn xóa dịch vụ "${deleteTarget?.title ?? ""}" và toàn bộ gói con thuộc dịch vụ này?`}
+        confirmLabel="Xóa dịch vụ"
+        loading={deleting}
+        onConfirm={confirmDelete}
+        onCancel={() => setDeleteTarget(null)}
+      />
     </div>
   );
 }

@@ -14,6 +14,8 @@ import {
 } from "lucide-react";
 import type { LeadStatus } from "@/lib/types";
 import { AdminPagination } from "@/components/admin/AdminPagination";
+import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
+import { CustomSelect } from "@/components/ui/CustomSelect";
 
 interface DbLead {
   id: string;
@@ -102,6 +104,8 @@ export default function AdminLeadsPage() {
   const [copiedTicket, setCopiedTicket] = useState(false);
 
   const [creating, setCreating] = useState(false);
+  const [deleteTarget, setDeleteTarget] = useState<DbLead | null>(null);
+  const [deleting, setDeleting] = useState(false);
   const [newLead, setNewLead] = useState({
     customerName: "",
     phone: "",
@@ -194,12 +198,20 @@ export default function AdminLeadsPage() {
     }
   };
 
-  const deleteLead = async (id: string) => {
-    if (!confirm("Bạn có chắc muốn xóa phiếu nhận máy này?")) return;
-    const res = await fetch(`/api/admin/leads/${id}`, { method: "DELETE" });
-    if (res.ok) {
-      setLeads((prev) => prev.filter((l) => l.id !== id));
-      if (selectedId === id) setSelectedId(null);
+  const confirmDeleteLead = async () => {
+    if (!deleteTarget) return;
+    setDeleting(true);
+    try {
+      const res = await fetch(`/api/admin/leads/${deleteTarget.id}`, {
+        method: "DELETE",
+      });
+      if (res.ok) {
+        setLeads((prev) => prev.filter((l) => l.id !== deleteTarget.id));
+        if (selectedId === deleteTarget.id) setSelectedId(null);
+        setDeleteTarget(null);
+      }
+    } finally {
+      setDeleting(false);
     }
   };
 
@@ -244,7 +256,7 @@ export default function AdminLeadsPage() {
       <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
         <div>
           <span className="font-mono text-xs uppercase tracking-[0.18em] text-muted">
-            BOOKINGS &amp; REPAIR TICKETS · LIVE DB
+            QUẢN LÝ ĐẶT LỊCH &amp; PHIẾU NHẬN MÁY
           </span>
           <h1 className="mt-1 font-display text-3xl font-extrabold tracking-tight text-foreground">
             Quản lý Đặt lịch &amp; Phiếu nhận máy
@@ -326,7 +338,7 @@ export default function AdminLeadsPage() {
       <div className="overflow-x-auto border border-card-border bg-card">
         {loading ? (
           <div className="flex items-center justify-center gap-2 py-16 font-mono text-xs text-muted">
-            <Loader2 className="h-4 w-4 animate-spin" /> Đang tải dữ liệu từ Neon...
+            <Loader2 className="h-4 w-4 animate-spin" /> Đang tải danh sách phiếu...
           </div>
         ) : (
           <>
@@ -380,30 +392,22 @@ export default function AdminLeadsPage() {
                         </p>
                       </td>
                       <td className="px-4 py-3.5 align-top">
-                        <div className="relative inline-flex items-center">
-                          <span
-                            className={`pointer-events-none absolute left-2.5 h-2 w-2 rounded-full ${style.dot}`}
-                          />
-                          <select
-                            value={lead.status}
-                            onChange={(e) =>
-                              updateStatus(lead.id, e.target.value as LeadStatus)
-                            }
-                            className={`h-9 cursor-pointer border pr-3 pl-6 font-mono text-xs font-semibold transition-colors focus:outline-none ${style.badge}`}
-                          >
-                            {(
-                              ["Mới", "Đã liên hệ", "Đang sửa", "Hoàn thành", "Hủy"] as LeadStatus[]
-                            ).map((s) => (
-                              <option
-                                key={s}
-                                value={s}
-                                className="bg-card text-foreground"
-                              >
-                                {s}
-                              </option>
-                            ))}
-                          </select>
-                        </div>
+                        <CustomSelect
+                          size="sm"
+                          value={lead.status}
+                          onChange={(val) =>
+                            updateStatus(lead.id, val as LeadStatus)
+                          }
+                          options={[
+                            "Mới",
+                            "Đã liên hệ",
+                            "Đang sửa",
+                            "Hoàn thành",
+                            "Hủy",
+                          ]}
+                          className="w-36"
+                          triggerClassName={`font-mono text-xs font-semibold ${style.badge}`}
+                        />
                       </td>
                       <td className="px-4 py-3.5 text-right align-top">
                         <div className="inline-flex items-center gap-1.5">
@@ -416,7 +420,7 @@ export default function AdminLeadsPage() {
                           </button>
                           <button
                             type="button"
-                            onClick={() => deleteLead(lead.id)}
+                            onClick={() => setDeleteTarget(lead)}
                             title="Xóa phiếu"
                             className="flex h-8 w-8 items-center justify-center border border-card-border bg-background text-muted hover:border-red-500 hover:text-red-500"
                           >
@@ -622,17 +626,17 @@ export default function AdminLeadsPage() {
                 <label className="mb-1 block font-mono text-xs uppercase text-muted">
                   Loại thiết bị
                 </label>
-                <select
+                <CustomSelect
                   value={newLead.deviceType}
-                  onChange={(e) =>
-                    setNewLead({ ...newLead, deviceType: e.target.value })
+                  onChange={(val) =>
+                    setNewLead({ ...newLead, deviceType: val })
                   }
-                  className="h-10 w-full border border-card-border bg-background px-3 text-sm"
-                >
-                  <option value="Laptop">Laptop</option>
-                  <option value="iMac/Macbook">MacBook / iMac</option>
-                  <option value="Máy tính bàn">Máy tính bàn (PC)</option>
-                </select>
+                  options={[
+                    { value: "Laptop", label: "Laptop" },
+                    { value: "iMac/Macbook", label: "MacBook / iMac" },
+                    { value: "Máy tính bàn", label: "Máy tính bàn (PC)" },
+                  ]}
+                />
               </div>
               <div>
                 <label className="mb-1 block font-mono text-xs uppercase text-muted">
@@ -697,6 +701,16 @@ export default function AdminLeadsPage() {
           </form>
         </div>
       )}
+
+      <ConfirmDialog
+        open={Boolean(deleteTarget)}
+        title="Xóa phiếu tiếp nhận"
+        description={`Bạn có chắc muốn xóa phiếu ${deleteTarget?.code ?? ""} của khách hàng "${deleteTarget?.customerName ?? ""}"?`}
+        confirmLabel="Xóa phiếu"
+        loading={deleting}
+        onConfirm={confirmDeleteLead}
+        onCancel={() => setDeleteTarget(null)}
+      />
     </div>
   );
 }

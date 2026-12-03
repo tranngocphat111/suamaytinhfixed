@@ -11,6 +11,7 @@ import {
   Loader2,
 } from "lucide-react";
 import { AdminPagination } from "@/components/admin/AdminPagination";
+import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 
 interface BlogSection {
   heading: string;
@@ -69,6 +70,8 @@ export default function AdminBlogPage() {
   const [catFilter, setCatFilter] = useState("Tất cả");
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(8);
+  const [deleteTarget, setDeleteTarget] = useState<AdminPost | null>(null);
+  const [deleting, setDeleting] = useState(false);
 
   const loadPosts = useCallback(async () => {
     setLoading(true);
@@ -129,16 +132,20 @@ export default function AdminBlogPage() {
     }
   };
 
-  const handleDelete = async (post: AdminPost) => {
-    if (!confirm(`Xóa bài viết "${post.title}"?`)) return;
+  const confirmDelete = async () => {
+    if (!deleteTarget) return;
+    setDeleting(true);
     try {
-      const res = await fetch(`/api/admin/blog/${post.id}`, {
+      const res = await fetch(`/api/admin/blog/${deleteTarget.id}`, {
         method: "DELETE",
       });
       if (!res.ok) throw new Error("Không thể xóa bài viết.");
-      setPosts((prev) => prev.filter((p) => p.id !== post.id));
+      setPosts((prev) => prev.filter((p) => p.id !== deleteTarget.id));
+      setDeleteTarget(null);
     } catch (e) {
       setError(e instanceof Error ? e.message : "Lỗi xóa bài viết.");
+    } finally {
+      setDeleting(false);
     }
   };
 
@@ -147,7 +154,7 @@ export default function AdminBlogPage() {
       <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
         <div>
           <span className="font-mono text-xs uppercase tracking-[0.18em] text-muted">
-            EDITORIAL &amp; SEO CMS
+            QUẢN LÝ BÀI VIẾT &amp; TIN TỨC
           </span>
           <h1 className="mt-1 font-display text-3xl font-extrabold tracking-tight text-foreground">
             Quản lý Bài viết Blog &amp; SEO
@@ -213,7 +220,7 @@ export default function AdminBlogPage() {
       <div className="overflow-x-auto border border-card-border bg-card">
         {loading ? (
           <div className="flex items-center justify-center gap-2 py-16 font-mono text-xs text-muted">
-            <Loader2 className="h-4 w-4 animate-spin" /> Đang tải bài viết từ Neon PostgreSQL...
+            <Loader2 className="h-4 w-4 animate-spin" /> Đang tải danh sách bài viết...
           </div>
         ) : (
           <table className="w-full min-w-[880px] border-collapse text-left text-sm">
@@ -298,7 +305,7 @@ export default function AdminBlogPage() {
                       </Link>
                       <button
                         type="button"
-                        onClick={() => handleDelete(post)}
+                        onClick={() => setDeleteTarget(post)}
                         className="flex h-8 w-8 items-center justify-center border border-card-border bg-background text-muted hover:border-red-500 hover:text-red-500"
                         title="Xóa"
                       >
@@ -319,6 +326,16 @@ export default function AdminBlogPage() {
           onPageSizeChange={setPageSize}
         />
       </div>
+
+      <ConfirmDialog
+        open={Boolean(deleteTarget)}
+        title="Xóa bài viết"
+        description={`Bạn có chắc muốn xóa bài viết "${deleteTarget?.title ?? ""}"? Thao tác này không thể hoàn tác.`}
+        confirmLabel="Xóa bài viết"
+        loading={deleting}
+        onConfirm={confirmDelete}
+        onCancel={() => setDeleteTarget(null)}
+      />
     </div>
   );
 }

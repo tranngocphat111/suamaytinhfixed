@@ -44,7 +44,7 @@ export default function AdminLoginPage() {
         <div className="mb-8 flex flex-col items-start">
           <FixedLogo size="md" />
           <span className="mt-2 border border-card-border bg-stage px-2.5 py-0.5 font-mono text-[10px] uppercase tracking-[0.2em] text-muted">
-            ADMIN CONSOLE · NEON POSTGRESQL
+            HỆ THỐNG QUẢN TRỊ FIXED
           </span>
         </div>
 
@@ -117,7 +117,7 @@ export default function AdminLoginPage() {
             <ArrowLeft className="h-3.5 w-3.5" /> Về trang khách
           </Link>
           <span className="font-mono text-[10px] text-muted">
-            HttpOnly Session Auth
+            Đăng nhập bảo mật
           </span>
         </div>
       </div>

@@ -13,6 +13,7 @@ import {
   Loader2,
   KeyRound,
 } from "lucide-react";
+import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 
 interface StaffAccount {
   id: string;
@@ -32,6 +33,8 @@ export default function AdminUsersPage() {
 
   const [modalOpen, setModalOpen] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
+  const [deleteTarget, setDeleteTarget] = useState<StaffAccount | null>(null);
+  const [deleting, setDeleting] = useState(false);
   const [form, setForm] = useState({
     name: "",
     email: "",
@@ -127,17 +130,22 @@ export default function AdminUsersPage() {
     }
   };
 
-  const handleDelete = async (u: StaffAccount) => {
-    if (u.id === currentUserId) return;
-    if (!confirm(`Xóa vĩnh viễn tài khoản "${u.name}" (${u.email})?`)) return;
+  const confirmDelete = async () => {
+    if (!deleteTarget || deleteTarget.id === currentUserId) return;
+    setDeleting(true);
     setError("");
     try {
-      const res = await fetch(`/api/admin/users/${u.id}`, { method: "DELETE" });
+      const res = await fetch(`/api/admin/users/${deleteTarget.id}`, {
+        method: "DELETE",
+      });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || "Không thể xóa tài khoản.");
-      setUsers((prev) => prev.filter((x) => x.id !== u.id));
+      setUsers((prev) => prev.filter((x) => x.id !== deleteTarget.id));
+      setDeleteTarget(null);
     } catch (e) {
       setError(e instanceof Error ? e.message : "Lỗi xóa tài khoản.");
+    } finally {
+      setDeleting(false);
     }
   };
 
@@ -146,7 +154,7 @@ export default function AdminUsersPage() {
       <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
         <div>
           <span className="font-mono text-xs uppercase tracking-[0.18em] text-muted">
-            ACCESS CONTROL · RBAC
+            QUẢN LÝ NHÂN SỰ &amp; PHÂN QUYỀN
           </span>
           <h1 className="mt-1 font-display text-3xl font-extrabold tracking-tight text-foreground">
             Quản lý Tài khoản &amp; Phân quyền
@@ -289,7 +297,7 @@ export default function AdminUsersPage() {
                         {!isSelf && (
                           <button
                             type="button"
-                            onClick={() => handleDelete(u)}
+                            onClick={() => setDeleteTarget(u)}
                             className="flex h-8 w-8 items-center justify-center border border-card-border bg-background text-muted hover:border-red-500 hover:text-red-500"
                             title="Xóa tài khoản"
                           >
@@ -446,6 +454,16 @@ export default function AdminUsersPage() {
           </form>
         </div>
       )}
+
+      <ConfirmDialog
+        open={Boolean(deleteTarget)}
+        title="Xóa tài khoản nhân sự"
+        description={`Bạn có chắc muốn xóa vĩnh viễn tài khoản "${deleteTarget?.name ?? ""}" (${deleteTarget?.email ?? ""})?`}
+        confirmLabel="Xóa tài khoản"
+        loading={deleting}
+        onConfirm={confirmDelete}
+        onCancel={() => setDeleteTarget(null)}
+      />
     </div>
   );
 }

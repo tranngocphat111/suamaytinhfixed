@@ -337,7 +337,7 @@ export function RichTextEditor({
               }}
               onClick={() => fileRef.current?.click()}
               className={btnClass}
-              title="Chèn ảnh minh họa (Upload Cloudinary)"
+              title="Chèn ảnh minh họa từ máy"
             >
               {uploadingImg ? (
                 <Loader2 className="h-4 w-4 animate-spin" />

@@ -19,6 +19,8 @@ import {
   MultiImageGalleryField,
 } from "@/components/admin/ImagePickerField";
 import { AdminPagination } from "@/components/admin/AdminPagination";
+import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
+import { CustomSelect } from "@/components/ui/CustomSelect";
 
 interface AdminProduct {
   id: string;
@@ -148,6 +150,8 @@ export default function AdminProductsPage() {
   const [isNew, setIsNew] = useState(false);
   const [activeTab, setActiveTab] = useState<"general" | "specs">("general");
   const [newHighlight, setNewHighlight] = useState("");
+  const [deleteTarget, setDeleteTarget] = useState<AdminProduct | null>(null);
+  const [deleting, setDeleting] = useState(false);
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -191,8 +195,8 @@ export default function AdminProductsPage() {
       shortSpec: "Core i5 · 16GB RAM · 512GB SSD · 14\" FHD IPS",
       featured: true,
       inStock: true,
-      imageUrl: "/images/laptop-office.jpg",
-      gallery: ["/images/laptop-office.jpg", "/images/hero-laptop.jpg"],
+      imageUrl: "",
+      gallery: [],
       specs: {
         cpu: "Intel Core i5 thế hệ 12",
         gpu: "Intel Iris Xe Graphics",
@@ -252,16 +256,20 @@ export default function AdminProductsPage() {
     }
   };
 
-  const handleDelete = async (p: AdminProduct) => {
-    if (!confirm(`Xóa sản phẩm "${p.name}"?`)) return;
+  const confirmDelete = async () => {
+    if (!deleteTarget) return;
+    setDeleting(true);
     try {
-      const res = await fetch(`/api/admin/products/${p.id}`, {
+      const res = await fetch(`/api/admin/products/${deleteTarget.id}`, {
         method: "DELETE",
       });
       if (!res.ok) throw new Error("Không thể xóa sản phẩm.");
-      setItems((prev) => prev.filter((i) => i.id !== p.id));
+      setItems((prev) => prev.filter((i) => i.id !== deleteTarget.id));
+      setDeleteTarget(null);
     } catch (e) {
       setError(e instanceof Error ? e.message : "Lỗi xóa sản phẩm.");
+    } finally {
+      setDeleting(false);
     }
   };
 
@@ -320,7 +328,7 @@ export default function AdminProductsPage() {
       <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
         <div>
           <span className="font-mono text-xs uppercase tracking-[0.18em] text-muted">
-            HARDWARE INVENTORY CMS
+            QUẢN LÝ KHO MÁY &amp; LINH KIỆN
           </span>
           <h1 className="mt-1 font-display text-3xl font-extrabold tracking-tight text-foreground">
             Quản lý Laptop &amp; Linh kiện
@@ -379,19 +387,26 @@ export default function AdminProductsPage() {
             </button>
           ))}
 
-          <select
+          <CustomSelect
+            size="sm"
             value={brandFilter}
-            onChange={(e) => setBrandFilter(e.target.value)}
-            className="h-8 border border-card-border bg-background px-3 font-mono text-xs text-foreground focus:border-foreground focus:outline-none"
-          >
-            {["Tất cả", "Dell", "HP", "Asus", "Lenovo", "Acer", "Apple", "Linh kiện"].map(
-              (b) => (
-                <option key={b} value={b}>
-                  Hãng: {b}
-                </option>
-              )
-            )}
-          </select>
+            onChange={(val) => {
+              setBrandFilter(val);
+              setPage(1);
+            }}
+            options={[
+              "Tất cả",
+              "Dell",
+              "HP",
+              "Asus",
+              "Lenovo",
+              "Acer",
+              "Apple",
+              "Linh kiện",
+            ].map((b) => ({ value: b, label: `Hãng: ${b}` }))}
+            className="w-40"
+            triggerClassName="h-8 font-mono text-xs"
+          />
         </div>
 
         <div className="flex items-center border border-card-border bg-background px-3 focus-within:border-foreground lg:w-80">
@@ -400,7 +415,7 @@ export default function AdminProductsPage() {
             type="text"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="Tìm tên máy, SKU, cấu hình..."
+            placeholder="Tìm tên máy, mã máy, cấu hình..."
             className="h-9 w-full bg-transparent px-2 text-sm text-foreground placeholder:text-muted focus:outline-none"
           />
         </div>
@@ -416,7 +431,7 @@ export default function AdminProductsPage() {
       <div className="overflow-x-auto border border-card-border bg-card">
         {loading ? (
           <div className="flex items-center justify-center gap-2 py-16 font-mono text-xs text-muted">
-            <Loader2 className="h-4 w-4 animate-spin" /> Đang tải kho hàng từ Neon PostgreSQL...
+            <Loader2 className="h-4 w-4 animate-spin" /> Đang tải danh sách sản phẩm...
           </div>
         ) : (
         <table className="w-full min-w-[920px] border-collapse text-left text-sm">
@@ -542,7 +557,7 @@ export default function AdminProductsPage() {
                     </button>
                     <button
                       type="button"
-                      onClick={() => handleDelete(p)}
+                      onClick={() => setDeleteTarget(p)}
                       className="flex h-8 w-8 items-center justify-center border border-card-border bg-background text-muted hover:border-red-500 hover:text-red-500"
                       title="Xóa"
                     >
@@ -653,7 +668,7 @@ export default function AdminProductsPage() {
 
                     <div>
                       <label className="mb-1 block font-mono text-xs uppercase text-muted">
-                        Mã SKU
+                        Mã sản phẩm
                       </label>
                       <input
                         type="text"
@@ -667,7 +682,7 @@ export default function AdminProductsPage() {
 
                     <div>
                       <label className="mb-1 block font-mono text-xs uppercase text-muted">
-                        Đường dẫn SEO (Slug)
+                        Đường dẫn sản phẩm
                       </label>
                       <input
                         type="text"
@@ -721,61 +736,59 @@ export default function AdminProductsPage() {
                       <label className="mb-1 block font-mono text-xs uppercase text-muted">
                         Loại sản phẩm
                       </label>
-                      <select
+                      <CustomSelect
                         value={editing.productType}
-                        onChange={(e) =>
+                        onChange={(val) =>
                           setEditing({
                             ...editing,
-                            productType: e.target.value as "Laptop" | "Linh kiện",
+                            productType: val as "Laptop" | "Linh kiện",
                           })
                         }
-                        className="h-10 w-full border border-card-border bg-background px-3 text-sm focus:border-foreground focus:outline-none"
-                      >
-                        <option value="Laptop">Laptop</option>
-                        <option value="Linh kiện">Linh kiện nâng cấp</option>
-                      </select>
+                        options={[
+                          { value: "Laptop", label: "Laptop" },
+                          { value: "Linh kiện", label: "Linh kiện nâng cấp" },
+                        ]}
+                      />
                     </div>
 
                     <div>
                       <label className="mb-1 block font-mono text-xs uppercase text-muted">
                         Hãng
                       </label>
-                      <select
+                      <CustomSelect
                         value={editing.brand}
-                        onChange={(e) =>
-                          setEditing({ ...editing, brand: e.target.value })
+                        onChange={(val) =>
+                          setEditing({ ...editing, brand: val })
                         }
-                        className="h-10 w-full border border-card-border bg-background px-3 text-sm focus:border-foreground focus:outline-none"
-                      >
-                        {["Dell", "HP", "Asus", "Lenovo", "Acer", "Apple", "Linh kiện"].map(
-                          (b) => (
-                            <option key={b} value={b}>
-                              {b}
-                            </option>
-                          )
-                        )}
-                      </select>
+                        options={[
+                          "Dell",
+                          "HP",
+                          "Asus",
+                          "Lenovo",
+                          "Acer",
+                          "Apple",
+                          "Linh kiện",
+                        ]}
+                      />
                     </div>
 
                     <div>
                       <label className="mb-1 block font-mono text-xs uppercase text-muted">
                         Nhu cầu sử dụng
                       </label>
-                      <select
+                      <CustomSelect
                         value={editing.useCase}
-                        onChange={(e) =>
-                          setEditing({ ...editing, useCase: e.target.value })
+                        onChange={(val) =>
+                          setEditing({ ...editing, useCase: val })
                         }
-                        className="h-10 w-full border border-card-border bg-background px-3 text-sm focus:border-foreground focus:outline-none"
-                      >
-                        {["Văn phòng", "Sinh viên", "Gaming", "Đồ họa", "Nâng cấp"].map(
-                          (u) => (
-                            <option key={u} value={u}>
-                              {u}
-                            </option>
-                          )
-                        )}
-                      </select>
+                        options={[
+                          "Văn phòng",
+                          "Sinh viên",
+                          "Gaming",
+                          "Đồ họa",
+                          "Nâng cấp",
+                        ]}
+                      />
                     </div>
 
                     <div>
@@ -968,6 +981,16 @@ export default function AdminProductsPage() {
           </form>
         </div>
       )}
+
+      <ConfirmDialog
+        open={Boolean(deleteTarget)}
+        title="Xóa sản phẩm"
+        description={`Bạn có chắc muốn xóa sản phẩm "${deleteTarget?.name ?? ""}"? Thao tác này không thể hoàn tác.`}
+        confirmLabel="Xóa sản phẩm"
+        loading={deleting}
+        onConfirm={confirmDelete}
+        onCancel={() => setDeleteTarget(null)}
+      />
     </div>
   );
 }

@@ -117,7 +117,7 @@ export default function AdminSettingsPage() {
   if (loading) {
     return (
       <div className="flex items-center gap-2 py-16 font-mono text-xs text-muted">
-        <Loader2 className="h-4 w-4 animate-spin" /> Đang tải cài đặt từ Neon...
+        <Loader2 className="h-4 w-4 animate-spin" /> Đang tải cài đặt cửa hàng...
       </div>
     );
   }
@@ -126,14 +126,13 @@ export default function AdminSettingsPage() {
     <div className="max-w-4xl space-y-6">
       <div>
         <span className="font-mono text-xs uppercase tracking-[0.18em] text-muted">
-          STORE &amp; NOTIFICATION SETTINGS · LIVE DB
+          CÀI ĐẶT CỬA HÀNG &amp; THÔNG BÁO
         </span>
         <h1 className="mt-1 font-display text-3xl font-extrabold tracking-tight text-foreground">
           Cài đặt cửa hàng &amp; Email nhận đặt lịch
         </h1>
         <p className="mt-1 text-sm text-muted">
-          Mọi thay đổi được lưu trực tiếp vào Database Neon và đồng bộ ngay lên
-          website.
+          Mọi thay đổi tại đây sẽ được lưu tự động và cập nhật ngay lên website.
         </p>
       </div>
 
@@ -316,7 +315,7 @@ export default function AdminSettingsPage() {
 
             <div>
               <label className="mb-1.5 block font-mono text-xs uppercase tracking-wider text-muted">
-                Máy chủ gửi mail (SMTP Host)
+                Máy chủ gửi mail
               </label>
               <input
                 type="text"
@@ -329,7 +328,7 @@ export default function AdminSettingsPage() {
 
             <div>
               <label className="mb-1.5 block font-mono text-xs uppercase tracking-wider text-muted">
-                Cổng SMTP (Port)
+                Cổng gửi mail
               </label>
               <input
                 type="number"
@@ -344,7 +343,7 @@ export default function AdminSettingsPage() {
 
             <div>
               <label className="mb-1.5 block font-mono text-xs uppercase tracking-wider text-muted">
-                Gmail / Tài khoản gửi đi (SMTP User)
+                Tài khoản Gmail gửi đi
               </label>
               <input
                 type="email"
@@ -357,7 +356,7 @@ export default function AdminSettingsPage() {
 
             <div>
               <label className="mb-1.5 block font-mono text-xs uppercase tracking-wider text-muted">
-                Mật khẩu ứng dụng (App Password){" "}
+                Mật khẩu ứng dụng Gmail{" "}
                 {hasSmtpPass && (
                   <span className="text-emerald-600 dark:text-emerald-400">
                     · Đã lưu
@@ -370,8 +369,8 @@ export default function AdminSettingsPage() {
                 onChange={(e) => setForm({ ...form, smtpPass: e.target.value })}
                 placeholder={
                   hasSmtpPass
-                    ? "Để trống để giữ nguyên App Password cũ"
-                    : "Nhập 16 ký tự App Password Gmail"
+                    ? "Để trống để giữ nguyên mật khẩu đã lưu"
+                    : "Nhập mã mật khẩu ứng dụng 16 ký tự từ Gmail"
                 }
                 className="h-10 w-full border border-card-border bg-background px-3 font-mono text-xs focus:border-foreground focus:outline-none"
               />
@@ -385,7 +384,7 @@ export default function AdminSettingsPage() {
                 Hướng dẫn nhanh dùng Gmail miễn phí (1 phút):
               </p>
               <p className="mt-0.5">
-                Vào <strong>Tài khoản Google → Bảo mật → Bật Xác minh 2 bước → Mật khẩu ứng dụng (App Passwords)</strong> → tạo 1 mật khẩu tên <code>FIXED Web</code> → dán chuỗi 16 ký tự vào ô trên rồi bấm <strong>Gửi email test ngay</strong>.
+                Vào <strong>Tài khoản Google → Bảo mật → Bật Xác minh 2 bước → Mật khẩu ứng dụng</strong> → tạo mật khẩu tên <code>FIXED Web</code> → dán chuỗi 16 ký tự vào ô trên rồi bấm <strong>Lưu &amp; Gửi email test ngay</strong>.
               </p>
             </div>
           </div>
@@ -420,8 +419,8 @@ export default function AdminSettingsPage() {
             <div className="flex items-center gap-3">
               <span className="font-mono text-xs text-muted">
                 {saved
-                  ? "✓ Đã lưu vĩnh viễn vào Neon PostgreSQL"
-                  : "Kết nối trực tiếp Neon DB"}
+                  ? "✓ Đã lưu và đồng bộ lên website"
+                  : "Tự động lưu & đồng bộ"}
               </span>
               <button
                 type="submit"

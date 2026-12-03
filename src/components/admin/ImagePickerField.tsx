@@ -73,11 +73,7 @@ export function ImagePickerField({
         },
         ...prev.filter((i) => i.url !== result.url),
       ]);
-      setUploadNote(
-        result.provider === "cloudinary"
-          ? "Đã tải lên Cloudinary (tự tối ưu WebP)"
-          : "Đã lưu vào thư mục /uploads trên server"
-      );
+      setUploadNote("Đã tải ảnh lên thành công");
     } catch (err) {
       setError(err instanceof Error ? err.message : "Lỗi tải ảnh.");
     } finally {
@@ -153,7 +149,7 @@ export function ImagePickerField({
               ) : (
                 <>
                   <Upload className="h-3.5 w-3.5" />
-                  Tải ảnh lên Cloud
+                  Tải ảnh từ máy
                 </>
               )}
             </button>
@@ -163,7 +159,7 @@ export function ImagePickerField({
               className="inline-flex items-center gap-1.5 border border-card-border bg-background px-3.5 py-2 font-mono text-xs font-medium text-foreground hover:border-foreground"
             >
               <ImageIcon className="h-3.5 w-3.5" />
-              Thư viện Cloud{library.length > 0 ? ` (${library.length})` : ""}
+              Thư viện ảnh{library.length > 0 ? ` (${library.length})` : ""}
             </button>
           </div>
 
@@ -173,7 +169,7 @@ export function ImagePickerField({
               type="text"
               value={value}
               onChange={(e) => onChange(e.target.value)}
-              placeholder="Hoặc dán đường dẫn ảnh (https://res.cloudinary.com/...)"
+              placeholder="Hoặc dán đường dẫn hình ảnh (https://...)"
               className="h-9 w-full bg-transparent px-2 font-mono text-xs text-foreground placeholder:text-muted focus:outline-none"
             />
           </div>
@@ -186,7 +182,7 @@ export function ImagePickerField({
           )}
           {!error && !uploadNote && (
             <p className="text-[11px] text-muted">
-              Hỗ trợ JPG, PNG, WebP tối đa 8MB. Tự động đẩy lên Cloudinary CDN.
+              Hỗ trợ ảnh JPG, PNG dung lượng tối đa 8MB.
             </p>
           )}
         </div>
@@ -196,11 +192,11 @@ export function ImagePickerField({
       {showGallery && (
         <div className="border border-card-border bg-background p-3">
           <p className="mb-2 font-mono text-[10px] uppercase tracking-wider text-muted">
-            Chọn nhanh ảnh trong kho Cloudinary của Fixed:
+            Chọn nhanh ảnh từ thư viện của Fixed:
           </p>
           {loadingLib ? (
             <div className="flex items-center gap-2 py-6 font-mono text-xs text-muted">
-              <Loader2 className="h-3.5 w-3.5 animate-spin" /> Đang tải thư viện ảnh Cloudinary...
+              <Loader2 className="h-3.5 w-3.5 animate-spin" /> Đang tải thư viện ảnh...
             </div>
           ) : (
           <div className="grid grid-cols-3 gap-2 sm:grid-cols-6">
