@@ -3,7 +3,11 @@
 import React, { useState } from "react";
 import Link from "next/link";
 import { ArrowUpRight, MessageCircle } from "lucide-react";
-import { SERVICES, STORE_INFO, type ServiceItem } from "@/data/mockData";
+import {
+  DEFAULT_STORE_INFO,
+  type ServiceItem,
+  type StoreInfo,
+} from "@/lib/types";
 import { TechVisual } from "@/components/brand/TechVisual";
 
 const CATEGORIES = [
@@ -15,10 +19,13 @@ const CATEGORIES = [
 ] as const;
 
 export function ServicesHubClient({
-  services = SERVICES,
+  services = [],
+  storeInfo = DEFAULT_STORE_INFO,
 }: {
   services?: ServiceItem[];
+  storeInfo?: StoreInfo;
 }) {
+  const STORE_INFO = storeInfo;
   const [activeCat, setActiveCat] =
     useState<(typeof CATEGORIES)[number]>("Tất cả");
 

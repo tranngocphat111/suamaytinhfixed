@@ -5,22 +5,19 @@ import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { Search, ArrowUpRight } from "lucide-react";
 import {
-  BLOG_POSTS,
-  PRODUCTS,
-  SERVICES,
   formatVnd,
   getVisualImageUrl,
   type BlogPost,
   type ProductItem,
   type ServiceItem,
-} from "@/data/mockData";
+} from "@/lib/types";
 
 type ScopeTab = "all" | "services" | "products" | "blog";
 
 export function SearchPageClient({
-  services: allServices = SERVICES,
-  products: allProducts = PRODUCTS,
-  posts: allPosts = BLOG_POSTS,
+  services: allServices = [],
+  products: allProducts = [],
+  posts: allPosts = [],
 }: {
   services?: ServiceItem[];
   products?: ProductItem[];

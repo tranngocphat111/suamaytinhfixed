@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { revalidatePath } from "next/cache";
 import { prisma } from "@/lib/prisma";
+import { generateUniqueLeadCode } from "@/lib/leadCode";
 
 /** Public endpoint for customers submitting Booking / Quote forms */
 export async function POST(request: Request) {
@@ -21,8 +22,7 @@ export async function POST(request: Request) {
       );
     }
 
-    const count = await prisma.lead.count();
-    const code = `LD-${new Date().getFullYear()}-${String(count + 101).padStart(3, "0")}`;
+    const code = await generateUniqueLeadCode();
 
     const created = await prisma.lead.create({
       data: {

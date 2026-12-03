@@ -13,7 +13,7 @@ import {
   Copy,
   Loader2,
 } from "lucide-react";
-import { formatVnd, slugifyVi } from "@/data/mockData";
+import { formatVnd, slugifyVi } from "@/lib/types";
 import {
   ImagePickerField,
   MultiImageGalleryField,

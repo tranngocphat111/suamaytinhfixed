@@ -3,7 +3,12 @@ import type { Metadata } from "next";
 import { ServicesHubClient } from "@/components/services/ServicesHubClient";
 import { ReviewsAndWorkshop } from "@/components/sections/ReviewsAndWorkshop";
 import { CommitmentsStrip } from "@/components/sections/CommitmentsStrip";
-import { getActiveServices } from "@/lib/data";
+import {
+  getActiveServices,
+  getMediaUrlMap,
+  getReviews,
+  getStoreInfo,
+} from "@/lib/data";
 
 export const dynamic = "force-dynamic";
 
@@ -14,7 +19,12 @@ export const metadata: Metadata = {
 };
 
 export default async function ServicesPage() {
-  const services = await getActiveServices();
+  const [services, storeInfo, reviews, mediaUrlMap] = await Promise.all([
+    getActiveServices(),
+    getStoreInfo(),
+    getReviews(),
+    getMediaUrlMap(),
+  ]);
   return (
     <div className="pt-24">
       {/* Page Header */}
@@ -38,11 +48,15 @@ export default async function ServicesPage() {
 
       <section className="border-b border-card-border bg-background py-16">
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-          <ServicesHubClient services={services} />
+          <ServicesHubClient services={services} storeInfo={storeInfo} />
         </div>
       </section>
 
-      <ReviewsAndWorkshop />
+      <ReviewsAndWorkshop
+        reviews={reviews}
+        storeInfo={storeInfo}
+        mediaUrlMap={mediaUrlMap}
+      />
     </div>
   );
 }

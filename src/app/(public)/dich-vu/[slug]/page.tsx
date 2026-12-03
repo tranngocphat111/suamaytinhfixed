@@ -18,7 +18,7 @@ import {
   REPAIR_PROCESS,
   getSkuSlug,
   getVisualImageUrl,
-} from "@/data/mockData";
+} from "@/lib/types";
 import {
   getActiveServices,
   getServiceBySlug,

@@ -14,7 +14,7 @@ import {
   List,
   Wrench,
 } from "lucide-react";
-import { getVisualImageUrl } from "@/data/mockData";
+import { getVisualImageUrl } from "@/lib/types";
 import {
   getActiveServices,
   getBlogPostBySlug,

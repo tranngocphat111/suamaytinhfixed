@@ -9,9 +9,11 @@ import {
   ExternalLink,
 } from "lucide-react";
 import { FacebookIcon } from "@/components/ui/FacebookIcon";
-import { STORE_INFO } from "@/data/mockData";
+import { getMediaUrlMap, getReviews, getStoreInfo } from "@/lib/data";
 import { BookingForm } from "@/components/sections/BookingForm";
 import { ReviewsAndWorkshop } from "@/components/sections/ReviewsAndWorkshop";
+
+export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
   title: "Liên Hệ & Đặt Lịch Sửa Laptop",
@@ -19,7 +21,12 @@ export const metadata: Metadata = {
     "Liên hệ Sửa máy tính Fixed tại 243 Tân Sơn Nhì, Phường Tân Sơn Nhì, Tân Phú, TP.HCM. Hotline & Zalo: 0909 450 122.",
 };
 
-export default function ContactPage() {
+export default async function ContactPage() {
+  const [storeInfo, reviews, mediaUrlMap] = await Promise.all([
+    getStoreInfo(),
+    getReviews(),
+    getMediaUrlMap(),
+  ]);
   return (
     <div className="pt-24">
       <section className="border-b border-card-border bg-background engineering-grid py-14 sm:py-16">
@@ -64,7 +71,7 @@ export default function ContactPage() {
                         Địa chỉ
                       </p>
                       <p className="mt-0.5 font-medium text-foreground">
-                        {STORE_INFO.address}
+                        {storeInfo.address}
                       </p>
                     </div>
                   </div>
@@ -76,10 +83,10 @@ export default function ContactPage() {
                         Hotline / Zalo
                       </p>
                       <a
-                        href={`tel:${STORE_INFO.hotlineRaw}`}
+                        href={`tel:${storeInfo.hotlineRaw}`}
                         className="mt-0.5 block font-mono text-base font-bold text-foreground hover:underline"
                       >
-                        {STORE_INFO.hotlineDisplay}
+                        {storeInfo.hotlineDisplay}
                       </a>
                     </div>
                   </div>
@@ -91,10 +98,10 @@ export default function ContactPage() {
                         Email
                       </p>
                       <a
-                        href={`mailto:${STORE_INFO.email}`}
+                        href={`mailto:${storeInfo.email}`}
                         className="mt-0.5 block text-foreground hover:underline"
                       >
-                        {STORE_INFO.email}
+                        {storeInfo.email}
                       </a>
                     </div>
                   </div>
@@ -106,12 +113,12 @@ export default function ContactPage() {
                         Facebook Fanpage
                       </p>
                       <a
-                        href={STORE_INFO.facebookUrl}
+                        href={storeInfo.facebookUrl}
                         target="_blank"
                         rel="noreferrer"
                         className="mt-0.5 block font-medium text-foreground hover:underline"
                       >
-                        {STORE_INFO.facebookHandle}
+                        {storeInfo.facebookHandle}
                       </a>
                     </div>
                   </div>
@@ -123,10 +130,10 @@ export default function ContactPage() {
                         Giờ mở cửa
                       </p>
                       <p className="mt-0.5 font-mono text-xs text-foreground">
-                        {STORE_INFO.hoursWeekday}
+                        {storeInfo.hoursWeekday}
                       </p>
                       <p className="font-mono text-xs text-foreground">
-                        {STORE_INFO.hoursWeekend}
+                        {storeInfo.hoursWeekend}
                       </p>
                     </div>
                   </div>
@@ -134,7 +141,7 @@ export default function ContactPage() {
 
                 <div className="grid grid-cols-2 gap-2.5 border-t border-card-border pt-5">
                   <a
-                    href={STORE_INFO.zaloUrl}
+                    href={storeInfo.zaloUrl}
                     target="_blank"
                     rel="noreferrer"
                     className="inline-flex items-center justify-center gap-2 bg-primary-solid py-2.5 font-mono text-[11px] font-semibold uppercase tracking-[0.12em] text-primary-solid-text"
@@ -143,7 +150,7 @@ export default function ContactPage() {
                     Nhắn Zalo
                   </a>
                   <a
-                    href={STORE_INFO.facebookUrl}
+                    href={storeInfo.facebookUrl}
                     target="_blank"
                     rel="noreferrer"
                     className="inline-flex items-center justify-center gap-2 border border-foreground/25 py-2.5 font-mono text-[11px] font-semibold uppercase tracking-[0.12em] text-foreground hover:border-foreground"
@@ -156,7 +163,7 @@ export default function ContactPage() {
               <div className="overflow-hidden border border-card-border bg-card">
                 <iframe
                   title="Bản đồ Sửa máy tính Fixed 243 Tân Sơn Nhì"
-                  src={STORE_INFO.mapsEmbedUrl}
+                  src={storeInfo.mapsEmbedUrl}
                   className="h-64 w-full"
                   loading="lazy"
                   referrerPolicy="no-referrer-when-downgrade"
@@ -167,7 +174,11 @@ export default function ContactPage() {
         </div>
       </section>
 
-      <ReviewsAndWorkshop />
+      <ReviewsAndWorkshop
+        reviews={reviews}
+        storeInfo={storeInfo}
+        mediaUrlMap={mediaUrlMap}
+      />
     </div>
   );
 }

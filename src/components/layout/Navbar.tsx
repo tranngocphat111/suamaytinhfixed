@@ -29,7 +29,7 @@ import {
 import { FixedLogo } from "@/components/brand/FixedLogo";
 import { useTheme } from "@/components/layout/ThemeProvider";
 import { SearchModal } from "@/components/layout/SearchModal";
-import { STORE_INFO } from "@/data/mockData";
+import { DEFAULT_STORE_INFO, type StoreInfo } from "@/lib/types";
 
 const SERVICE_DROPDOWN_ITEMS = [
   {
@@ -103,7 +103,12 @@ const NAV_LINKS = [
   { label: "Liên hệ", href: "/lien-he" },
 ];
 
-export function Navbar() {
+export function Navbar({
+  storeInfo = DEFAULT_STORE_INFO,
+}: {
+  storeInfo?: StoreInfo;
+}) {
+  const STORE_INFO = storeInfo;
   const pathname = usePathname();
   const { theme, toggleTheme } = useTheme();
   const [scrolled, setScrolled] = useState(false);

@@ -9,7 +9,7 @@ import {
   ShieldCheck,
   Check,
 } from "lucide-react";
-import { formatVnd, getVisualImageUrl } from "@/data/mockData";
+import { formatVnd, getVisualImageUrl } from "@/lib/types";
 import { getProductBySlug, getProducts, getStoreInfo } from "@/lib/data";
 import { ProductGalleryClient } from "@/components/products/ProductGalleryClient";
 import { BookingForm } from "@/components/sections/BookingForm";

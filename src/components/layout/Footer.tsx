@@ -10,9 +10,14 @@ import {
 } from "lucide-react";
 import { FacebookIcon } from "@/components/ui/FacebookIcon";
 import { FixedLogo } from "@/components/brand/FixedLogo";
-import { STORE_INFO } from "@/data/mockData";
+import { DEFAULT_STORE_INFO, type StoreInfo } from "@/lib/types";
 
-export function Footer() {
+export function Footer({
+  storeInfo = DEFAULT_STORE_INFO,
+}: {
+  storeInfo?: StoreInfo;
+}) {
+  const STORE_INFO = storeInfo;
   return (
     <footer className="border-t border-card-border bg-card text-foreground">
       <div className="mx-auto max-w-7xl px-4 pt-16 pb-10 sm:px-6 lg:px-8">

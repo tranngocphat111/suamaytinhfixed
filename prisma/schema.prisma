@@ -160,3 +160,23 @@ model SiteSetting {
   reviews        Json     @default("[]")
   updatedAt      DateTime @updatedAt
 }
+
+model PricingGroup {
+  id        String   @id @default(cuid())
+  code      String   @unique
+  title     String
+  rows      Json     @default("[]")
+  sortOrder Int      @default(0)
+  updatedAt DateTime @updatedAt
+}
+
+model MediaAsset {
+  id        String   @id @default(cuid())
+  label     String
+  localPath String?  @unique
+  url       String   @unique
+  provider  String   @default("cloudinary")
+  createdAt DateTime @default(now())
+
+  @@index([createdAt])
+}

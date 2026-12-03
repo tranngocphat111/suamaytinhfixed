@@ -1,7 +1,7 @@
 "use client";
 
 import React from "react";
-import { REPAIR_PROCESS } from "@/data/mockData";
+import { REPAIR_PROCESS } from "@/lib/types";
 import { Reveal, StaggerGroup, StaggerItem } from "@/components/ui/Motion";
 
 export function ProcessSection() {

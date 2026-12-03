@@ -3,7 +3,7 @@
 import React, { useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { RotateCcw } from "lucide-react";
-import { PRODUCTS, formatVnd, type ProductItem } from "@/data/mockData";
+import { formatVnd, type ProductItem } from "@/lib/types";
 import { TechVisual } from "@/components/brand/TechVisual";
 
 const BRANDS = [
@@ -37,7 +37,7 @@ const USE_CASES = [
 const PER_PAGE = 8;
 
 export function ProductsCatalogClient({
-  products = PRODUCTS,
+  products = [],
 }: {
   products?: ProductItem[];
 }) {

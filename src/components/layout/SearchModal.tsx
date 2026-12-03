@@ -4,7 +4,7 @@ import React, { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { Search, X, ArrowUpRight, Wrench, Laptop, FileText } from "lucide-react";
-import { formatVnd } from "@/data/mockData";
+import { formatVnd } from "@/lib/types";
 
 interface SearchModalProps {
   open: boolean;

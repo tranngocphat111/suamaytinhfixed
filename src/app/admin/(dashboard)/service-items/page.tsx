@@ -14,7 +14,7 @@ import {
   EyeOff,
   Loader2,
 } from "lucide-react";
-import { slugifyVi } from "@/data/mockData";
+import { slugifyVi } from "@/lib/types";
 import { ImagePickerField } from "@/components/admin/ImagePickerField";
 import { AdminPagination } from "@/components/admin/AdminPagination";
 

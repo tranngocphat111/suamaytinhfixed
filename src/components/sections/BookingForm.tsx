@@ -2,7 +2,7 @@
 
 import React, { useState } from "react";
 import { Send, CheckCircle2, MessageCircle, Phone, Loader2 } from "lucide-react";
-import { STORE_INFO } from "@/data/mockData";
+import { DEFAULT_STORE_INFO, type StoreInfo } from "@/lib/types";
 
 interface BookingFormProps {
   compact?: boolean;
@@ -10,6 +10,7 @@ interface BookingFormProps {
   source?: string;
   title?: string;
   subtitle?: string;
+  storeInfo?: StoreInfo;
 }
 
 export function BookingForm({
@@ -18,7 +19,9 @@ export function BookingForm({
   source = "Website Fixed",
   title = "Đặt Lịch Sửa Chữa & Nhận Báo Giá",
   subtitle = "Để lại thông tin máy — kỹ thuật viên Fixed sẽ gọi hoặc nhắn Zalo xác nhận trong vòng 15 phút.",
+  storeInfo = DEFAULT_STORE_INFO,
 }: BookingFormProps) {
+  const STORE_INFO = storeInfo;
   const [name, setName] = useState("");
   const [phone, setPhone] = useState("");
   const [address, setAddress] = useState("");

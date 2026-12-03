@@ -1,8 +1,8 @@
 "use client";
 
-import React, { useRef, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { Upload, Image as ImageIcon, X, Plus, Link2, Loader2 } from "lucide-react";
-import { STUDIO_IMAGE_LIBRARY } from "@/data/mockData";
+import type { MediaAssetItem } from "@/lib/types";
 
 async function uploadToServer(file: File): Promise<{ url: string; provider: string }> {
   const form = new FormData();
@@ -31,9 +31,29 @@ export function ImagePickerField({
 }: ImagePickerFieldProps) {
   const fileRef = useRef<HTMLInputElement>(null);
   const [showGallery, setShowGallery] = useState(false);
+  const [library, setLibrary] = useState<MediaAssetItem[]>([]);
+  const [loadingLib, setLoadingLib] = useState(false);
   const [uploading, setUploading] = useState(false);
   const [uploadNote, setUploadNote] = useState("");
   const [error, setError] = useState("");
+
+  useEffect(() => {
+    if (!showGallery || library.length > 0) return;
+    let active = true;
+    setLoadingLib(true);
+    fetch("/api/admin/media", { cache: "no-store" })
+      .then((res) => (res.ok ? res.json() : []))
+      .then((data: MediaAssetItem[]) => {
+        if (active && Array.isArray(data)) setLibrary(data);
+      })
+      .catch(() => {})
+      .finally(() => {
+        if (active) setLoadingLib(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [showGallery, library.length]);
 
   const handleFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -44,6 +64,15 @@ export function ImagePickerField({
     try {
       const result = await uploadToServer(file);
       onChange(result.url);
+      setLibrary((prev) => [
+        {
+          id: `up-${Date.now()}`,
+          label: file.name,
+          url: result.url,
+          provider: result.provider,
+        },
+        ...prev.filter((i) => i.url !== result.url),
+      ]);
       setUploadNote(
         result.provider === "cloudinary"
           ? "Đã tải lên Cloudinary (tự tối ưu WebP)"
@@ -134,7 +163,7 @@ export function ImagePickerField({
               className="inline-flex items-center gap-1.5 border border-card-border bg-background px-3.5 py-2 font-mono text-xs font-medium text-foreground hover:border-foreground"
             >
               <ImageIcon className="h-3.5 w-3.5" />
-              Thư viện (12)
+              Thư viện Cloud{library.length > 0 ? ` (${library.length})` : ""}
             </button>
           </div>
 
@@ -167,10 +196,15 @@ export function ImagePickerField({
       {showGallery && (
         <div className="border border-card-border bg-background p-3">
           <p className="mb-2 font-mono text-[10px] uppercase tracking-wider text-muted">
-            Chọn nhanh ảnh trong kho media của Fixed:
+            Chọn nhanh ảnh trong kho Cloudinary của Fixed:
           </p>
+          {loadingLib ? (
+            <div className="flex items-center gap-2 py-6 font-mono text-xs text-muted">
+              <Loader2 className="h-3.5 w-3.5 animate-spin" /> Đang tải thư viện ảnh Cloudinary...
+            </div>
+          ) : (
           <div className="grid grid-cols-3 gap-2 sm:grid-cols-6">
-            {STUDIO_IMAGE_LIBRARY.map((img) => (
+            {library.map((img) => (
               <button
                 key={img.url}
                 type="button"
@@ -193,6 +227,7 @@ export function ImagePickerField({
               </button>
             ))}
           </div>
+          )}
         </div>
       )}
     </div>

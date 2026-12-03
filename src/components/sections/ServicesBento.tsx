@@ -3,14 +3,21 @@
 import React from "react";
 import Link from "next/link";
 import { ArrowUpRight, MessageCircle, Wrench } from "lucide-react";
-import { SERVICES, STORE_INFO, type ServiceItem } from "@/data/mockData";
+import {
+  DEFAULT_STORE_INFO,
+  type ServiceItem,
+  type StoreInfo,
+} from "@/lib/types";
 import { Reveal, StaggerGroup, StaggerItem } from "@/components/ui/Motion";
 
 export function ServicesBento({
-  services = SERVICES,
+  services = [],
+  storeInfo = DEFAULT_STORE_INFO,
 }: {
   services?: ServiceItem[];
+  storeInfo?: StoreInfo;
 }) {
+  const STORE_INFO = storeInfo;
   const mainServices = services.slice(0, 5);
 
   return (

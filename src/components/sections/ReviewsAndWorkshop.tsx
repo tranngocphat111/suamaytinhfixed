@@ -2,11 +2,25 @@
 
 import React from "react";
 import { Star, ArrowUpRight } from "lucide-react";
-import { REVIEWS, STORE_INFO, WORKSHOP_GALLERY } from "@/data/mockData";
+import {
+  DEFAULT_STORE_INFO,
+  WORKSHOP_GALLERY,
+  type ReviewItem,
+  type StoreInfo,
+} from "@/lib/types";
 import { TechVisual } from "@/components/brand/TechVisual";
 import { Reveal, StaggerGroup, StaggerItem } from "@/components/ui/Motion";
 
-export function ReviewsAndWorkshop() {
+export function ReviewsAndWorkshop({
+  reviews = [],
+  storeInfo = DEFAULT_STORE_INFO,
+  mediaUrlMap = {},
+}: {
+  reviews?: ReviewItem[];
+  storeInfo?: StoreInfo;
+  mediaUrlMap?: Record<string, string>;
+}) {
+  const STORE_INFO = storeInfo;
   return (
     <section className="border-b border-card-border bg-card py-20 sm:py-24">
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 space-y-20">
@@ -44,7 +58,7 @@ export function ReviewsAndWorkshop() {
           </Reveal>
 
           <StaggerGroup className="grid grid-cols-1 gap-4 md:grid-cols-3">
-            {REVIEWS.map((rv) => (
+            {reviews.map((rv) => (
               <StaggerItem key={rv.id} className="h-full">
                 <div className="flex h-full flex-col justify-between border border-card-border bg-background p-6 transition-colors duration-300 hover:border-foreground/40">
                   <div>
@@ -105,6 +119,7 @@ export function ReviewsAndWorkshop() {
                 <div className="group overflow-hidden border border-card-border bg-background transition-colors hover:border-foreground/40">
                   <TechVisual
                     type={item.visual}
+                    imageUrl={mediaUrlMap[item.localPath]}
                     code={item.code}
                     label={item.caption}
                     aspect="square"

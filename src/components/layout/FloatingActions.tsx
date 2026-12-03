@@ -3,9 +3,14 @@
 import React, { useEffect, useState } from "react";
 import { ArrowUp, Phone, MessageCircle } from "lucide-react";
 import { FacebookIcon } from "@/components/ui/FacebookIcon";
-import { STORE_INFO } from "@/data/mockData";
+import { DEFAULT_STORE_INFO, type StoreInfo } from "@/lib/types";
 
-export function FloatingActions() {
+export function FloatingActions({
+  storeInfo = DEFAULT_STORE_INFO,
+}: {
+  storeInfo?: StoreInfo;
+}) {
+  const STORE_INFO = storeInfo;
   const [showTop, setShowTop] = useState(false);
 
   useEffect(() => {

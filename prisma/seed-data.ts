@@ -1,4 +1,4 @@
-import type { VisualType } from "@/components/brand/TechVisual";
+import type { VisualType } from "../src/components/brand/TechVisual";
 
 export const STORE_INFO = {
   brand: "FIXED",

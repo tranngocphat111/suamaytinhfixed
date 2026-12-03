@@ -3,7 +3,7 @@
 import React from "react";
 import Link from "next/link";
 import { ArrowUpRight, MessageCircle } from "lucide-react";
-import { STORE_INFO } from "@/data/mockData";
+import { DEFAULT_STORE_INFO, type StoreInfo } from "@/lib/types";
 import { Reveal } from "@/components/ui/Motion";
 
 const SUMMARY_PRICES = [
@@ -49,7 +49,12 @@ const SUMMARY_PRICES = [
   },
 ];
 
-export function QuickPricePreview() {
+export function QuickPricePreview({
+  storeInfo = DEFAULT_STORE_INFO,
+}: {
+  storeInfo?: StoreInfo;
+}) {
+  const STORE_INFO = storeInfo;
   return (
     <section className="border-b border-card-border bg-card py-20 sm:py-24">
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">

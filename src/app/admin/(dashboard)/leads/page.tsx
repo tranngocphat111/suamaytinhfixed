@@ -12,7 +12,7 @@ import {
   Trash2,
   Loader2,
 } from "lucide-react";
-import type { LeadStatus } from "@/data/mockData";
+import type { LeadStatus } from "@/lib/types";
 import { AdminPagination } from "@/components/admin/AdminPagination";
 
 interface DbLead {

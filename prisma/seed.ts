@@ -1,20 +1,83 @@
-import { PrismaClient } from "@prisma/client";
+import { Prisma, PrismaClient } from "@prisma/client";
 import bcrypt from "bcryptjs";
+import { existsSync, readFileSync } from "fs";
+import path from "path";
+import { uploadImageFile } from "../src/lib/storage";
 import {
   BLOG_POSTS,
   INITIAL_LEADS,
+  PRICING_GROUPS,
   PRODUCTS,
   REVIEWS,
   SERVICES,
   STORE_INFO,
+  STUDIO_IMAGE_LIBRARY,
   getSkuSlug,
   getVisualImageUrl,
-} from "../src/data/mockData";
+} from "./seed-data";
 
 const prisma = new PrismaClient();
 
+async function ensureCloudinaryCatalog(): Promise<Map<string, string>> {
+  const urlMap = new Map<string, string>();
+  const existing = await prisma.mediaAsset.findMany({
+    where: { localPath: { not: null } },
+  });
+  for (const row of existing) {
+    if (row.localPath) urlMap.set(row.localPath, row.url);
+  }
+
+  for (const item of STUDIO_IMAGE_LIBRARY) {
+    const localPath = item.url;
+    if (urlMap.has(localPath)) {
+      continue;
+    }
+
+    const absPath = path.join(process.cwd(), "public", localPath.replace(/^\//, ""));
+    let finalUrl = localPath;
+    let provider: "cloudinary" | "local" = "local";
+
+    if (existsSync(absPath)) {
+      const buf = readFileSync(absPath);
+      const ext = path.extname(absPath).toLowerCase();
+      const mime =
+        ext === ".png" ? "image/png" : ext === ".webp" ? "image/webp" : "image/jpeg";
+      const file = new File([buf], path.basename(absPath), { type: mime });
+      const uploaded = await uploadImageFile(file, "suamaytinhfixed/catalog");
+      finalUrl = uploaded.url;
+      provider = uploaded.provider;
+      console.log(`  ↑ Uploaded ${localPath} -> ${provider}: ${finalUrl}`);
+    }
+
+    await prisma.mediaAsset.upsert({
+      where: { localPath },
+      update: { url: finalUrl, label: item.label, provider },
+      create: {
+        label: item.label,
+        localPath,
+        url: finalUrl,
+        provider,
+      },
+    });
+    urlMap.set(localPath, finalUrl);
+  }
+
+  return urlMap;
+}
+
+function resolveCloudUrl(
+  localUrl: string,
+  cloudMap: Map<string, string>
+): string {
+  return cloudMap.get(localUrl) ?? localUrl;
+}
+
 async function main() {
-  console.log("Seeding FIXED production database on Neon PostgreSQL...");
+  console.log("=== Importing ALL FIXED data into Neon PostgreSQL & Cloudinary ===");
+
+  // 0. Upload all catalog images to Cloudinary & store in MediaAsset table
+  const cloudMap = await ensureCloudinaryCatalog();
+  console.log(`✓ Media library synced (${cloudMap.size} Cloudinary assets)`);
 
   // 1. Seed default Admin user
   const adminEmail = process.env.ADMIN_EMAIL || "admin@suamaytinhfixed.com";
@@ -33,10 +96,12 @@ async function main() {
   });
   console.log(`✓ Admin account ready: ${adminEmail}`);
 
-  // 2. Seed Site Settings
+  // 2. Seed Site Settings & Real Google Maps Reviews
   await prisma.siteSetting.upsert({
     where: { id: "default" },
-    update: {},
+    update: {
+      reviews: REVIEWS,
+    },
     create: {
       id: "default",
       brand: STORE_INFO.brand,
@@ -57,15 +122,38 @@ async function main() {
       reviews: REVIEWS,
     },
   });
-  console.log("✓ Site settings seeded");
+  console.log(`✓ Site settings & ${REVIEWS.length} Google Maps reviews synced`);
 
-  // 3. Seed 15 Services + all Sub-Service Items (SKUs)
+  // 3. Seed Pricing Groups (Full /bao-gia table)
+  for (let i = 0; i < PRICING_GROUPS.length; i++) {
+    const group = PRICING_GROUPS[i];
+    await prisma.pricingGroup.upsert({
+      where: { code: group.code },
+      update: {
+        title: group.title,
+        rows: group.rows as unknown as Prisma.InputJsonValue,
+        sortOrder: i,
+      },
+      create: {
+        code: group.code,
+        title: group.title,
+        rows: group.rows as unknown as Prisma.InputJsonValue,
+        sortOrder: i,
+      },
+    });
+  }
+  console.log(`✓ Synced ${PRICING_GROUPS.length} pricing groups`);
+
+  // 4. Seed 15 Services + all 58 Sub-Service Items (SKUs) with real Cloudinary URLs
   let skuCount = 0;
   for (let i = 0; i < SERVICES.length; i++) {
     const svc = SERVICES[i];
+    const svcCloudImg = resolveCloudUrl(getVisualImageUrl(svc.visual), cloudMap);
     const savedService = await prisma.service.upsert({
       where: { slug: svc.slug },
-      update: {},
+      update: {
+        imageUrl: svcCloudImg,
+      },
       create: {
         slug: svc.slug,
         code: svc.code,
@@ -80,7 +168,7 @@ async function main() {
         warranty: svc.warranty,
         summary: svc.summary,
         description: svc.description,
-        imageUrl: getVisualImageUrl(svc.visual),
+        imageUrl: svcCloudImg,
         brands: svc.brands,
         commonIssues: svc.commonIssues,
         faqs: svc.faqs,
@@ -91,9 +179,12 @@ async function main() {
     for (let j = 0; j < svc.skus.length; j++) {
       const sku = svc.skus[j];
       const skuSlug = getSkuSlug(sku);
+      const skuCloudImg = resolveCloudUrl(getVisualImageUrl(sku.visual), cloudMap);
       await prisma.serviceItem.upsert({
         where: { slug: skuSlug },
-        update: {},
+        update: {
+          imageUrl: skuCloudImg,
+        },
         create: {
           slug: skuSlug,
           serviceId: savedService.id,
@@ -104,7 +195,7 @@ async function main() {
           priceLabel: sku.priceLabel,
           turnaround: sku.turnaround,
           warranty: sku.warranty,
-          imageUrl: getVisualImageUrl(sku.visual),
+          imageUrl: skuCloudImg,
           description: sku.description || "",
           specs: sku.specs || [],
           active: true,
@@ -114,14 +205,21 @@ async function main() {
       skuCount++;
     }
   }
-  console.log(`✓ Seeded ${SERVICES.length} services and ${skuCount} sub-service items`);
+  console.log(`✓ Synced ${SERVICES.length} services & ${skuCount} sub-service SKUs (Cloudinary CDN)`);
 
-  // 4. Seed Products
+  // 5. Seed Products with real Cloudinary URLs + galleries
   for (let i = 0; i < PRODUCTS.length; i++) {
     const p = PRODUCTS[i];
+    const mainImg = resolveCloudUrl(getVisualImageUrl(p.visual), cloudMap);
+    const galleryImgs = p.galleryVisuals.map((v) =>
+      resolveCloudUrl(getVisualImageUrl(v), cloudMap)
+    );
     await prisma.product.upsert({
       where: { slug: p.slug },
-      update: {},
+      update: {
+        imageUrl: mainImg,
+        gallery: galleryImgs,
+      },
       create: {
         slug: p.slug,
         sku: p.sku,
@@ -136,21 +234,24 @@ async function main() {
         shortSpec: p.shortSpec,
         featured: p.featured,
         inStock: p.inStock,
-        imageUrl: getVisualImageUrl(p.visual),
-        gallery: p.galleryVisuals.map((v) => getVisualImageUrl(v)),
+        imageUrl: mainImg,
+        gallery: galleryImgs,
         specs: p.specs,
         highlights: p.highlights,
         sortOrder: i,
       },
     });
   }
-  console.log(`✓ Seeded ${PRODUCTS.length} products`);
+  console.log(`✓ Synced ${PRODUCTS.length} products (Cloudinary CDN)`);
 
-  // 5. Seed Blog Posts
+  // 6. Seed Blog Posts with real Cloudinary covers
   for (const post of BLOG_POSTS) {
+    const coverImg = resolveCloudUrl(getVisualImageUrl(post.visual), cloudMap);
     await prisma.blogPost.upsert({
       where: { slug: post.slug },
-      update: {},
+      update: {
+        coverUrl: coverImg,
+      },
       create: {
         slug: post.slug,
         title: post.title,
@@ -159,7 +260,7 @@ async function main() {
         readTime: post.readTime,
         author: "Kỹ thuật viên Fixed",
         excerpt: post.excerpt,
-        coverUrl: getVisualImageUrl(post.visual),
+        coverUrl: coverImg,
         sections: post.sections,
         metaTitle: `${post.title} | FIXED`,
         metaDescription: post.excerpt,
@@ -168,9 +269,9 @@ async function main() {
       },
     });
   }
-  console.log(`✓ Seeded ${BLOG_POSTS.length} blog posts`);
+  console.log(`✓ Synced ${BLOG_POSTS.length} blog posts (Cloudinary CDN)`);
 
-  // 6. Seed Initial Leads
+  // 7. Seed Initial Leads
   for (const lead of INITIAL_LEADS) {
     await prisma.lead.upsert({
       where: { code: lead.id },
@@ -189,9 +290,9 @@ async function main() {
       },
     });
   }
-  console.log(`✓ Seeded ${INITIAL_LEADS.length} initial leads`);
+  console.log(`✓ Synced ${INITIAL_LEADS.length} initial leads`);
 
-  console.log("Database seed completed successfully!");
+  console.log("=== ALL DATA IMPORTED TO NEON POSTGRESQL + CLOUDINARY SUCCESSFULLY! ===");
 }
 
 main()

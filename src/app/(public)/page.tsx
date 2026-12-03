@@ -14,8 +14,11 @@ import { FaqAccordion } from "@/components/ui/FaqAccordion";
 import { Reveal } from "@/components/ui/Motion";
 import {
   getActiveServices,
+  getMediaUrlMap,
   getProducts,
   getPublishedBlogPosts,
+  getReviews,
+  getStoreInfo,
 } from "@/lib/data";
 
 export const dynamic = "force-dynamic";
@@ -40,22 +43,30 @@ const HOME_FAQS = [
 ];
 
 export default async function HomePage() {
-  const [services, products, blogPosts] = await Promise.all([
-    getActiveServices(),
-    getProducts(),
-    getPublishedBlogPosts(),
-  ]);
+  const [services, products, blogPosts, storeInfo, reviews, mediaUrlMap] =
+    await Promise.all([
+      getActiveServices(),
+      getProducts(),
+      getPublishedBlogPosts(),
+      getStoreInfo(),
+      getReviews(),
+      getMediaUrlMap(),
+    ]);
 
   return (
     <>
-      <HeroSection />
+      <HeroSection storeInfo={storeInfo} />
       <CommitmentsStrip />
-      <ServicesBento services={services} />
+      <ServicesBento services={services} storeInfo={storeInfo} />
       <HudFeaturesSection />
       <ProcessSection />
-      <QuickPricePreview />
+      <QuickPricePreview storeInfo={storeInfo} />
       <ProductShowcase products={products} />
-      <ReviewsAndWorkshop />
+      <ReviewsAndWorkshop
+        reviews={reviews}
+        storeInfo={storeInfo}
+        mediaUrlMap={mediaUrlMap}
+      />
 
       {/* FAQ + Blog Preview Band */}
       <section className="border-b border-card-border bg-background py-20 sm:py-24">

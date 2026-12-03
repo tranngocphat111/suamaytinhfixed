@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { revalidatePath } from "next/cache";
 import { prisma } from "@/lib/prisma";
 import { getAdminSession } from "@/lib/auth";
-import { slugifyVi } from "@/data/mockData";
+import { slugifyVi } from "@/lib/types";
 
 export async function GET() {
   const session = await getAdminSession();

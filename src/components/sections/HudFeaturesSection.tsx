@@ -2,7 +2,7 @@
 
 import React, { useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
-import { HUD_FEATURES } from "@/data/mockData";
+import { HUD_FEATURES } from "@/lib/types";
 import { EDITORIAL_EASE, Reveal } from "@/components/ui/Motion";
 
 export function HudFeaturesSection() {

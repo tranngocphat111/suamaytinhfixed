@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { getAdminSession } from "@/lib/auth";
 import { uploadImageFile } from "@/lib/storage";
+import { prisma } from "@/lib/prisma";
 
 const MAX_BYTES = 8 * 1024 * 1024; // 8MB
 
@@ -13,8 +14,6 @@ export async function POST(request: Request) {
   try {
     const formData = await request.formData();
     const file = formData.get("file");
-    const folder = String(formData.get("folder") || "suamaytinhfixed");
-
     if (!(file instanceof File)) {
       return NextResponse.json(
         { error: "Không tìm thấy file ảnh tải lên." },
@@ -24,27 +23,40 @@ export async function POST(request: Request) {
 
     if (!file.type.startsWith("image/")) {
       return NextResponse.json(
-        { error: "Chỉ hỗ trợ định dạng ảnh (JPG, PNG, WebP...)." },
+        { error: "Chỉ hỗ trợ định dạng ảnh (JPG, PNG, WebP, GIF)." },
         { status: 400 }
       );
     }
 
     if (file.size > MAX_BYTES) {
       return NextResponse.json(
-        { error: "Dung lượng ảnh vượt quá 8MB." },
+        { error: "Kích thước ảnh tối đa là 8MB." },
         { status: 400 }
       );
     }
 
-    const result = await uploadImageFile(file, folder);
+    const result = await uploadImageFile(file);
+
+    // Record in MediaAsset library so admins can reuse uploaded photos anywhere
+    try {
+      await prisma.mediaAsset.upsert({
+        where: { url: result.url },
+        update: {},
+        create: {
+          label: file.name.replace(/\.[^.]+$/, "").slice(0, 60) || "Ảnh tải lên",
+          url: result.url,
+          provider: result.provider,
+        },
+      });
+    } catch {
+      // non-fatal
+    }
+
     return NextResponse.json(result);
   } catch (err) {
     console.error("Upload error:", err);
     return NextResponse.json(
-      {
-        error:
-          err instanceof Error ? err.message : "Lỗi khi tải ảnh lên máy chủ.",
-      },
+      { error: "Tải ảnh lên thất bại. Vui lòng thử lại." },
       { status: 500 }
     );
   }

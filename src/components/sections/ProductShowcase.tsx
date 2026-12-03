@@ -4,7 +4,7 @@ import React, { useMemo, useState } from "react";
 import Link from "next/link";
 import { motion } from "framer-motion";
 import { ArrowUpRight } from "lucide-react";
-import { PRODUCTS, formatVnd, type ProductItem } from "@/data/mockData";
+import { formatVnd, type ProductItem } from "@/lib/types";
 import { TechVisual } from "@/components/brand/TechVisual";
 import { EDITORIAL_EASE, Reveal } from "@/components/ui/Motion";
 
@@ -18,7 +18,7 @@ const TABS = [
 ] as const;
 
 export function ProductShowcase({
-  products = PRODUCTS,
+  products = [],
 }: {
   products?: ProductItem[];
 }) {

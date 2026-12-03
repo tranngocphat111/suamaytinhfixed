@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { revalidatePath } from "next/cache";
 import { prisma } from "@/lib/prisma";
 import { getAdminSession } from "@/lib/auth";
+import { generateUniqueLeadCode } from "@/lib/leadCode";
 
 export async function GET() {
   const session = await getAdminSession();
@@ -19,8 +20,7 @@ export async function POST(request: Request) {
 
   try {
     const body = await request.json();
-    const count = await prisma.lead.count();
-    const code = `LD-${new Date().getFullYear()}-${String(count + 101).padStart(3, "0")}`;
+    const code = await generateUniqueLeadCode();
 
     const created = await prisma.lead.create({
       data: {

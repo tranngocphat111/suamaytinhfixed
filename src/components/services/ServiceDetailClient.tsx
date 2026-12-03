@@ -3,20 +3,28 @@
 import React, { useMemo, useState } from "react";
 import Link from "next/link";
 import { MessageCircle, ArrowUpRight, RotateCcw } from "lucide-react";
-import { getSkuSlug, STORE_INFO, type ServiceSku } from "@/data/mockData";
+import {
+  DEFAULT_STORE_INFO,
+  getSkuSlug,
+  type ServiceSku,
+  type StoreInfo,
+} from "@/lib/types";
 import { TechVisual } from "@/components/brand/TechVisual";
 
 interface ServiceDetailClientProps {
   skus: ServiceSku[];
   brands: string[];
   serviceTitle: string;
+  storeInfo?: StoreInfo;
 }
 
 export function ServiceDetailClient({
   skus,
   brands,
   serviceTitle,
+  storeInfo = DEFAULT_STORE_INFO,
 }: ServiceDetailClientProps) {
+  const STORE_INFO = storeInfo;
   const [selectedBrand, setSelectedBrand] = useState("Tất cả");
   const [selectedSubType, setSelectedSubType] = useState("Tất cả");
   const [sortBy, setSortBy] = useState<"default" | "asc" | "desc">("default");

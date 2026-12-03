@@ -3,7 +3,7 @@
 import React, { useState } from "react";
 import Link from "next/link";
 import { ArrowUpRight, Calendar, Clock } from "lucide-react";
-import { BLOG_POSTS, type BlogPost } from "@/data/mockData";
+import { type BlogPost } from "@/lib/types";
 import { TechVisual } from "@/components/brand/TechVisual";
 
 const CATEGORIES = [
@@ -15,7 +15,7 @@ const CATEGORIES = [
 ] as const;
 
 export function BlogHubClient({
-  posts = BLOG_POSTS,
+  posts = [],
 }: {
   posts?: BlogPost[];
 }) {

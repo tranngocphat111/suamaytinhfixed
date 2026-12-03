@@ -10,10 +10,15 @@ import {
   Clock,
   MapPin,
 } from "lucide-react";
-import { STORE_INFO } from "@/data/mockData";
+import { DEFAULT_STORE_INFO, type StoreInfo } from "@/lib/types";
 import { CountUpMetric, EDITORIAL_EASE } from "@/components/ui/Motion";
 
-export function HeroSection() {
+export function HeroSection({
+  storeInfo = DEFAULT_STORE_INFO,
+}: {
+  storeInfo?: StoreInfo;
+}) {
+  const STORE_INFO = storeInfo;
   const sectionRef = useRef<HTMLElement>(null);
   const { scrollYProgress } = useScroll({
     target: sectionRef,

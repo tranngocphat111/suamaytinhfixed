@@ -1,15 +1,16 @@
 import { prisma } from "@/lib/prisma";
 import {
-  BLOG_POSTS,
-  PRODUCTS,
-  SERVICES,
-  STORE_INFO,
-  findServiceSkuBySlug as findMockSku,
+  DEFAULT_STORE_INFO,
   type BlogPost,
+  type MediaAssetItem,
+  type PriceGroup,
+  type PriceRow,
   type ProductItem,
+  type ReviewItem,
   type ServiceItem,
   type ServiceSku,
-} from "@/data/mockData";
+  type StoreInfo,
+} from "@/lib/types";
 import type { VisualType } from "@/components/brand/TechVisual";
 
 const URL_TO_VISUAL: Record<string, VisualType> = {
@@ -27,7 +28,10 @@ const URL_TO_VISUAL: Record<string, VisualType> = {
   "/images/mainboard-ic.jpg": "mainboard-ic",
 };
 
-function inferVisual(url?: string | null, fallback: VisualType = "workshop-repair"): VisualType {
+function inferVisual(
+  url?: string | null,
+  fallback: VisualType = "workshop-repair"
+): VisualType {
   if (!url) return fallback;
   return URL_TO_VISUAL[url] ?? fallback;
 }
@@ -71,9 +75,10 @@ function mapServiceItem(row: {
     visual: inferVisual(row.imageUrl),
     imageUrl: row.imageUrl || undefined,
     description: row.description || undefined,
-    specs: Array.isArray(row.specs) && row.specs.length > 0
-      ? (row.specs as { label: string; value: string }[])
-      : undefined,
+    specs:
+      Array.isArray(row.specs) && row.specs.length > 0
+        ? (row.specs as { label: string; value: string }[])
+        : undefined,
   };
 }
 
@@ -166,7 +171,9 @@ function mapProduct(row: {
     sku: row.sku,
     name: row.name,
     brand: (row.brand || "Dell") as ProductItem["brand"],
-    productType: (row.productType === "Linh kiện" ? "Linh kiện" : "Laptop") as ProductItem["productType"],
+    productType: (row.productType === "Linh kiện"
+      ? "Linh kiện"
+      : "Laptop") as ProductItem["productType"],
     useCase: (row.useCase || "Văn phòng") as ProductItem["useCase"],
     price: Number(row.price || 0),
     oldPrice: row.oldPrice ?? undefined,
@@ -216,140 +223,159 @@ function mapBlogPost(row: {
 }
 
 export async function getActiveServices(): Promise<ServiceItem[]> {
-  try {
-    const rows = await prisma.service.findMany({
-      where: { active: true },
-      orderBy: [{ sortOrder: "asc" }, { createdAt: "desc" }],
-      include: {
-        items: {
-          where: { active: true },
-          orderBy: [{ sortOrder: "asc" }, { createdAt: "asc" }],
-        },
+  const rows = await prisma.service.findMany({
+    where: { active: true },
+    orderBy: [{ sortOrder: "asc" }, { createdAt: "desc" }],
+    include: {
+      items: {
+        where: { active: true },
+        orderBy: [{ sortOrder: "asc" }, { createdAt: "asc" }],
       },
-    });
-    return rows.map(mapService);
-  } catch (err) {
-    console.error("getActiveServices fallback:", err);
-    return SERVICES;
-  }
+    },
+  });
+  return rows.map(mapService);
 }
 
 export async function getServiceBySlug(slug: string): Promise<ServiceItem | null> {
-  try {
-    const row = await prisma.service.findFirst({
-      where: { slug, active: true },
-      include: {
-        items: {
-          where: { active: true },
-          orderBy: [{ sortOrder: "asc" }, { createdAt: "asc" }],
-        },
+  const row = await prisma.service.findFirst({
+    where: { slug, active: true },
+    include: {
+      items: {
+        where: { active: true },
+        orderBy: [{ sortOrder: "asc" }, { createdAt: "asc" }],
       },
-    });
-    return row ? mapService(row) : null;
-  } catch (err) {
-    console.error("getServiceBySlug fallback:", err);
-    return SERVICES.find((s) => s.slug === slug) ?? null;
-  }
+    },
+  });
+  return row ? mapService(row) : null;
 }
 
 export async function getServiceSkuBySlug(
   slug: string
 ): Promise<{ service: ServiceItem; sku: ServiceSku } | null> {
-  try {
-    const item = await prisma.serviceItem.findFirst({
-      where: { slug, active: true },
-      include: {
-        service: {
-          include: {
-            items: {
-              where: { active: true },
-              orderBy: [{ sortOrder: "asc" }, { createdAt: "asc" }],
-            },
+  const item = await prisma.serviceItem.findFirst({
+    where: { slug, active: true },
+    include: {
+      service: {
+        include: {
+          items: {
+            where: { active: true },
+            orderBy: [{ sortOrder: "asc" }, { createdAt: "asc" }],
           },
         },
       },
-    });
-    if (!item || !item.service) return null;
-    return {
-      service: mapService(item.service),
-      sku: mapServiceItem(item),
-    };
-  } catch (err) {
-    console.error("getServiceSkuBySlug fallback:", err);
-    return findMockSku(slug);
-  }
+    },
+  });
+  if (!item || !item.service) return null;
+  return {
+    service: mapService(item.service),
+    sku: mapServiceItem(item),
+  };
 }
 
 export async function getProducts(): Promise<ProductItem[]> {
-  try {
-    const rows = await prisma.product.findMany({
-      orderBy: [{ sortOrder: "asc" }, { createdAt: "desc" }],
-    });
-    return rows.map(mapProduct);
-  } catch (err) {
-    console.error("getProducts fallback:", err);
-    return PRODUCTS;
-  }
+  const rows = await prisma.product.findMany({
+    orderBy: [{ sortOrder: "asc" }, { createdAt: "desc" }],
+  });
+  return rows.map(mapProduct);
 }
 
 export async function getProductBySlug(slug: string): Promise<ProductItem | null> {
-  try {
-    const row = await prisma.product.findUnique({ where: { slug } });
-    return row ? mapProduct(row) : null;
-  } catch (err) {
-    console.error("getProductBySlug fallback:", err);
-    return PRODUCTS.find((p) => p.slug === slug) ?? null;
-  }
+  const row = await prisma.product.findUnique({ where: { slug } });
+  return row ? mapProduct(row) : null;
 }
 
 export async function getPublishedBlogPosts(): Promise<BlogPost[]> {
-  try {
-    const rows = await prisma.blogPost.findMany({
-      where: { published: true },
-      orderBy: [{ date: "desc" }, { createdAt: "desc" }],
-    });
-    return rows.map(mapBlogPost);
-  } catch (err) {
-    console.error("getPublishedBlogPosts fallback:", err);
-    return BLOG_POSTS;
-  }
+  const rows = await prisma.blogPost.findMany({
+    where: { published: true },
+    orderBy: [{ date: "desc" }, { createdAt: "desc" }],
+  });
+  return rows.map(mapBlogPost);
 }
 
 export async function getBlogPostBySlug(slug: string): Promise<BlogPost | null> {
-  try {
-    const row = await prisma.blogPost.findFirst({
-      where: { slug, published: true },
-    });
-    return row ? mapBlogPost(row) : null;
-  } catch (err) {
-    console.error("getBlogPostBySlug fallback:", err);
-    return BLOG_POSTS.find((b) => b.slug === slug) ?? null;
-  }
+  const row = await prisma.blogPost.findFirst({
+    where: { slug, published: true },
+  });
+  return row ? mapBlogPost(row) : null;
 }
 
-export async function getStoreInfo() {
+export async function getPricingGroups(): Promise<PriceGroup[]> {
+  const rows = await prisma.pricingGroup.findMany({
+    orderBy: [{ sortOrder: "asc" }, { code: "asc" }],
+  });
+  return rows.map((r) => ({
+    code: r.code,
+    title: r.title,
+    rows: Array.isArray(r.rows) ? (r.rows as unknown as PriceRow[]) : [],
+  }));
+}
+
+export async function getStoreInfo(): Promise<StoreInfo> {
   try {
     const row = await prisma.siteSetting.findUnique({
       where: { id: "default" },
     });
-    if (!row) return STORE_INFO;
+    if (!row) return DEFAULT_STORE_INFO;
     return {
-      ...STORE_INFO,
-      brand: row.brand || STORE_INFO.brand,
-      fullName: row.fullName || STORE_INFO.fullName,
-      tagline: row.tagline || STORE_INFO.tagline,
-      hotlineDisplay: row.hotlineDisplay || STORE_INFO.hotlineDisplay,
-      hotlineRaw: row.hotlineRaw || STORE_INFO.hotlineRaw,
-      zaloUrl: row.zaloUrl || STORE_INFO.zaloUrl,
-      email: row.email || STORE_INFO.email,
-      facebookUrl: row.facebookUrl || STORE_INFO.facebookUrl,
-      facebookHandle: row.facebookHandle || STORE_INFO.facebookHandle,
-      address: row.address || STORE_INFO.address,
-      shortAddress: row.shortAddress || STORE_INFO.shortAddress,
-      hoursWeekday: row.hoursWeekday || STORE_INFO.hoursWeekday,
-      hoursWeekend: row.hoursWeekend || STORE_INFO.hoursWeekend,
+      ...DEFAULT_STORE_INFO,
+      brand: row.brand || DEFAULT_STORE_INFO.brand,
+      fullName: row.fullName || DEFAULT_STORE_INFO.fullName,
+      tagline: row.tagline || DEFAULT_STORE_INFO.tagline,
+      hotlineDisplay: row.hotlineDisplay || DEFAULT_STORE_INFO.hotlineDisplay,
+      hotlineRaw: row.hotlineRaw || DEFAULT_STORE_INFO.hotlineRaw,
+      zaloUrl: row.zaloUrl || DEFAULT_STORE_INFO.zaloUrl,
+      email: row.email || DEFAULT_STORE_INFO.email,
+      facebookUrl: row.facebookUrl || DEFAULT_STORE_INFO.facebookUrl,
+      facebookHandle: row.facebookHandle || DEFAULT_STORE_INFO.facebookHandle,
+      mapsUrl: row.mapsUrl || DEFAULT_STORE_INFO.mapsUrl,
+      mapsEmbedUrl: row.mapsEmbedUrl || DEFAULT_STORE_INFO.mapsEmbedUrl,
+      address: row.address || DEFAULT_STORE_INFO.address,
+      shortAddress: row.shortAddress || DEFAULT_STORE_INFO.shortAddress,
+      hoursWeekday: row.hoursWeekday || DEFAULT_STORE_INFO.hoursWeekday,
+      hoursWeekend: row.hoursWeekend || DEFAULT_STORE_INFO.hoursWeekend,
     };
   } catch {
-    return STORE_INFO;
+    return DEFAULT_STORE_INFO;
+  }
+}
+
+export async function getReviews(): Promise<ReviewItem[]> {
+  try {
+    const row = await prisma.siteSetting.findUnique({
+      where: { id: "default" },
+      select: { reviews: true },
+    });
+    if (!row || !Array.isArray(row.reviews)) return [];
+    return row.reviews as unknown as ReviewItem[];
+  } catch {
+    return [];
+  }
+}
+
+export async function getMediaAssets(): Promise<MediaAssetItem[]> {
+  const rows = await prisma.mediaAsset.findMany({
+    orderBy: { createdAt: "desc" },
+  });
+  return rows.map((r) => ({
+    id: r.id,
+    label: r.label,
+    url: r.url,
+    provider: r.provider,
+  }));
+}
+
+export async function getMediaUrlMap(): Promise<Record<string, string>> {
+  try {
+    const rows = await prisma.mediaAsset.findMany({
+      where: { localPath: { not: null } },
+      select: { localPath: true, url: true },
+    });
+    const map: Record<string, string> = {};
+    for (const r of rows) {
+      if (r.localPath) map[r.localPath] = r.url;
+    }
+    return map;
+  } catch {
+    return {};
   }
 }
