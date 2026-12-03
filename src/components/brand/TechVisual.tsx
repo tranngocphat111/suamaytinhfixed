@@ -77,10 +77,12 @@ export function TechVisual({
         <img
           src={src}
           alt={label || "FIXED Studio"}
-          className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-105"
+          loading="lazy"
+          decoding="async"
+          className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.03]"
         />
         {code && (
-          <span className="absolute top-3 left-3 border border-foreground/15 bg-card/90 px-2.5 py-1 font-mono text-[11px] font-semibold uppercase tracking-[0.12em] text-foreground backdrop-blur-sm">
+          <span className="absolute top-3 left-3 border border-foreground/15 bg-card/95 px-2.5 py-1 font-mono text-[11px] font-semibold uppercase tracking-[0.12em] text-foreground">
             {code}
           </span>
         )}

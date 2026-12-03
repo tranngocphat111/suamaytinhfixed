@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { revalidateTag } from "next/cache";
 import { getAdminSession } from "@/lib/auth";
 import { uploadImageFile } from "@/lib/storage";
 import { prisma } from "@/lib/prisma";
@@ -48,6 +49,7 @@ export async function POST(request: Request) {
           provider: result.provider,
         },
       });
+      revalidateTag("media", { expire: 0 });
     } catch {
       // non-fatal
     }

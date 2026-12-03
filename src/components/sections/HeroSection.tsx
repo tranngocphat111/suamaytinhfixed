@@ -1,8 +1,8 @@
 "use client";
 
-import React, { useRef } from "react";
+import React from "react";
 import Link from "next/link";
-import { motion, useScroll, useTransform } from "framer-motion";
+import { motion } from "framer-motion";
 import {
   ArrowRight,
   MessageCircle,
@@ -19,25 +19,12 @@ export function HeroSection({
   storeInfo?: StoreInfo;
 }) {
   const STORE_INFO = storeInfo;
-  const sectionRef = useRef<HTMLElement>(null);
-  const { scrollYProgress } = useScroll({
-    target: sectionRef,
-    offset: ["start start", "end start"],
-  });
-
-  // Subtle depth parallax on scroll — refined, non-gimmicky
-  const watermarkY = useTransform(scrollYProgress, [0, 1], [0, 90]);
-  const imageY = useTransform(scrollYProgress, [0, 1], [0, -32]);
 
   return (
-    <section
-      ref={sectionRef}
-      className="relative overflow-hidden border-b border-card-border bg-background engineering-grid pt-28 pb-16 sm:pt-36 sm:pb-20"
-    >
-      {/* Subtle Oversized Watermark Typography with gentle scroll parallax */}
-      <motion.div
+    <section className="relative overflow-hidden border-b border-card-border bg-background engineering-grid pt-28 pb-16 sm:pt-36 sm:pb-20">
+      {/* Subtle Oversized Watermark Typography */}
+      <div
         aria-hidden="true"
-        style={{ y: watermarkY }}
         className="pointer-events-none absolute inset-x-0 top-14 flex justify-center overflow-hidden select-none sm:top-10"
       >
         <span
@@ -46,7 +33,7 @@ export function HeroSection({
         >
           FIXED
         </span>
-      </motion.div>
+      </div>
 
       <div className="relative z-10 mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         <div className="grid grid-cols-1 items-center gap-12 lg:grid-cols-12">
@@ -56,7 +43,7 @@ export function HeroSection({
               initial={{ opacity: 0, y: 14 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.5, ease: EDITORIAL_EASE }}
-              className="inline-flex items-center gap-2.5 rounded-full border border-foreground/15 bg-card/90 px-4 py-1.5 backdrop-blur-sm"
+              className="inline-flex items-center gap-2.5 rounded-full border border-foreground/15 bg-card px-4 py-1.5"
             >
               <span className="relative flex h-2 w-2">
                 <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-75" />
@@ -133,7 +120,7 @@ export function HeroSection({
                 href={STORE_INFO.zaloUrl}
                 target="_blank"
                 rel="noreferrer"
-                className="inline-flex items-center gap-2 rounded-full border border-foreground/25 bg-card/85 px-6 py-3.5 text-xs font-semibold uppercase tracking-[0.12em] text-foreground backdrop-blur-sm transition-colors duration-200 hover:border-foreground hover:bg-card"
+                className="inline-flex items-center gap-2 rounded-full border border-foreground/25 bg-card px-6 py-3.5 text-xs font-semibold uppercase tracking-[0.12em] text-foreground transition-colors duration-200 hover:border-foreground"
               >
                 <MessageCircle className="h-4 w-4" />
                 <span>Nhắn Zalo 5 phút</span>
@@ -148,12 +135,11 @@ export function HeroSection({
             </motion.div>
           </div>
 
-          {/* Right Studio Hardware Visual with gentle parallax */}
+          {/* Right Studio Hardware Visual */}
           <motion.div
-            initial={{ opacity: 0, y: 24, scale: 0.985 }}
-            animate={{ opacity: 1, y: 0, scale: 1 }}
-            transition={{ duration: 0.75, delay: 0.14, ease: EDITORIAL_EASE }}
-            style={{ y: imageY }}
+            initial={{ opacity: 0, y: 18 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.55, delay: 0.1, ease: EDITORIAL_EASE }}
             className="lg:col-span-6"
           >
             <div className="group relative border border-card-border bg-card p-3 sm:p-4">
@@ -167,12 +153,13 @@ export function HeroSection({
                 <img
                   src="/images/hero-laptop.jpg"
                   alt="Sửa chữa & nâng cấp laptop chuyên sâu tại Fixed"
-                  className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-105"
+                  decoding="async"
+                  className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.03]"
                 />
-                <div className="absolute top-3 left-3 border border-foreground/15 bg-card/90 px-3 py-1 font-mono text-[11px] font-semibold uppercase tracking-[0.12em] text-foreground backdrop-blur-sm">
+                <div className="absolute top-3 left-3 border border-foreground/15 bg-card/95 px-3 py-1 font-mono text-[11px] font-semibold uppercase tracking-[0.12em] text-foreground">
                   FIXED LAB · TÂN SƠN NHÌ
                 </div>
-                <div className="absolute right-3 bottom-3 border border-foreground/15 bg-card/92 px-3 py-1.5 font-mono text-[11px] tracking-[0.08em] text-foreground backdrop-blur-sm">
+                <div className="absolute right-3 bottom-3 border border-foreground/15 bg-card/95 px-3 py-1.5 font-mono text-[11px] tracking-[0.08em] text-foreground">
                   KIỂM TRA: <span className="font-bold text-price">0 VNĐ</span>{" "}
                   · BH: <span className="font-bold">3–36 THÁNG</span>
                 </div>

@@ -170,7 +170,7 @@ export function Navbar({
           hidden && !mobileOpen ? "-translate-y-full" : "translate-y-0"
         } ${
           scrolled || mobileOpen
-            ? "border-b border-card-border bg-background/92 py-3 backdrop-blur-md"
+            ? "border-b border-card-border bg-background/97 py-3"
             : "border-b border-transparent bg-transparent py-4"
         }`}
       >

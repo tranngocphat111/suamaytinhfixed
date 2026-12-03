@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { revalidatePath } from "next/cache";
+import { revalidatePath, revalidateTag } from "next/cache";
 import { prisma } from "@/lib/prisma";
 import { getAdminSession } from "@/lib/auth";
 import { slugifyVi } from "@/lib/types";
@@ -64,6 +64,7 @@ export async function POST(request: Request) {
       },
     });
 
+    revalidateTag("services", { expire: 0 });
     revalidatePath("/dich-vu");
     revalidatePath(`/dich-vu/${created.service.slug}`);
     revalidatePath(`/dich-vu/${created.slug}`);

@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { revalidatePath } from "next/cache";
+import { revalidatePath, revalidateTag } from "next/cache";
 import { prisma } from "@/lib/prisma";
 import { getAdminSession } from "@/lib/auth";
 
@@ -38,6 +38,7 @@ export async function PATCH(
       },
     });
 
+    revalidateTag("products", { expire: 0 });
     revalidatePath("/");
     revalidatePath("/san-pham");
     revalidatePath(`/san-pham/${updated.slug}`);
@@ -58,6 +59,7 @@ export async function DELETE(
   const { id } = await params;
   try {
     await prisma.product.delete({ where: { id } });
+    revalidateTag("products", { expire: 0 });
     revalidatePath("/");
     revalidatePath("/san-pham");
     return NextResponse.json({ ok: true });

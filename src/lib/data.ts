@@ -1,3 +1,4 @@
+import { unstable_cache } from "next/cache";
 import { prisma } from "@/lib/prisma";
 import {
   DEFAULT_STORE_INFO,
@@ -12,6 +13,17 @@ import {
   type StoreInfo,
 } from "@/lib/types";
 import type { VisualType } from "@/components/brand/TechVisual";
+
+export const CACHE_TAGS = {
+  services: "services",
+  products: "products",
+  blog: "blog",
+  pricing: "pricing",
+  settings: "settings",
+  media: "media",
+} as const;
+
+const CACHE_TTL = 300; // 5 minutes safety net; Admin edits revalidate immediately with { expire: 0 }
 
 const URL_TO_VISUAL: Record<string, VisualType> = {
   "/images/hero-laptop.jpg": "hero-laptop",
@@ -222,99 +234,102 @@ function mapBlogPost(row: {
   };
 }
 
-export async function getActiveServices(): Promise<ServiceItem[]> {
-  const rows = await prisma.service.findMany({
-    where: { active: true },
-    orderBy: [{ sortOrder: "asc" }, { createdAt: "desc" }],
-    include: {
-      items: {
-        where: { active: true },
-        orderBy: [{ sortOrder: "asc" }, { createdAt: "asc" }],
+export const getActiveServices = unstable_cache(
+  async (): Promise<ServiceItem[]> => {
+    const rows = await prisma.service.findMany({
+      where: { active: true },
+      orderBy: [{ sortOrder: "asc" }, { createdAt: "desc" }],
+      include: {
+        items: {
+          where: { active: true },
+          orderBy: [{ sortOrder: "asc" }, { createdAt: "asc" }],
+        },
       },
-    },
-  });
-  return rows.map(mapService);
-}
+    });
+    return rows.map(mapService);
+  },
+  ["fixed-active-services"],
+  { tags: [CACHE_TAGS.services], revalidate: CACHE_TTL }
+);
 
 export async function getServiceBySlug(slug: string): Promise<ServiceItem | null> {
-  const row = await prisma.service.findFirst({
-    where: { slug, active: true },
-    include: {
-      items: {
-        where: { active: true },
-        orderBy: [{ sortOrder: "asc" }, { createdAt: "asc" }],
-      },
-    },
-  });
-  return row ? mapService(row) : null;
+  const all = await getActiveServices();
+  return all.find((s) => s.slug === slug) ?? null;
 }
 
 export async function getServiceSkuBySlug(
   slug: string
 ): Promise<{ service: ServiceItem; sku: ServiceSku } | null> {
-  const item = await prisma.serviceItem.findFirst({
-    where: { slug, active: true },
-    include: {
-      service: {
-        include: {
-          items: {
-            where: { active: true },
-            orderBy: [{ sortOrder: "asc" }, { createdAt: "asc" }],
-          },
-        },
-      },
-    },
-  });
-  if (!item || !item.service) return null;
-  return {
-    service: mapService(item.service),
-    sku: mapServiceItem(item),
-  };
+  const all = await getActiveServices();
+  for (const service of all) {
+    for (const sku of service.skus) {
+      if (sku.slug === slug) {
+        return { service, sku };
+      }
+    }
+  }
+  return null;
 }
 
-export async function getProducts(): Promise<ProductItem[]> {
-  const rows = await prisma.product.findMany({
-    orderBy: [{ sortOrder: "asc" }, { createdAt: "desc" }],
-  });
-  return rows.map(mapProduct);
-}
+export const getProducts = unstable_cache(
+  async (): Promise<ProductItem[]> => {
+    const rows = await prisma.product.findMany({
+      orderBy: [{ sortOrder: "asc" }, { createdAt: "desc" }],
+    });
+    return rows.map(mapProduct);
+  },
+  ["fixed-products"],
+  { tags: [CACHE_TAGS.products], revalidate: CACHE_TTL }
+);
 
 export async function getProductBySlug(slug: string): Promise<ProductItem | null> {
-  const row = await prisma.product.findUnique({ where: { slug } });
-  return row ? mapProduct(row) : null;
+  const all = await getProducts();
+  return all.find((p) => p.slug === slug) ?? null;
 }
 
-export async function getPublishedBlogPosts(): Promise<BlogPost[]> {
-  const rows = await prisma.blogPost.findMany({
-    where: { published: true },
-    orderBy: [{ date: "desc" }, { createdAt: "desc" }],
-  });
-  return rows.map(mapBlogPost);
-}
+export const getPublishedBlogPosts = unstable_cache(
+  async (): Promise<BlogPost[]> => {
+    const rows = await prisma.blogPost.findMany({
+      where: { published: true },
+      orderBy: [{ date: "desc" }, { createdAt: "desc" }],
+    });
+    return rows.map(mapBlogPost);
+  },
+  ["fixed-blog-posts"],
+  { tags: [CACHE_TAGS.blog], revalidate: CACHE_TTL }
+);
 
 export async function getBlogPostBySlug(slug: string): Promise<BlogPost | null> {
-  const row = await prisma.blogPost.findFirst({
-    where: { slug, published: true },
-  });
-  return row ? mapBlogPost(row) : null;
+  const all = await getPublishedBlogPosts();
+  return all.find((b) => b.slug === slug) ?? null;
 }
 
-export async function getPricingGroups(): Promise<PriceGroup[]> {
-  const rows = await prisma.pricingGroup.findMany({
-    orderBy: [{ sortOrder: "asc" }, { code: "asc" }],
-  });
-  return rows.map((r) => ({
-    code: r.code,
-    title: r.title,
-    rows: Array.isArray(r.rows) ? (r.rows as unknown as PriceRow[]) : [],
-  }));
-}
+export const getPricingGroups = unstable_cache(
+  async (): Promise<PriceGroup[]> => {
+    const rows = await prisma.pricingGroup.findMany({
+      orderBy: [{ sortOrder: "asc" }, { code: "asc" }],
+    });
+    return rows.map((r) => ({
+      code: r.code,
+      title: r.title,
+      rows: Array.isArray(r.rows) ? (r.rows as unknown as PriceRow[]) : [],
+    }));
+  },
+  ["fixed-pricing-groups"],
+  { tags: [CACHE_TAGS.pricing], revalidate: CACHE_TTL }
+);
+
+const getSiteSettingCached = unstable_cache(
+  async () => {
+    return prisma.siteSetting.findUnique({ where: { id: "default" } });
+  },
+  ["fixed-site-setting"],
+  { tags: [CACHE_TAGS.settings], revalidate: CACHE_TTL }
+);
 
 export async function getStoreInfo(): Promise<StoreInfo> {
   try {
-    const row = await prisma.siteSetting.findUnique({
-      where: { id: "default" },
-    });
+    const row = await getSiteSettingCached();
     if (!row) return DEFAULT_STORE_INFO;
     return {
       ...DEFAULT_STORE_INFO,
@@ -341,10 +356,7 @@ export async function getStoreInfo(): Promise<StoreInfo> {
 
 export async function getReviews(): Promise<ReviewItem[]> {
   try {
-    const row = await prisma.siteSetting.findUnique({
-      where: { id: "default" },
-      select: { reviews: true },
-    });
+    const row = await getSiteSettingCached();
     if (!row || !Array.isArray(row.reviews)) return [];
     return row.reviews as unknown as ReviewItem[];
   } catch {
@@ -352,30 +364,38 @@ export async function getReviews(): Promise<ReviewItem[]> {
   }
 }
 
-export async function getMediaAssets(): Promise<MediaAssetItem[]> {
-  const rows = await prisma.mediaAsset.findMany({
-    orderBy: { createdAt: "desc" },
-  });
-  return rows.map((r) => ({
-    id: r.id,
-    label: r.label,
-    url: r.url,
-    provider: r.provider,
-  }));
-}
-
-export async function getMediaUrlMap(): Promise<Record<string, string>> {
-  try {
+export const getMediaAssets = unstable_cache(
+  async (): Promise<MediaAssetItem[]> => {
     const rows = await prisma.mediaAsset.findMany({
-      where: { localPath: { not: null } },
-      select: { localPath: true, url: true },
+      orderBy: { createdAt: "desc" },
     });
-    const map: Record<string, string> = {};
-    for (const r of rows) {
-      if (r.localPath) map[r.localPath] = r.url;
+    return rows.map((r) => ({
+      id: r.id,
+      label: r.label,
+      url: r.url,
+      provider: r.provider,
+    }));
+  },
+  ["fixed-media-assets"],
+  { tags: [CACHE_TAGS.media], revalidate: CACHE_TTL }
+);
+
+export const getMediaUrlMap = unstable_cache(
+  async (): Promise<Record<string, string>> => {
+    try {
+      const rows = await prisma.mediaAsset.findMany({
+        where: { localPath: { not: null } },
+        select: { localPath: true, url: true },
+      });
+      const map: Record<string, string> = {};
+      for (const r of rows) {
+        if (r.localPath) map[r.localPath] = r.url;
+      }
+      return map;
+    } catch {
+      return {};
     }
-    return map;
-  } catch {
-    return {};
-  }
-}
+  },
+  ["fixed-media-url-map"],
+  { tags: [CACHE_TAGS.media], revalidate: CACHE_TTL }
+);

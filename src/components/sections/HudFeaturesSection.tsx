@@ -26,11 +26,9 @@ export function HudFeaturesSection() {
           {/* Left: Smart-Drone HUD Technical Graphic */}
           <Reveal className="lg:col-span-6">
             <div className="relative mx-auto flex aspect-square max-w-lg items-center justify-center overflow-hidden border border-card-border bg-stage p-6 sm:p-10">
-              {/* Slow architectural rotating dashed HUD ring */}
-              <motion.svg
+              {/* Static architectural dashed HUD ring (zero 60fps GPU drain) */}
+              <svg
                 viewBox="0 0 400 400"
-                animate={{ rotate: 360 }}
-                transition={{ duration: 60, repeat: Infinity, ease: "linear" }}
                 className="pointer-events-none absolute inset-0 h-full w-full text-foreground/15"
                 fill="none"
                 aria-hidden="true"
@@ -43,7 +41,7 @@ export function HudFeaturesSection() {
                   strokeWidth="1"
                   strokeDasharray="4 8"
                 />
-              </motion.svg>
+              </svg>
 
               {/* Static technical crosshairs */}
               <svg
@@ -70,21 +68,23 @@ export function HudFeaturesSection() {
                 <img
                   src="/images/hud-mainboard.png"
                   alt="Kiểm tra phần cứng và mainboard chuyên sâu tại Fixed"
-                  className="h-auto w-full object-contain drop-shadow-[0_18px_28px_rgba(15,23,42,0.18)]"
+                  loading="lazy"
+                  decoding="async"
+                  className="h-auto w-full object-contain"
                 />
               </div>
 
               {/* HUD Telemetry Callouts */}
-              <div className="absolute top-3 left-3 z-20 border border-foreground/15 bg-card/90 px-2.5 py-1 font-mono text-[11px] font-semibold tracking-[0.1em] text-foreground backdrop-blur-sm">
+              <div className="absolute top-3 left-3 z-20 border border-foreground/15 bg-card/95 px-2.5 py-1 font-mono text-[11px] font-semibold tracking-[0.1em] text-foreground">
                 CHECK: 0Đ
               </div>
-              <div className="absolute top-3 right-3 z-20 border border-foreground/15 bg-card/90 px-2.5 py-1 font-mono text-[11px] font-semibold tracking-[0.1em] text-foreground backdrop-blur-sm">
+              <div className="absolute top-3 right-3 z-20 border border-foreground/15 bg-card/95 px-2.5 py-1 font-mono text-[11px] font-semibold tracking-[0.1em] text-foreground">
                 {activeFeature.telemetry}
               </div>
-              <div className="absolute bottom-3 left-3 z-20 border border-foreground/15 bg-card/90 px-2.5 py-1 font-mono text-[11px] tracking-[0.1em] text-muted backdrop-blur-sm">
+              <div className="absolute bottom-3 left-3 z-20 border border-foreground/15 bg-card/95 px-2.5 py-1 font-mono text-[11px] tracking-[0.1em] text-muted">
                 TEMP DROP: -12°C / MX-6
               </div>
-              <div className="absolute right-3 bottom-3 z-20 inline-flex items-center gap-1.5 border border-foreground/15 bg-card/90 px-2.5 py-1 font-mono text-[11px] font-semibold tracking-[0.1em] text-foreground backdrop-blur-sm">
+              <div className="absolute right-3 bottom-3 z-20 inline-flex items-center gap-1.5 border border-foreground/15 bg-card/95 px-2.5 py-1 font-mono text-[11px] font-semibold tracking-[0.1em] text-foreground">
                 <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
                 STATUS: READY
               </div>
