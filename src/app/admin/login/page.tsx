@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Lock, ArrowRight, ArrowLeft, Loader2, Eye, EyeOff } from "lucide-react";
 import { FixedLogo } from "@/components/brand/FixedLogo";
+import { fieldBorderClass, isValidEmail } from "@/lib/formValidation";
 
 const ADMIN_STORAGE_KEY = "fixed_admin_session";
 
@@ -30,6 +31,16 @@ export default function AdminLoginPage() {
   const [loading, setLoading] = useState(false);
   const [restoring, setRestoring] = useState(true);
   const [error, setError] = useState("");
+  const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
+
+  const clearFieldError = (key: string) => {
+    setFieldErrors((prev) => {
+      if (!prev[key]) return prev;
+      const next = { ...prev };
+      delete next[key];
+      return next;
+    });
+  };
 
   useEffect(() => {
     let active = true;
@@ -84,6 +95,22 @@ export default function AdminLoginPage() {
 
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
+    const errs: Record<string, string> = {};
+    if (!email.trim()) {
+      errs.email = "Vui lòng nhập tài khoản email.";
+    } else if (!isValidEmail(email)) {
+      errs.email = "Định dạng email không hợp lệ.";
+    }
+    if (!password) {
+      errs.password = "Vui lòng nhập mật khẩu.";
+    }
+    if (Object.keys(errs).length > 0) {
+      setFieldErrors(errs);
+      setError("");
+      return;
+    }
+
+    setFieldErrors({});
     setLoading(true);
     setError("");
     try {
@@ -140,31 +167,40 @@ export default function AdminLoginPage() {
           </h1>
         </div>
 
-        <form onSubmit={handleLogin} className="space-y-4">
+        <form onSubmit={handleLogin} noValidate className="space-y-4">
           <div>
             <label className="mb-1.5 block font-mono text-xs font-semibold uppercase tracking-[0.14em] text-muted">
               Tài khoản Email
             </label>
             <input
               type="email"
-              required
               value={email}
-              onChange={(e) => setEmail(e.target.value)}
+              onChange={(e) => {
+                setEmail(e.target.value);
+                clearFieldError("email");
+              }}
               placeholder="Nhập email đăng nhập..."
-              className="h-10 w-full border border-card-border bg-background px-3 text-sm text-foreground focus:border-foreground focus:outline-none"
+              className={`h-10 w-full border bg-background px-3 text-sm text-foreground focus:outline-none ${fieldBorderClass(fieldErrors.email)}`}
             />
+            {fieldErrors.email && (
+              <p className="mt-1 text-xs font-medium text-rose-600 dark:text-rose-400">
+                {fieldErrors.email}
+              </p>
+            )}
           </div>
 
           <div>
             <label className="mb-1.5 block font-mono text-xs font-semibold uppercase tracking-[0.14em] text-muted">
               Mật khẩu
             </label>
-            <div className="flex items-center border border-card-border bg-background focus-within:border-foreground">
+            <div className={`flex items-center border bg-background ${fieldBorderClass(fieldErrors.password)}`}>
               <input
                 type={showPassword ? "text" : "password"}
-                required
                 value={password}
-                onChange={(e) => setPassword(e.target.value)}
+                onChange={(e) => {
+                  setPassword(e.target.value);
+                  clearFieldError("password");
+                }}
                 placeholder="Nhập mật khẩu quản trị..."
                 className="h-10 w-full bg-transparent px-3 text-sm text-foreground focus:outline-none"
               />
@@ -182,6 +218,11 @@ export default function AdminLoginPage() {
                 )}
               </button>
             </div>
+            {fieldErrors.password && (
+              <p className="mt-1 text-xs font-medium text-rose-600 dark:text-rose-400">
+                {fieldErrors.password}
+              </p>
+            )}
           </div>
 
           {error && (

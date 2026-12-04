@@ -2,6 +2,12 @@
 
 import React, { useEffect, useState } from "react";
 import { Save, Check, Loader2, Mail, Send } from "lucide-react";
+import {
+  fieldBorderClass,
+  isValidEmail,
+  isValidEmailList,
+  isValidHttpUrl,
+} from "@/lib/formValidation";
 
 export default function AdminSettingsPage() {
   const [loading, setLoading] = useState(true);
@@ -9,6 +15,44 @@ export default function AdminSettingsPage() {
   const [saved, setSaved] = useState(false);
   const [testingMail, setTestingMail] = useState(false);
   const [mailMsg, setMailMsg] = useState<{ type: "ok" | "err"; text: string } | null>(null);
+  const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
+
+  const clearFieldError = (key: string) => {
+    setFieldErrors((prev) => {
+      if (!prev[key]) return prev;
+      const next = { ...prev };
+      delete next[key];
+      return next;
+    });
+  };
+
+  const validateSettings = () => {
+    const errs: Record<string, string> = {};
+    if (!form.fullName.trim()) {
+      errs.fullName = "Vui lòng nhập tên cửa hàng.";
+    }
+    if (!form.hotlineDisplay.trim()) {
+      errs.hotlineDisplay = "Vui lòng nhập số Hotline hiển thị.";
+    }
+    if (form.email.trim() && !isValidEmail(form.email)) {
+      errs.email = "Định dạng email liên hệ không hợp lệ.";
+    }
+    if (form.zaloUrl.trim() && !isValidHttpUrl(form.zaloUrl)) {
+      errs.zaloUrl = "Đường dẫn Zalo cần bắt đầu bằng https:// hoặc http://";
+    }
+    if (form.facebookUrl.trim() && !isValidHttpUrl(form.facebookUrl)) {
+      errs.facebookUrl = "Đường dẫn Facebook cần bắt đầu bằng https:// hoặc http://";
+    }
+    if (form.notifyEnabled) {
+      if (!form.notifyEmail.trim()) {
+        errs.notifyEmail = "Vui lòng nhập email nhận thông báo khi có khách đặt lịch.";
+      } else if (!isValidEmailList(form.notifyEmail)) {
+        errs.notifyEmail = "Có địa chỉ email chưa đúng định dạng (ngăn cách nhiều email bằng dấu phẩy).";
+      }
+    }
+    setFieldErrors(errs);
+    return Object.keys(errs).length === 0;
+  };
 
   const [form, setForm] = useState({
     fullName: "",
@@ -51,6 +95,7 @@ export default function AdminSettingsPage() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (!validateSettings()) return;
     setSaving(true);
     setMailMsg(null);
     try {
@@ -69,6 +114,20 @@ export default function AdminSettingsPage() {
   };
 
   const handleTestEmail = async () => {
+    if (!form.notifyEmail.trim()) {
+      setFieldErrors((prev) => ({
+        ...prev,
+        notifyEmail: "Vui lòng nhập địa chỉ email nhận thông báo trước khi gửi thử.",
+      }));
+      return;
+    }
+    if (!isValidEmailList(form.notifyEmail)) {
+      setFieldErrors((prev) => ({
+        ...prev,
+        notifyEmail: "Địa chỉ email nhận thông báo chưa đúng định dạng.",
+      }));
+      return;
+    }
     setTestingMail(true);
     setMailMsg(null);
     try {
@@ -122,7 +181,7 @@ export default function AdminSettingsPage() {
         </p>
       </div>
 
-      <form onSubmit={handleSubmit} className="space-y-6">
+      <form onSubmit={handleSubmit} noValidate className="space-y-6">
         {/* Card 1: Thông tin cửa hàng */}
         <div className="space-y-5 border border-card-border bg-card p-6">
           <div className="border-b border-card-border pb-3">
@@ -134,14 +193,22 @@ export default function AdminSettingsPage() {
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <div>
               <label className="mb-1.5 block font-mono text-xs uppercase tracking-wider text-muted">
-                Tên cửa hàng
+                Tên cửa hàng *
               </label>
               <input
                 type="text"
                 value={form.fullName}
-                onChange={(e) => setForm({ ...form, fullName: e.target.value })}
-                className="h-10 w-full border border-card-border bg-background px-3 text-sm focus:border-foreground focus:outline-none"
+                onChange={(e) => {
+                  setForm({ ...form, fullName: e.target.value });
+                  clearFieldError("fullName");
+                }}
+                className={`h-10 w-full border bg-background px-3 text-sm focus:outline-none ${fieldBorderClass(fieldErrors.fullName)}`}
               />
+              {fieldErrors.fullName && (
+                <p className="mt-1 text-xs font-medium text-rose-600 dark:text-rose-400">
+                  {fieldErrors.fullName}
+                </p>
+              )}
             </div>
 
             <div>
@@ -158,16 +225,22 @@ export default function AdminSettingsPage() {
 
             <div>
               <label className="mb-1.5 block font-mono text-xs uppercase tracking-wider text-muted">
-                Số Hotline hiển thị
+                Số Hotline hiển thị *
               </label>
               <input
                 type="text"
                 value={form.hotlineDisplay}
-                onChange={(e) =>
-                  setForm({ ...form, hotlineDisplay: e.target.value })
-                }
-                className="h-10 w-full border border-card-border bg-background px-3 font-mono text-sm focus:border-foreground focus:outline-none"
+                onChange={(e) => {
+                  setForm({ ...form, hotlineDisplay: e.target.value });
+                  clearFieldError("hotlineDisplay");
+                }}
+                className={`h-10 w-full border bg-background px-3 font-mono text-sm focus:outline-none ${fieldBorderClass(fieldErrors.hotlineDisplay)}`}
               />
+              {fieldErrors.hotlineDisplay && (
+                <p className="mt-1 text-xs font-medium text-rose-600 dark:text-rose-400">
+                  {fieldErrors.hotlineDisplay}
+                </p>
+              )}
             </div>
 
             <div>
@@ -177,9 +250,17 @@ export default function AdminSettingsPage() {
               <input
                 type="email"
                 value={form.email}
-                onChange={(e) => setForm({ ...form, email: e.target.value })}
-                className="h-10 w-full border border-card-border bg-background px-3 text-sm focus:border-foreground focus:outline-none"
+                onChange={(e) => {
+                  setForm({ ...form, email: e.target.value });
+                  clearFieldError("email");
+                }}
+                className={`h-10 w-full border bg-background px-3 text-sm focus:outline-none ${fieldBorderClass(fieldErrors.email)}`}
               />
+              {fieldErrors.email && (
+                <p className="mt-1 text-xs font-medium text-rose-600 dark:text-rose-400">
+                  {fieldErrors.email}
+                </p>
+              )}
             </div>
 
             <div className="sm:col-span-2">
@@ -229,9 +310,17 @@ export default function AdminSettingsPage() {
               <input
                 type="url"
                 value={form.zaloUrl}
-                onChange={(e) => setForm({ ...form, zaloUrl: e.target.value })}
-                className="h-10 w-full border border-card-border bg-background px-3 font-mono text-xs focus:border-foreground focus:outline-none"
+                onChange={(e) => {
+                  setForm({ ...form, zaloUrl: e.target.value });
+                  clearFieldError("zaloUrl");
+                }}
+                className={`h-10 w-full border bg-background px-3 font-mono text-xs focus:outline-none ${fieldBorderClass(fieldErrors.zaloUrl)}`}
               />
+              {fieldErrors.zaloUrl && (
+                <p className="mt-1 text-xs font-medium text-rose-600 dark:text-rose-400">
+                  {fieldErrors.zaloUrl}
+                </p>
+              )}
             </div>
 
             <div>
@@ -241,11 +330,17 @@ export default function AdminSettingsPage() {
               <input
                 type="url"
                 value={form.facebookUrl}
-                onChange={(e) =>
-                  setForm({ ...form, facebookUrl: e.target.value })
-                }
-                className="h-10 w-full border border-card-border bg-background px-3 font-mono text-xs focus:border-foreground focus:outline-none"
+                onChange={(e) => {
+                  setForm({ ...form, facebookUrl: e.target.value });
+                  clearFieldError("facebookUrl");
+                }}
+                className={`h-10 w-full border bg-background px-3 font-mono text-xs focus:outline-none ${fieldBorderClass(fieldErrors.facebookUrl)}`}
               />
+              {fieldErrors.facebookUrl && (
+                <p className="mt-1 text-xs font-medium text-rose-600 dark:text-rose-400">
+                  {fieldErrors.facebookUrl}
+                </p>
+              )}
             </div>
           </div>
         </div>
@@ -295,12 +390,18 @@ export default function AdminSettingsPage() {
             <input
               type="text"
               value={form.notifyEmail}
-              onChange={(e) =>
-                setForm({ ...form, notifyEmail: e.target.value })
-              }
+              onChange={(e) => {
+                setForm({ ...form, notifyEmail: e.target.value });
+                clearFieldError("notifyEmail");
+              }}
               placeholder="VD: sualaptopfixed@gmail.com"
-              className="h-11 w-full border border-card-border bg-background px-3.5 font-mono text-sm focus:border-foreground focus:outline-none"
+              className={`h-11 w-full border bg-background px-3.5 font-mono text-sm focus:outline-none ${fieldBorderClass(fieldErrors.notifyEmail)}`}
             />
+            {fieldErrors.notifyEmail && (
+              <p className="mt-1 text-xs font-medium text-rose-600 dark:text-rose-400">
+                {fieldErrors.notifyEmail}
+              </p>
+            )}
             <p className="mt-1.5 text-xs text-muted">
               Muốn gửi đồng thời cho nhiều người, bạn chỉ cần nhập cách nhau bằng
               dấu phẩy (VD: <code>chu@gmail.com, kythuat@gmail.com</code>).

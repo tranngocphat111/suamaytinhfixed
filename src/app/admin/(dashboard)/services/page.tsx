@@ -24,6 +24,7 @@ import {
 } from "@/components/admin/BulkSelectBar";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { CustomSelect } from "@/components/ui/CustomSelect";
+import { fieldBorderClass } from "@/lib/formValidation";
 
 interface AdminSku {
   id: string;
@@ -157,6 +158,16 @@ export default function AdminServicesPage() {
   const [deleteTarget, setDeleteTarget] = useState<AdminService | null>(null);
   const [bulkDeleteMode, setBulkDeleteMode] = useState<"selected" | "all" | null>(null);
   const [deleting, setDeleting] = useState(false);
+  const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
+
+  const clearFieldError = (key: string) => {
+    setFieldErrors((prev) => {
+      if (!prev[key]) return prev;
+      const next = { ...prev };
+      delete next[key];
+      return next;
+    });
+  };
 
   // Draft states for sub-items inside modal
   const [newSku, setNewSku] = useState({
@@ -201,6 +212,7 @@ export default function AdminServicesPage() {
     setIsNew(true);
     setTab("info");
     setError("");
+    setFieldErrors({});
     setEditing({
       id: "",
       slug: "",
@@ -366,7 +378,20 @@ export default function AdminServicesPage() {
 
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!editing || !editing.title.trim()) return;
+    if (!editing) return;
+    const errs: Record<string, string> = {};
+    if (!editing.title.trim()) {
+      errs.title = "Vui lòng nhập tên dịch vụ.";
+    }
+    if (!editing.priceText.trim()) {
+      errs.priceText = "Vui lòng nhập giá hiển thị (VD: Từ 250.000đ hoặc Liên hệ).";
+    }
+    if (Object.keys(errs).length > 0) {
+      setFieldErrors(errs);
+      setTab("info");
+      return;
+    }
+    setFieldErrors({});
     setSaving(true);
     setError("");
     const payload = {
@@ -625,6 +650,7 @@ export default function AdminServicesPage() {
                       onClick={() => {
                         setIsNew(false);
                         setTab("info");
+                        setFieldErrors({});
                         setEditing({
                           ...svc,
                           brands: [...svc.brands],
@@ -672,6 +698,7 @@ export default function AdminServicesPage() {
         >
           <form
             onSubmit={handleSave}
+            noValidate
             onClick={(e) => e.stopPropagation()}
             className="flex max-h-[90vh] w-full max-w-4xl flex-col border border-card-border bg-card shadow-2xl"
           >
@@ -734,17 +761,23 @@ export default function AdminServicesPage() {
                       </label>
                       <input
                         type="text"
-                        required
                         value={editing.title}
-                        onChange={(e) =>
+                        onChange={(e) => {
                           setEditing({
                             ...editing,
                             title: e.target.value,
                             slug: isNew ? slugifyVi(e.target.value) : editing.slug,
-                          })
-                        }
-                        className="h-10 w-full border border-card-border bg-background px-3 text-sm focus:border-foreground focus:outline-none"
+                          });
+                          clearFieldError("title");
+                        }}
+                        placeholder="VD: Sửa Laptop Lấy Liền"
+                        className={`h-10 w-full border bg-background px-3 text-sm focus:outline-none ${fieldBorderClass(fieldErrors.title)}`}
                       />
+                      {fieldErrors.title && (
+                        <p className="mt-1 text-xs font-medium text-rose-600 dark:text-rose-400">
+                          {fieldErrors.title}
+                        </p>
+                      )}
                     </div>
 
                     <div>
@@ -784,16 +817,23 @@ export default function AdminServicesPage() {
 
                     <div>
                       <label className="mb-1 block font-mono text-xs uppercase text-muted">
-                        Giá hiển thị nổi bật
+                        Giá hiển thị nổi bật *
                       </label>
                       <input
                         type="text"
                         value={editing.priceText}
-                        onChange={(e) =>
-                          setEditing({ ...editing, priceText: e.target.value })
-                        }
-                        className="h-10 w-full border border-card-border bg-background px-3 font-mono text-sm font-bold text-price focus:border-foreground focus:outline-none"
+                        onChange={(e) => {
+                          setEditing({ ...editing, priceText: e.target.value });
+                          clearFieldError("priceText");
+                        }}
+                        placeholder="VD: Từ 250.000đ"
+                        className={`h-10 w-full border bg-background px-3 font-mono text-sm font-bold text-price focus:outline-none ${fieldBorderClass(fieldErrors.priceText)}`}
                       />
+                      {fieldErrors.priceText && (
+                        <p className="mt-1 text-xs font-medium text-rose-600 dark:text-rose-400">
+                          {fieldErrors.priceText}
+                        </p>
+                      )}
                     </div>
 
                     <div>

@@ -26,6 +26,7 @@ import {
 } from "@/components/admin/BulkSelectBar";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { CustomSelect } from "@/components/ui/CustomSelect";
+import { fieldBorderClass } from "@/lib/formValidation";
 
 interface AdminProduct {
   id: string;
@@ -158,6 +159,16 @@ export default function AdminProductsPage() {
   const [deleteTarget, setDeleteTarget] = useState<AdminProduct | null>(null);
   const [bulkDeleteMode, setBulkDeleteMode] = useState<"selected" | "all" | null>(null);
   const [deleting, setDeleting] = useState(false);
+  const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
+
+  const clearFieldError = (key: string) => {
+    setFieldErrors((prev) => {
+      if (!prev[key]) return prev;
+      const next = { ...prev };
+      delete next[key];
+      return next;
+    });
+  };
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -191,6 +202,7 @@ export default function AdminProductsPage() {
     setIsNew(true);
     setActiveTab("general");
     setError("");
+    setFieldErrors({});
     setEditing({
       id: "",
       slug: "",
@@ -316,7 +328,27 @@ export default function AdminProductsPage() {
 
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!editing || !editing.name.trim()) return;
+    if (!editing) return;
+    const errs: Record<string, string> = {};
+    if (!editing.name.trim()) {
+      errs.name = "Vui lòng nhập tên sản phẩm.";
+    }
+    if (!Number.isFinite(editing.price) || editing.price <= 0) {
+      errs.price = "Vui lòng nhập giá bán lớn hơn 0.";
+    }
+    if (
+      editing.oldPrice !== undefined &&
+      editing.oldPrice > 0 &&
+      editing.oldPrice <= editing.price
+    ) {
+      errs.oldPrice = "Giá gốc gạch ngang phải lớn hơn giá bán hiện tại.";
+    }
+    if (Object.keys(errs).length > 0) {
+      setFieldErrors(errs);
+      setActiveTab("general");
+      return;
+    }
+    setFieldErrors({});
     setSaving(true);
     setError("");
     const payload = {
@@ -660,6 +692,7 @@ export default function AdminProductsPage() {
         >
           <form
             onSubmit={handleSave}
+            noValidate
             onClick={(e) => e.stopPropagation()}
             className="flex max-h-[90vh] w-full max-w-4xl flex-col border border-card-border bg-card shadow-2xl"
           >
@@ -725,18 +758,23 @@ export default function AdminProductsPage() {
                       </label>
                       <input
                         type="text"
-                        required
                         value={editing.name}
-                        onChange={(e) =>
+                        onChange={(e) => {
                           setEditing({
                             ...editing,
                             name: e.target.value,
                             slug: isNew ? slugifyVi(e.target.value) : editing.slug,
-                          })
-                        }
+                          });
+                          clearFieldError("name");
+                        }}
                         placeholder="VD: Dell Latitude 5430 | Core i5-1245U | 16GB | 512GB NVMe"
-                        className="h-10 w-full border border-card-border bg-background px-3 text-sm focus:border-foreground focus:outline-none"
+                        className={`h-10 w-full border bg-background px-3 text-sm focus:outline-none ${fieldBorderClass(fieldErrors.name)}`}
                       />
+                      {fieldErrors.name && (
+                        <p className="mt-1 text-xs font-medium text-rose-600 dark:text-rose-400">
+                          {fieldErrors.name}
+                        </p>
+                      )}
                     </div>
 
                     <div>
@@ -773,16 +811,21 @@ export default function AdminProductsPage() {
                       </label>
                       <input
                         type="number"
-                        required
                         value={editing.price}
-                        onChange={(e) =>
+                        onChange={(e) => {
                           setEditing({
                             ...editing,
                             price: Number(e.target.value),
-                          })
-                        }
-                        className="h-10 w-full border border-card-border bg-background px-3 font-mono text-sm font-bold text-price focus:border-foreground focus:outline-none"
+                          });
+                          clearFieldError("price");
+                        }}
+                        className={`h-10 w-full border bg-background px-3 font-mono text-sm font-bold text-price focus:outline-none ${fieldBorderClass(fieldErrors.price)}`}
                       />
+                      {fieldErrors.price && (
+                        <p className="mt-1 text-xs font-medium text-rose-600 dark:text-rose-400">
+                          {fieldErrors.price}
+                        </p>
+                      )}
                     </div>
 
                     <div>
@@ -792,17 +835,23 @@ export default function AdminProductsPage() {
                       <input
                         type="number"
                         value={editing.oldPrice ?? ""}
-                        onChange={(e) =>
+                        onChange={(e) => {
                           setEditing({
                             ...editing,
                             oldPrice: e.target.value
                               ? Number(e.target.value)
                               : undefined,
-                          })
-                        }
+                          });
+                          clearFieldError("oldPrice");
+                        }}
                         placeholder="Để trống nếu không giảm giá"
-                        className="h-10 w-full border border-card-border bg-background px-3 font-mono text-sm focus:border-foreground focus:outline-none"
+                        className={`h-10 w-full border bg-background px-3 font-mono text-sm focus:outline-none ${fieldBorderClass(fieldErrors.oldPrice)}`}
                       />
+                      {fieldErrors.oldPrice && (
+                        <p className="mt-1 text-xs font-medium text-rose-600 dark:text-rose-400">
+                          {fieldErrors.oldPrice}
+                        </p>
+                      )}
                     </div>
 
                     <div>

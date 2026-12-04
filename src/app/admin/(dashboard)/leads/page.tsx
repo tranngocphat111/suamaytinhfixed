@@ -21,6 +21,7 @@ import {
 } from "@/components/admin/BulkSelectBar";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { CustomSelect } from "@/components/ui/CustomSelect";
+import { fieldBorderClass, isValidVnPhone } from "@/lib/formValidation";
 
 interface DbLead {
   id: string;
@@ -109,6 +110,7 @@ export default function AdminLeadsPage() {
   const [copiedTicket, setCopiedTicket] = useState(false);
 
   const [creating, setCreating] = useState(false);
+  const [formErrors, setFormErrors] = useState<Record<string, string>>({});
   const [deleteTarget, setDeleteTarget] = useState<DbLead | null>(null);
   const [bulkDeleteMode, setBulkDeleteMode] = useState<"selected" | "all" | null>(null);
   const [deleting, setDeleting] = useState(false);
@@ -263,9 +265,35 @@ export default function AdminLeadsPage() {
     setTimeout(() => setCopiedTicket(false), 2000);
   };
 
+  const clearFormError = (key: string) => {
+    setFormErrors((prev) => {
+      if (!prev[key]) return prev;
+      const next = { ...prev };
+      delete next[key];
+      return next;
+    });
+  };
+
   const handleCreateLead = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!newLead.customerName.trim() || !newLead.phone.trim()) return;
+    const errs: Record<string, string> = {};
+    if (!newLead.customerName.trim()) {
+      errs.customerName = "Vui lòng nhập tên khách hàng.";
+    }
+    if (!newLead.phone.trim()) {
+      errs.phone = "Vui lòng nhập số điện thoại khách hàng.";
+    } else if (!isValidVnPhone(newLead.phone)) {
+      errs.phone = "Số điện thoại chưa đúng định dạng (VD: 0909 450 122).";
+    }
+    if (!newLead.issue.trim()) {
+      errs.issue = "Vui lòng mô tả tình trạng máy hoặc yêu cầu sửa.";
+    }
+    if (Object.keys(errs).length > 0) {
+      setFormErrors(errs);
+      return;
+    }
+
+    setFormErrors({});
     setSaving(true);
     try {
       const res = await fetch("/api/admin/leads", {
@@ -305,7 +333,10 @@ export default function AdminLeadsPage() {
         </div>
         <button
           type="button"
-          onClick={() => setCreating(true)}
+          onClick={() => {
+            setFormErrors({});
+            setCreating(true);
+          }}
           className="inline-flex items-center gap-2 bg-primary-solid px-5 py-2.5 font-mono text-xs font-semibold uppercase tracking-[0.12em] text-primary-solid-text hover:opacity-90"
         >
           <Plus className="h-4 w-4" /> Tạo phiếu nhận máy
@@ -646,6 +677,7 @@ export default function AdminLeadsPage() {
         >
           <form
             onSubmit={handleCreateLead}
+            noValidate
             onClick={(e) => e.stopPropagation()}
             className="w-full max-w-xl border border-card-border bg-card p-6 shadow-2xl space-y-4"
           >
@@ -669,13 +701,19 @@ export default function AdminLeadsPage() {
                 </label>
                 <input
                   type="text"
-                  required
                   value={newLead.customerName}
-                  onChange={(e) =>
-                    setNewLead({ ...newLead, customerName: e.target.value })
-                  }
-                  className="h-10 w-full border border-card-border bg-background px-3 text-sm"
+                  onChange={(e) => {
+                    setNewLead({ ...newLead, customerName: e.target.value });
+                    clearFormError("customerName");
+                  }}
+                  placeholder="Nguyễn Văn A"
+                  className={`h-10 w-full border bg-background px-3 text-sm focus:outline-none ${fieldBorderClass(formErrors.customerName)}`}
                 />
+                {formErrors.customerName && (
+                  <p className="mt-1 text-xs font-medium text-rose-600 dark:text-rose-400">
+                    {formErrors.customerName}
+                  </p>
+                )}
               </div>
               <div>
                 <label className="mb-1 block font-mono text-xs uppercase text-muted">
@@ -683,13 +721,19 @@ export default function AdminLeadsPage() {
                 </label>
                 <input
                   type="tel"
-                  required
                   value={newLead.phone}
-                  onChange={(e) =>
-                    setNewLead({ ...newLead, phone: e.target.value })
-                  }
-                  className="h-10 w-full border border-card-border bg-background px-3 font-mono text-sm"
+                  onChange={(e) => {
+                    setNewLead({ ...newLead, phone: e.target.value });
+                    clearFormError("phone");
+                  }}
+                  placeholder="0909 xxx xxx"
+                  className={`h-10 w-full border bg-background px-3 font-mono text-sm focus:outline-none ${fieldBorderClass(formErrors.phone)}`}
                 />
+                {formErrors.phone && (
+                  <p className="mt-1 text-xs font-medium text-rose-600 dark:text-rose-400">
+                    {formErrors.phone}
+                  </p>
+                )}
               </div>
               <div>
                 <label className="mb-1 block font-mono text-xs uppercase text-muted">
@@ -726,14 +770,19 @@ export default function AdminLeadsPage() {
                 </label>
                 <textarea
                   rows={3}
-                  required
                   value={newLead.issue}
-                  onChange={(e) =>
-                    setNewLead({ ...newLead, issue: e.target.value })
-                  }
+                  onChange={(e) => {
+                    setNewLead({ ...newLead, issue: e.target.value });
+                    clearFormError("issue");
+                  }}
                   placeholder="VD: Dell Latitude 5420 không lên nguồn, nhận kèm sạc zin..."
-                  className="w-full border border-card-border bg-background p-3 text-sm"
+                  className={`w-full border bg-background p-3 text-sm focus:outline-none ${fieldBorderClass(formErrors.issue)}`}
                 />
+                {formErrors.issue && (
+                  <p className="mt-1 text-xs font-medium text-rose-600 dark:text-rose-400">
+                    {formErrors.issue}
+                  </p>
+                )}
               </div>
               <div className="sm:col-span-2">
                 <label className="mb-1 block font-mono text-xs uppercase text-muted">

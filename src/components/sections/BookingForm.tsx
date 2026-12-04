@@ -4,6 +4,7 @@ import React, { useState } from "react";
 import { Send, CheckCircle2, MessageCircle, Phone, Loader2 } from "lucide-react";
 import { DEFAULT_STORE_INFO, type StoreInfo } from "@/lib/types";
 import { CustomSelect } from "@/components/ui/CustomSelect";
+import { fieldBorderClass, isValidVnPhone } from "@/lib/formValidation";
 
 interface BookingFormProps {
   compact?: boolean;
@@ -31,11 +32,40 @@ export function BookingForm({
   const [issue, setIssue] = useState(defaultContext);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState("");
+  const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   const [ticketCode, setTicketCode] = useState<string | null>(null);
+
+  const clearFieldError = (key: string) => {
+    setFieldErrors((prev) => {
+      if (!prev[key]) return prev;
+      const next = { ...prev };
+      delete next[key];
+      return next;
+    });
+  };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!name.trim() || !phone.trim()) return;
+    const errs: Record<string, string> = {};
+    if (!name.trim()) {
+      errs.name = "Vui lòng nhập họ và tên của bạn.";
+    } else if (name.trim().length < 2) {
+      errs.name = "Họ và tên cần ít nhất 2 ký tự.";
+    }
+
+    if (!phone.trim()) {
+      errs.phone = "Vui lòng nhập số điện thoại hoặc Zalo để kỹ thuật viên liên hệ.";
+    } else if (!isValidVnPhone(phone)) {
+      errs.phone = "Số điện thoại chưa đúng định dạng (VD: 0909 450 122).";
+    }
+
+    if (Object.keys(errs).length > 0) {
+      setFieldErrors(errs);
+      setError("");
+      return;
+    }
+
+    setFieldErrors({});
     setSubmitting(true);
     setError("");
     try {
@@ -123,7 +153,7 @@ export function BookingForm({
         <p className="mt-1.5 text-sm leading-relaxed text-muted">{subtitle}</p>
       </div>
 
-      <form onSubmit={handleSubmit} className="space-y-4">
+      <form onSubmit={handleSubmit} noValidate className="space-y-4">
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <div>
             <label className="mb-1.5 block font-mono text-[11px] font-semibold uppercase tracking-[0.14em] text-muted">
@@ -131,12 +161,19 @@ export function BookingForm({
             </label>
             <input
               type="text"
-              required
               value={name}
-              onChange={(e) => setName(e.target.value)}
+              onChange={(e) => {
+                setName(e.target.value);
+                clearFieldError("name");
+              }}
               placeholder="Nguyễn Văn A"
-              className="h-10 w-full border border-card-border bg-background px-3 text-sm text-foreground placeholder:text-muted/60 focus:border-foreground focus:outline-none"
+              className={`h-10 w-full border bg-background px-3 text-sm text-foreground placeholder:text-muted/60 focus:outline-none ${fieldBorderClass(fieldErrors.name)}`}
             />
+            {fieldErrors.name && (
+              <p className="mt-1 text-xs font-medium text-rose-600 dark:text-rose-400">
+                {fieldErrors.name}
+              </p>
+            )}
           </div>
 
           <div>
@@ -145,12 +182,19 @@ export function BookingForm({
             </label>
             <input
               type="tel"
-              required
               value={phone}
-              onChange={(e) => setPhone(e.target.value)}
+              onChange={(e) => {
+                setPhone(e.target.value);
+                clearFieldError("phone");
+              }}
               placeholder="0909 xxx xxx"
-              className="h-10 w-full border border-card-border bg-background px-3 font-mono text-sm text-foreground placeholder:text-muted/60 focus:border-foreground focus:outline-none"
+              className={`h-10 w-full border bg-background px-3 font-mono text-sm text-foreground placeholder:text-muted/60 focus:outline-none ${fieldBorderClass(fieldErrors.phone)}`}
             />
+            {fieldErrors.phone && (
+              <p className="mt-1 text-xs font-medium text-rose-600 dark:text-rose-400">
+                {fieldErrors.phone}
+              </p>
+            )}
           </div>
         </div>
 

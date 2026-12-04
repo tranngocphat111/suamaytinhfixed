@@ -24,6 +24,7 @@ import {
   useTableSelection,
 } from "@/components/admin/BulkSelectBar";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
+import { fieldBorderClass, isValidEmail } from "@/lib/formValidation";
 
 interface StaffAccount {
   id: string;
@@ -48,6 +49,16 @@ export default function AdminUsersPage() {
   const [deleting, setDeleting] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
   const [copiedCreds, setCopiedCreds] = useState(false);
+  const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
+
+  const clearFieldError = (key: string) => {
+    setFieldErrors((prev) => {
+      if (!prev[key]) return prev;
+      const next = { ...prev };
+      delete next[key];
+      return next;
+    });
+  };
   const [form, setForm] = useState({
     name: "",
     email: "",
@@ -106,6 +117,7 @@ export default function AdminUsersPage() {
   const openCreate = () => {
     setEditingId(null);
     setError("");
+    setFieldErrors({});
     setShowPassword(true);
     setCopiedCreds(false);
     setForm({
@@ -121,6 +133,7 @@ export default function AdminUsersPage() {
   const openEdit = (u: StaffAccount) => {
     setEditingId(u.id);
     setError("");
+    setFieldErrors({});
     setShowPassword(false);
     setCopiedCreds(false);
     setForm({
@@ -135,6 +148,31 @@ export default function AdminUsersPage() {
 
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
+    const errs: Record<string, string> = {};
+    if (!form.name.trim()) {
+      errs.name = "Vui lòng nhập họ tên hiển thị.";
+    }
+    if (!form.email.trim()) {
+      errs.email = "Vui lòng nhập địa chỉ email đăng nhập.";
+    } else if (!isValidEmail(form.email)) {
+      errs.email = "Định dạng email không hợp lệ (VD: nhanvien@gmail.com).";
+    }
+    if (!editingId) {
+      if (!form.password) {
+        errs.password = "Vui lòng nhập mật khẩu đăng nhập.";
+      } else if (form.password.length < 6) {
+        errs.password = "Mật khẩu cần ít nhất 6 ký tự.";
+      }
+    } else if (form.password && form.password.length < 6) {
+      errs.password = "Mật khẩu mới cần ít nhất 6 ký tự.";
+    }
+
+    if (Object.keys(errs).length > 0) {
+      setFieldErrors(errs);
+      return;
+    }
+
+    setFieldErrors({});
     setSaving(true);
     setError("");
     try {
@@ -428,6 +466,7 @@ export default function AdminUsersPage() {
         >
           <form
             onSubmit={handleSave}
+            noValidate
             onClick={(e) => e.stopPropagation()}
             className="w-full max-w-lg border border-card-border bg-card shadow-2xl"
           >
@@ -456,12 +495,19 @@ export default function AdminUsersPage() {
                 </label>
                 <input
                   type="text"
-                  required
                   value={form.name}
-                  onChange={(e) => setForm({ ...form, name: e.target.value })}
+                  onChange={(e) => {
+                    setForm({ ...form, name: e.target.value });
+                    clearFieldError("name");
+                  }}
                   placeholder="VD: Nguyễn Văn A (CTV Content)"
-                  className="h-10 w-full border border-card-border bg-background px-3 text-sm focus:border-foreground focus:outline-none"
+                  className={`h-10 w-full border bg-background px-3 text-sm focus:outline-none ${fieldBorderClass(fieldErrors.name)}`}
                 />
+                {fieldErrors.name && (
+                  <p className="mt-1 text-xs font-medium text-rose-600 dark:text-rose-400">
+                    {fieldErrors.name}
+                  </p>
+                )}
               </div>
 
               <div>
@@ -470,12 +516,19 @@ export default function AdminUsersPage() {
                 </label>
                 <input
                   type="email"
-                  required
                   value={form.email}
-                  onChange={(e) => setForm({ ...form, email: e.target.value })}
+                  onChange={(e) => {
+                    setForm({ ...form, email: e.target.value });
+                    clearFieldError("email");
+                  }}
                   placeholder="ctv@suamaytinhfixed.com"
-                  className="h-10 w-full border border-card-border bg-background px-3 font-mono text-sm focus:border-foreground focus:outline-none"
+                  className={`h-10 w-full border bg-background px-3 font-mono text-sm focus:outline-none ${fieldBorderClass(fieldErrors.email)}`}
                 />
+                {fieldErrors.email && (
+                  <p className="mt-1 text-xs font-medium text-rose-600 dark:text-rose-400">
+                    {fieldErrors.email}
+                  </p>
+                )}
               </div>
 
               <div>
@@ -488,21 +541,23 @@ export default function AdminUsersPage() {
                   </label>
                   <button
                     type="button"
-                    onClick={generateQuickPassword}
+                    onClick={() => {
+                      generateQuickPassword();
+                      clearFieldError("password");
+                    }}
                     className="inline-flex items-center gap-1 font-mono text-[11px] font-semibold text-foreground underline underline-offset-4 hover:opacity-75"
                   >
                     <RefreshCw className="h-3 w-3" /> Tạo mật khẩu nhanh
                   </button>
                 </div>
-                <div className="flex items-center border border-card-border bg-background focus-within:border-foreground">
+                <div className={`flex items-center border bg-background ${fieldBorderClass(fieldErrors.password)}`}>
                   <input
                     type={showPassword ? "text" : "password"}
-                    required={!editingId}
-                    minLength={editingId ? undefined : 6}
                     value={form.password}
                     onChange={(e) => {
                       setForm({ ...form, password: e.target.value });
                       setCopiedCreds(false);
+                      clearFieldError("password");
                     }}
                     placeholder={
                       editingId
@@ -524,6 +579,11 @@ export default function AdminUsersPage() {
                     )}
                   </button>
                 </div>
+                {fieldErrors.password && (
+                  <p className="mt-1 text-xs font-medium text-rose-600 dark:text-rose-400">
+                    {fieldErrors.password}
+                  </p>
+                )}
                 {form.password && form.email && (
                   <div className="mt-2 flex items-center justify-between border border-card-border bg-stage/60 px-3 py-1.5">
                     <span className="text-[11px] text-muted">

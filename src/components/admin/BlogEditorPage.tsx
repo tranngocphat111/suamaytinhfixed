@@ -21,6 +21,7 @@ import { ImagePickerField } from "@/components/admin/ImagePickerField";
 import { RichTextEditor } from "@/components/admin/RichTextEditor";
 import { RichContent } from "@/components/ui/RichContent";
 import { CustomSelect } from "@/components/ui/CustomSelect";
+import { fieldBorderClass } from "@/lib/formValidation";
 
 interface BlogSection {
   heading: string;
@@ -75,6 +76,7 @@ export function BlogEditorPage({ postId }: { postId?: string }) {
   const [loading, setLoading] = useState(!isNew);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
+  const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   const [mode, setMode] = useState<"edit" | "preview">("edit");
   const [categories, setCategories] = useState<string[]>([
     ...DEFAULT_BLOG_CATEGORIES,
@@ -147,10 +149,20 @@ export function BlogEditorPage({ postId }: { postId?: string }) {
 
   const handleSave = async (e?: React.FormEvent) => {
     if (e) e.preventDefault();
+    const errs: Record<string, string> = {};
     if (!form.title.trim()) {
-      setError("Vui lòng nhập tiêu đề bài viết.");
+      errs.title = "Vui lòng nhập tiêu đề bài viết.";
+    }
+    if (!form.category.trim()) {
+      errs.category = "Vui lòng chọn hoặc nhập chuyên mục.";
+    }
+    if (Object.keys(errs).length > 0) {
+      setFieldErrors(errs);
+      setMode("edit");
+      setError("");
       return;
     }
+    setFieldErrors({});
     setSaving(true);
     setError("");
     const payload = {
@@ -191,7 +203,7 @@ export function BlogEditorPage({ postId }: { postId?: string }) {
   }
 
   return (
-    <form onSubmit={handleSave} className="space-y-6 pb-12">
+    <form onSubmit={handleSave} noValidate className="space-y-6 pb-12">
       {/* Top Action Bar */}
       <div className="flex flex-col justify-between gap-4 border-b border-card-border pb-5 sm:flex-row sm:items-center">
         <div>
@@ -325,18 +337,29 @@ export function BlogEditorPage({ postId }: { postId?: string }) {
                 </label>
                 <input
                   type="text"
-                  required
                   value={form.title}
-                  onChange={(e) =>
+                  onChange={(e) => {
                     setForm({
                       ...form,
                       title: e.target.value,
                       slug: isNew ? slugifyVi(e.target.value) : form.slug,
-                    })
-                  }
+                    });
+                    if (fieldErrors.title) {
+                      setFieldErrors((prev) => {
+                        const next = { ...prev };
+                        delete next.title;
+                        return next;
+                      });
+                    }
+                  }}
                   placeholder="Nhập tiêu đề bài viết..."
-                  className="h-12 w-full border border-card-border bg-background px-4 font-display text-xl font-bold text-foreground focus:border-foreground focus:outline-none"
+                  className={`h-12 w-full border bg-background px-4 font-display text-xl font-bold text-foreground focus:outline-none ${fieldBorderClass(fieldErrors.title)}`}
                 />
+                {fieldErrors.title && (
+                  <p className="mt-1 text-xs font-medium text-rose-600 dark:text-rose-400">
+                    {fieldErrors.title}
+                  </p>
+                )}
               </div>
 
               <div>

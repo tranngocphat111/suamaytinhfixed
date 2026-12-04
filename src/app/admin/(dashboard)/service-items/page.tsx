@@ -25,6 +25,7 @@ import {
 } from "@/components/admin/BulkSelectBar";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { CustomSelect } from "@/components/ui/CustomSelect";
+import { fieldBorderClass } from "@/lib/formValidation";
 
 interface ParentServiceOption {
   id: string;
@@ -136,6 +137,16 @@ export default function AdminServiceItemsPage() {
   const [deleteTarget, setDeleteTarget] = useState<SubServiceRecord | null>(null);
   const [bulkDeleteMode, setBulkDeleteMode] = useState<"selected" | "all" | null>(null);
   const [deleting, setDeleting] = useState(false);
+  const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
+
+  const clearFieldError = (key: string) => {
+    setFieldErrors((prev) => {
+      if (!prev[key]) return prev;
+      const next = { ...prev };
+      delete next[key];
+      return next;
+    });
+  };
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -173,6 +184,7 @@ export default function AdminServiceItemsPage() {
     if (!defaultParent) return;
     setIsNew(true);
     setError("");
+    setFieldErrors({});
     setEditing({
       id: "",
       serviceId: defaultParent.id,
@@ -294,7 +306,25 @@ export default function AdminServiceItemsPage() {
 
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!editing || !editing.name.trim()) return;
+    if (!editing) return;
+    const errs: Record<string, string> = {};
+    if (!editing.name.trim()) {
+      errs.name = "Vui lòng nhập tên gói dịch vụ con.";
+    }
+    if (!editing.parentSlug.trim() && !editing.serviceId.trim()) {
+      errs.parentSlug = "Vui lòng chọn dịch vụ cha.";
+    }
+    if (!editing.priceLabel.trim()) {
+      errs.priceLabel = "Vui lòng nhập giá hiển thị (VD: 450.000đ hoặc Liên hệ).";
+    }
+    if (Number.isNaN(Number(editing.price)) || Number(editing.price) < 0) {
+      errs.price = "Giá số không được nhỏ hơn 0.";
+    }
+    if (Object.keys(errs).length > 0) {
+      setFieldErrors(errs);
+      return;
+    }
+    setFieldErrors({});
     setSaving(true);
     setError("");
     const parentObj = services.find((s) => s.slug === editing.parentSlug);
@@ -640,6 +670,7 @@ export default function AdminServiceItemsPage() {
         >
           <form
             onSubmit={handleSave}
+            noValidate
             onClick={(e) => e.stopPropagation()}
             className="flex max-h-[90vh] w-full max-w-4xl flex-col border border-card-border bg-card shadow-2xl"
           >
@@ -675,18 +706,23 @@ export default function AdminServiceItemsPage() {
                   </label>
                   <input
                     type="text"
-                    required
                     value={editing.name}
-                    onChange={(e) =>
+                    onChange={(e) => {
                       setEditing({
                         ...editing,
                         name: e.target.value,
                         slug: isNew ? slugifyVi(e.target.value) : editing.slug,
-                      })
-                    }
+                      });
+                      clearFieldError("name");
+                    }}
                     placeholder="VD: Thay Loa Laptop MSI (Modern / Katana / GF)"
-                    className="h-10 w-full border border-card-border bg-background px-3 text-sm focus:border-foreground focus:outline-none"
+                    className={`h-10 w-full border bg-background px-3 text-sm focus:outline-none ${fieldBorderClass(fieldErrors.name)}`}
                   />
+                  {fieldErrors.name && (
+                    <p className="mt-1 text-xs font-medium text-rose-600 dark:text-rose-400">
+                      {fieldErrors.name}
+                    </p>
+                  )}
                 </div>
 
                 <div>
@@ -753,14 +789,19 @@ export default function AdminServiceItemsPage() {
                   </label>
                   <input
                     type="text"
-                    required
                     value={editing.priceLabel}
-                    onChange={(e) =>
-                      setEditing({ ...editing, priceLabel: e.target.value })
-                    }
+                    onChange={(e) => {
+                      setEditing({ ...editing, priceLabel: e.target.value });
+                      clearFieldError("priceLabel");
+                    }}
                     placeholder="VD: 850.000đ hoặc Từ 450.000đ"
-                    className="h-10 w-full border border-card-border bg-background px-3 font-mono text-sm font-bold text-price focus:border-foreground focus:outline-none"
+                    className={`h-10 w-full border bg-background px-3 font-mono text-sm font-bold text-price focus:outline-none ${fieldBorderClass(fieldErrors.priceLabel)}`}
                   />
+                  {fieldErrors.priceLabel && (
+                    <p className="mt-1 text-xs font-medium text-rose-600 dark:text-rose-400">
+                      {fieldErrors.priceLabel}
+                    </p>
+                  )}
                 </div>
 
                 <div>
@@ -770,11 +811,17 @@ export default function AdminServiceItemsPage() {
                   <input
                     type="number"
                     value={editing.price}
-                    onChange={(e) =>
-                      setEditing({ ...editing, price: Number(e.target.value) })
-                    }
-                    className="h-10 w-full border border-card-border bg-background px-3 font-mono text-sm focus:border-foreground focus:outline-none"
+                    onChange={(e) => {
+                      setEditing({ ...editing, price: Number(e.target.value) });
+                      clearFieldError("price");
+                    }}
+                    className={`h-10 w-full border bg-background px-3 font-mono text-sm focus:outline-none ${fieldBorderClass(fieldErrors.price)}`}
                   />
+                  {fieldErrors.price && (
+                    <p className="mt-1 text-xs font-medium text-rose-600 dark:text-rose-400">
+                      {fieldErrors.price}
+                    </p>
+                  )}
                 </div>
 
                 <div>

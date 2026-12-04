@@ -92,6 +92,7 @@ export function SearchModal({ open, onClose }: SearchModalProps) {
         {/* Search Input Header */}
         <form
           onSubmit={handleSubmit}
+          noValidate
           className="flex items-center border-b border-card-border px-4"
         >
           <Search className="h-4 w-4 text-muted" />
