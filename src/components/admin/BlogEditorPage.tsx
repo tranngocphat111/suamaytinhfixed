@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
@@ -78,6 +78,32 @@ export function BlogEditorPage({ postId }: { postId?: string }) {
   const [error, setError] = useState("");
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   const [mode, setMode] = useState<"edit" | "preview">("edit");
+  const sectionRefs = useRef<(HTMLDivElement | null)[]>([]);
+  const sectionHeadingRefs = useRef<(HTMLInputElement | null)[]>([]);
+
+  const handleAddSection = () => {
+    const nextIndex = form.sections.length;
+    setForm((prev) => ({
+      ...prev,
+      sections: [
+        ...prev.sections,
+        {
+          heading: `${prev.sections.length + 1}. Tiêu đề phần mới`,
+          content: "",
+        },
+      ],
+    }));
+    requestAnimationFrame(() => {
+      setTimeout(() => {
+        sectionRefs.current[nextIndex]?.scrollIntoView({
+          behavior: "smooth",
+          block: "center",
+        });
+        sectionHeadingRefs.current[nextIndex]?.focus();
+        sectionHeadingRefs.current[nextIndex]?.select();
+      }, 40);
+    });
+  };
   const [categories, setCategories] = useState<string[]>([
     ...DEFAULT_BLOG_CATEGORIES,
   ]);
@@ -450,18 +476,7 @@ export function BlogEditorPage({ postId }: { postId?: string }) {
                 </div>
                 <button
                   type="button"
-                  onClick={() =>
-                    setForm({
-                      ...form,
-                      sections: [
-                        ...form.sections,
-                        {
-                          heading: `${form.sections.length + 1}. Tiêu đề phần mới`,
-                          content: "",
-                        },
-                      ],
-                    })
-                  }
+                  onClick={handleAddSection}
                   className="inline-flex items-center gap-1.5 border border-foreground bg-card px-4 py-2 font-mono text-xs font-semibold uppercase text-foreground hover:bg-primary-solid hover:text-primary-solid-text"
                 >
                   <Plus className="h-3.5 w-3.5" /> Thêm phần mới
@@ -477,6 +492,9 @@ export function BlogEditorPage({ postId }: { postId?: string }) {
               {form.sections.map((sec, idx) => (
                 <div
                   key={idx}
+                  ref={(el) => {
+                    sectionRefs.current[idx] = el;
+                  }}
                   className={`space-y-3 border bg-card p-5 ${
                     fieldErrors.sections && idx === 0
                       ? "border-rose-500"
@@ -525,6 +543,9 @@ export function BlogEditorPage({ postId }: { postId?: string }) {
                   </div>
 
                   <input
+                    ref={(el) => {
+                      sectionHeadingRefs.current[idx] = el;
+                    }}
                     type="text"
                     value={sec.heading}
                     onChange={(e) => {
@@ -553,18 +574,7 @@ export function BlogEditorPage({ postId }: { postId?: string }) {
 
               <button
                 type="button"
-                onClick={() =>
-                  setForm({
-                    ...form,
-                    sections: [
-                      ...form.sections,
-                      {
-                        heading: `${form.sections.length + 1}. Tiêu đề phần mới`,
-                        content: "",
-                      },
-                    ],
-                  })
-                }
+                onClick={handleAddSection}
                 className="flex w-full items-center justify-center gap-2 border border-dashed border-card-border bg-card py-3.5 font-mono text-xs font-semibold uppercase tracking-wider text-muted hover:border-foreground hover:text-foreground"
               >
                 <Plus className="h-4 w-4" /> Thêm phần nội dung tiếp theo

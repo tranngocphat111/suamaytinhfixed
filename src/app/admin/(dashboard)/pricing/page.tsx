@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useCallback, useEffect, useMemo, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import {
   Plus,
@@ -59,6 +59,35 @@ export default function AdminPricingPage() {
   const [editing, setEditing] = useState<AdminPricingGroup | null>(null);
   const [isNew, setIsNew] = useState(false);
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
+  const rowRefs = useRef<(HTMLDivElement | null)[]>([]);
+  const rowInputRefs = useRef<(HTMLInputElement | null)[]>([]);
+
+  const handleAddRow = () => {
+    if (!editing) return;
+    const nextIndex = editing.rows.length;
+    setEditing({
+      ...editing,
+      rows: [
+        ...editing.rows,
+        {
+          service: "",
+          time: "30 phút",
+          warranty: "6 tháng",
+          price: "",
+        },
+      ],
+    });
+    clearFieldError("rows");
+    requestAnimationFrame(() => {
+      setTimeout(() => {
+        rowRefs.current[nextIndex]?.scrollIntoView({
+          behavior: "smooth",
+          block: "center",
+        });
+        rowInputRefs.current[nextIndex]?.focus();
+      }, 30);
+    });
+  };
 
   const [deleteTarget, setDeleteTarget] = useState<AdminPricingGroup | null>(null);
   const [bulkDeleteMode, setBulkDeleteMode] = useState<"selected" | "all" | null>(
@@ -605,21 +634,7 @@ export default function AdminPricingPage() {
                   </div>
                   <button
                     type="button"
-                    onClick={() => {
-                      setEditing({
-                        ...editing,
-                        rows: [
-                          ...editing.rows,
-                          {
-                            service: "",
-                            time: "30 phút",
-                            warranty: "6 tháng",
-                            price: "",
-                          },
-                        ],
-                      });
-                      clearFieldError("rows");
-                    }}
+                    onClick={handleAddRow}
                     className="inline-flex items-center gap-1.5 border border-foreground bg-background px-3.5 py-1.5 font-mono text-xs font-semibold uppercase text-foreground hover:bg-primary-solid hover:text-primary-solid-text"
                   >
                     <Plus className="h-3.5 w-3.5" /> Thêm dòng giá
@@ -630,6 +645,9 @@ export default function AdminPricingPage() {
                   {editing.rows.map((row, idx) => (
                     <div
                       key={idx}
+                      ref={(el) => {
+                        rowRefs.current[idx] = el;
+                      }}
                       className="space-y-3 border border-card-border bg-background p-4"
                     >
                       <div className="flex items-center justify-between">
@@ -679,6 +697,9 @@ export default function AdminPricingPage() {
                             Tên hạng mục *
                           </label>
                           <input
+                            ref={(el) => {
+                              rowInputRefs.current[idx] = el;
+                            }}
                             type="text"
                             value={row.service}
                             onChange={(e) => {
@@ -759,6 +780,14 @@ export default function AdminPricingPage() {
                       </div>
                     </div>
                   ))}
+
+                  <button
+                    type="button"
+                    onClick={handleAddRow}
+                    className="flex w-full items-center justify-center gap-2 border border-dashed border-card-border bg-background py-3 font-mono text-xs font-semibold uppercase tracking-wider text-muted transition-colors hover:border-foreground hover:text-foreground"
+                  >
+                    <Plus className="h-4 w-4" /> Thêm dòng giá tiếp theo
+                  </button>
                 </div>
               </div>
             </div>
