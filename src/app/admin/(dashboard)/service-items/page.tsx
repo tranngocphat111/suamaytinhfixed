@@ -481,7 +481,7 @@ export default function AdminServiceItemsPage() {
               type="text"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
-              placeholder="Tìm tên gói con, đường dẫn, loại gói..."
+              placeholder="Tìm tên gói con, loại gói..."
               className="h-9 w-full bg-transparent px-2 text-sm text-foreground placeholder:text-muted focus:outline-none"
             />
           </div>
@@ -558,10 +558,7 @@ export default function AdminServiceItemsPage() {
                       <p className="truncate font-semibold text-foreground">
                         {item.name}
                       </p>
-                      <p className="mt-0.5 truncate font-mono text-[11px] text-muted">
-                        /dich-vu/{item.slug}
-                      </p>
-                      <p className="text-xs text-muted">
+                      <p className="mt-0.5 text-xs text-muted">
                         {item.turnaround} · BH {item.warranty}
                       </p>
                     </div>
@@ -725,7 +722,7 @@ export default function AdminServiceItemsPage() {
                   )}
                 </div>
 
-                <div>
+                <div className="sm:col-span-2">
                   <label className="mb-1 block font-mono text-xs uppercase text-muted">
                     Thuộc dịch vụ cha *
                   </label>
@@ -739,21 +736,6 @@ export default function AdminServiceItemsPage() {
                       value: svc.slug,
                       label: svc.title,
                     }))}
-                  />
-                </div>
-
-                <div>
-                  <label className="mb-1 block font-mono text-xs uppercase text-muted">
-                    Đường dẫn trang chi tiết
-                  </label>
-                  <input
-                    type="text"
-                    value={editing.slug}
-                    onChange={(e) =>
-                      setEditing({ ...editing, slug: e.target.value })
-                    }
-                    placeholder="vd: thay-loa-laptop-msi"
-                    className="h-10 w-full border border-card-border bg-background px-3 font-mono text-xs focus:border-foreground focus:outline-none"
                   />
                 </div>
 

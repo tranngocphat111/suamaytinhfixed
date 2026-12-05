@@ -777,7 +777,7 @@ export default function AdminProductsPage() {
                       )}
                     </div>
 
-                    <div>
+                    <div className="sm:col-span-2">
                       <label className="mb-1 block font-mono text-xs uppercase text-muted">
                         Mã sản phẩm
                       </label>
@@ -788,20 +788,6 @@ export default function AdminProductsPage() {
                           setEditing({ ...editing, sku: e.target.value })
                         }
                         className="h-10 w-full border border-card-border bg-background px-3 font-mono text-sm focus:border-foreground focus:outline-none"
-                      />
-                    </div>
-
-                    <div>
-                      <label className="mb-1 block font-mono text-xs uppercase text-muted">
-                        Đường dẫn sản phẩm
-                      </label>
-                      <input
-                        type="text"
-                        value={editing.slug}
-                        onChange={(e) =>
-                          setEditing({ ...editing, slug: e.target.value })
-                        }
-                        className="h-10 w-full border border-card-border bg-background px-3 font-mono text-xs focus:border-foreground focus:outline-none"
                       />
                     </div>
 

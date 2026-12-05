@@ -259,7 +259,7 @@ export default function AdminBlogPage() {
               setQuery(e.target.value);
               setPage(1);
             }}
-            placeholder="Tìm tiêu đề, đường dẫn..."
+            placeholder="Tìm tiêu đề bài viết..."
             className="h-9 w-full bg-transparent px-2 text-sm text-foreground placeholder:text-muted focus:outline-none"
           />
         </div>
@@ -338,8 +338,8 @@ export default function AdminBlogPage() {
                         >
                           {post.title}
                         </Link>
-                        <p className="mt-0.5 truncate font-mono text-[11px] text-muted">
-                          /blog/{post.slug}
+                        <p className="mt-0.5 truncate text-xs text-muted">
+                          {post.author}
                         </p>
                       </div>
                     </div>

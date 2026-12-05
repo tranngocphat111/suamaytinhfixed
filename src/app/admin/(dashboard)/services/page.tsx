@@ -589,7 +589,7 @@ export default function AdminServicesPage() {
                     </div>
                     <div className="min-w-0">
                       <span className="font-mono text-[11px] text-muted">
-                        {svc.code} · /dich-vu/{svc.slug}
+                        {svc.code}
                       </span>
                       <p className="truncate font-semibold text-foreground">
                         {svc.title}
@@ -782,20 +782,6 @@ export default function AdminServicesPage() {
 
                     <div>
                       <label className="mb-1 block font-mono text-xs uppercase text-muted">
-                        Đường dẫn dịch vụ
-                      </label>
-                      <input
-                        type="text"
-                        value={editing.slug}
-                        onChange={(e) =>
-                          setEditing({ ...editing, slug: e.target.value })
-                        }
-                        className="h-10 w-full border border-card-border bg-background px-3 font-mono text-xs focus:border-foreground focus:outline-none"
-                      />
-                    </div>
-
-                    <div>
-                      <label className="mb-1 block font-mono text-xs uppercase text-muted">
                         Danh mục
                       </label>
                       <CustomSelect
@@ -947,7 +933,7 @@ export default function AdminServicesPage() {
                               {sku.name}
                             </p>
                             <p className="font-mono text-xs text-muted">
-                              /dich-vu/{sku.slug} · {sku.turnaround} · BH {sku.warranty}
+                              {sku.turnaround} · BH {sku.warranty}
                             </p>
                           </div>
                         </div>
