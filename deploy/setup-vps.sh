@@ -108,6 +108,8 @@ pm2 startup systemd -u root --hp /root >/dev/null 2>&1 || true
 
 echo ""
 echo "[8/8] Cau hinh Nginx Reverse Proxy & Tuong lua UFW..."
+mkdir -p /var/www/fixed-uploads
+chmod 755 /var/www/fixed-uploads
 cat <<EOF > "${NGINX_SITE}"
 server {
     listen 80;
@@ -121,6 +123,13 @@ server {
     gzip_min_length 1024;
     gzip_comp_level 5;
     gzip_types text/plain text/css application/json application/javascript text/xml application/xml text/javascript image/svg+xml;
+
+    location ^~ /uploads/ {
+        alias /var/www/fixed-uploads/;
+        expires 365d;
+        add_header Cache-Control "public, max-age=31536000, immutable";
+        access_log off;
+    }
 
     location /_next/static/ {
         proxy_pass http://127.0.0.1:3000;

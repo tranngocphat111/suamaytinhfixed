@@ -18,6 +18,7 @@ import {
   Loader2,
 } from "lucide-react";
 import { isRichHtml, sanitizeRichHtml } from "@/lib/sanitizeHtml";
+import { compressImageFile } from "@/lib/compressImage";
 
 const QUICK_EMOJIS = [
   "✅",
@@ -167,8 +168,9 @@ export function RichTextEditor({
     if (!file) return;
     setUploadingImg(true);
     try {
+      const optimized = await compressImageFile(file);
       const form = new FormData();
-      form.append("file", file);
+      form.append("file", optimized);
       const res = await fetch("/api/admin/upload", {
         method: "POST",
         body: form,

@@ -11,12 +11,14 @@ import {
   Check,
   Trash2,
 } from "lucide-react";
+import { compressImageFile } from "@/lib/compressImage";
 
 async function uploadToServer(
   file: File
 ): Promise<{ url: string; provider: string }> {
+  const optimized = await compressImageFile(file);
   const form = new FormData();
-  form.append("file", file);
+  form.append("file", optimized);
   const res = await fetch("/api/admin/upload", {
     method: "POST",
     body: form,

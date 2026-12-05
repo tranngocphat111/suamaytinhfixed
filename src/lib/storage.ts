@@ -7,6 +7,12 @@ export interface UploadResult {
   provider: "cloudinary" | "local";
 }
 
+export function getUploadsDir(): string {
+  const configured = process.env.UPLOAD_DIR?.trim();
+  if (configured) return configured;
+  return path.join(process.cwd(), "public", "uploads");
+}
+
 function sanitizeFilename(name: string): string {
   return name
     .toLowerCase()
@@ -29,7 +35,6 @@ async function uploadToCloudinary(
   }
 
   const timestamp = Math.floor(Date.now() / 1000).toString();
-  // Cloudinary signature: alphabetical params joined by '&' + api_secret
   const paramsToSign = `folder=${folder}&timestamp=${timestamp}`;
   const signature = crypto
     .createHash("sha1")
@@ -62,7 +67,6 @@ async function uploadToCloudinary(
   if (!data.secure_url) {
     throw new Error("Cloudinary did not return secure_url");
   }
-  // Deliver auto-optimized WebP/AVIF & quality via Cloudinary URL transformation
   return data.secure_url.replace("/upload/", "/upload/f_auto,q_auto/");
 }
 
@@ -70,9 +74,9 @@ async function saveToLocalUploads(
   buffer: Buffer,
   originalName: string
 ): Promise<string> {
-  const uploadsDir = path.join(process.cwd(), "public", "uploads");
+  const uploadsDir = getUploadsDir();
   await mkdir(uploadsDir, { recursive: true });
-  const safeName = `${Date.now()}-${sanitizeFilename(originalName || "image.jpg")}`;
+  const safeName = `${Date.now()}-${sanitizeFilename(originalName || "image.webp")}`;
   const filePath = path.join(uploadsDir, safeName);
   await writeFile(filePath, buffer);
   return `/uploads/${safeName}`;
@@ -85,7 +89,11 @@ export async function uploadImageFile(
   const arrayBuffer = await file.arrayBuffer();
   const buffer = Buffer.from(arrayBuffer);
 
+  const storageMode = (process.env.STORAGE_PROVIDER || "").trim().toLowerCase();
+  const forceLocal = storageMode === "local" || Boolean(process.env.UPLOAD_DIR?.trim());
+
   const hasCloudinary =
+    !forceLocal &&
     Boolean(process.env.CLOUDINARY_CLOUD_NAME?.trim()) &&
     Boolean(process.env.CLOUDINARY_API_KEY?.trim()) &&
     Boolean(process.env.CLOUDINARY_API_SECRET?.trim());
@@ -99,7 +107,6 @@ export async function uploadImageFile(
     return { url, provider: "cloudinary" };
   }
 
-  // Clean fallback to local disk (works immediately before CLOUDINARY_CLOUD_NAME is filled)
   const url = await saveToLocalUploads(buffer, file.name);
   return { url, provider: "local" };
 }
