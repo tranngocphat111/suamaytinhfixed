@@ -127,6 +127,7 @@ model Lead {
   code           String   @unique
   customerName   String
   phone          String
+  email          String   @default("")
   address        String   @default("")
   deviceType     String   @default("Laptop")
   source         String   @default("Website")

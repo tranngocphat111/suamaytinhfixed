@@ -3,6 +3,8 @@ import { revalidatePath } from "next/cache";
 import { prisma } from "@/lib/prisma";
 import { requireAdminRole } from "@/lib/auth";
 import { generateUniqueLeadCode } from "@/lib/leadCode";
+import { sendCustomerBookingConfirmationEmail } from "@/lib/mailer";
+import { isValidEmail } from "@/lib/formValidation";
 
 export async function GET() {
   const session = await requireAdminRole();
@@ -22,11 +24,14 @@ export async function POST(request: Request) {
     const body = await request.json();
     const code = await generateUniqueLeadCode();
 
+    const email = String(body.email || "").trim().toLowerCase();
+
     const created = await prisma.lead.create({
       data: {
         code,
         customerName: String(body.customerName || "").trim(),
         phone: String(body.phone || "").trim(),
+        email: isValidEmail(email) ? email : "",
         address: String(body.address || "Tại cửa hàng 243 Tân Sơn Nhì").trim(),
         deviceType: String(body.deviceType || "Laptop"),
         source: String(body.source || "Tiếp nhận trực tiếp tại quầy"),
@@ -36,6 +41,12 @@ export async function POST(request: Request) {
         technicianNote: String(body.technicianNote || "").trim(),
       },
     });
+
+    if (created.email) {
+      sendCustomerBookingConfirmationEmail(created).catch((e) =>
+        console.error("Async walk-in customer mail error:", e)
+      );
+    }
 
     revalidatePath("/admin");
     return NextResponse.json(created, { status: 201 });

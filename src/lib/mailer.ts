@@ -5,6 +5,7 @@ interface LeadEmailPayload {
   code: string;
   customerName: string;
   phone: string;
+  email?: string;
   address: string;
   deviceType: string;
   timeSlot: string;
@@ -62,6 +63,15 @@ async function getMailerConfig() {
     smtpUser,
     smtpPass,
     brandName: setting?.fullName || "Sửa Máy Tính Fixed",
+    storeEmail: setting?.email || "sualaptopfixed@gmail.com",
+    hotlineDisplay: setting?.hotlineDisplay || "0909 450 122",
+    hotlineRaw: setting?.hotlineRaw || "0909450122",
+    zaloUrl: setting?.zaloUrl || "https://zalo.me/0909450122",
+    address:
+      setting?.address ||
+      "243 Tân Sơn Nhì, Phường Tân Sơn Nhì, Quận Tân Phú, TP.HCM",
+    hoursWeekday: setting?.hoursWeekday || "Thứ 2 – Thứ 7: 08:00 – 21:00",
+    hoursWeekend: setting?.hoursWeekend || "Chủ Nhật: 08:30 – 18:00",
   };
 }
 
@@ -89,6 +99,7 @@ export async function sendLeadNotificationEmail(
 
     const cleanPhone = lead.phone.replace(/\D+/g, "");
     const bookedAt = formatVietnamDateTime(lead.createdAt);
+    const customerEmail = (lead.email || "").trim();
     const html = `
       <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; max-width: 600px; margin: 0 auto; border: 1px solid #e2e8f0; background: #ffffff; color: #0f172a;">
         <div style="background: #111111; color: #ffffff; padding: 20px 24px;">
@@ -107,6 +118,16 @@ export async function sendLeadNotificationEmail(
                 <a href="tel:${escapeHtml(cleanPhone)}" style="color: #0f172a; text-decoration: none;">${escapeHtml(lead.phone)}</a>
               </td>
             </tr>
+            ${
+              customerEmail
+                ? `<tr>
+              <td style="padding: 10px 0; border-bottom: 1px solid #e2e8f0; color: #64748b;">Email khách</td>
+              <td style="padding: 10px 0; border-bottom: 1px solid #e2e8f0;">
+                <a href="mailto:${escapeHtml(customerEmail)}" style="color: #0f172a; text-decoration: none;">${escapeHtml(customerEmail)}</a>
+              </td>
+            </tr>`
+                : ""
+            }
             <tr>
               <td style="padding: 10px 0; border-bottom: 1px solid #e2e8f0; color: #64748b;">Thiết bị</td>
               <td style="padding: 10px 0; border-bottom: 1px solid #e2e8f0;">${escapeHtml(lead.deviceType)}</td>
@@ -135,7 +156,7 @@ export async function sendLeadNotificationEmail(
           </div>
 
           <p style="margin: 22px 0 0; font-size: 12px; color: #64748b;">
-            Email tự động từ hệ thống đặt lịch ${escapeHtml(cfg.brandName)} (243 Tân Sơn Nhì, Tân Phú, TP.HCM).
+            Email tự động từ hệ thống đặt lịch ${escapeHtml(cfg.brandName)} (${escapeHtml(cfg.address)}).
           </p>
         </div>
       </div>
@@ -144,6 +165,7 @@ export async function sendLeadNotificationEmail(
     await transporter.sendMail({
       from: `"${cfg.brandName}" <${cfg.smtpUser}>`,
       to: cfg.notifyEmail,
+      replyTo: customerEmail || undefined,
       subject: `[FIXED] Đặt lịch mới ${lead.code} — ${lead.customerName} (${lead.phone})`,
       html,
     });
@@ -151,6 +173,128 @@ export async function sendLeadNotificationEmail(
     return { sent: true };
   } catch (err) {
     console.error("Send lead email error:", err);
+    return {
+      sent: false,
+      reason: err instanceof Error ? err.message : "SMTP error",
+    };
+  }
+}
+
+export async function sendCustomerBookingConfirmationEmail(
+  lead: LeadEmailPayload
+): Promise<{ sent: boolean; reason?: string }> {
+  try {
+    const customerEmail = (lead.email || "").trim();
+    if (!customerEmail) {
+      return { sent: false, reason: "Customer email missing" };
+    }
+
+    const cfg = await getMailerConfig();
+    if (!cfg.smtpUser || !cfg.smtpPass) {
+      return { sent: false, reason: "SMTP credentials not configured yet" };
+    }
+
+    const transporter = nodemailer.createTransport({
+      host: cfg.smtpHost,
+      port: cfg.smtpPort,
+      secure: cfg.smtpPort === 465,
+      auth: {
+        user: cfg.smtpUser,
+        pass: cfg.smtpPass,
+      },
+    });
+
+    const bookedAt = formatVietnamDateTime(lead.createdAt);
+    const html = `
+      <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; max-width: 600px; margin: 0 auto; border: 1px solid #e2e8f0; background: #ffffff; color: #0f172a;">
+        <div style="background: #111111; color: #ffffff; padding: 24px;">
+          <p style="margin: 0; font-family: monospace; font-size: 11px; letter-spacing: 0.16em; opacity: 0.75;">FIXED · THƯ CẢM ƠN &amp; PHIẾU HẸN</p>
+          <h1 style="margin: 8px 0 0; font-size: 22px; font-weight: 800;">Cảm ơn ${escapeHtml(lead.customerName)} đã đặt lịch!</h1>
+          <p style="margin: 8px 0 0; font-size: 13px; line-height: 1.5; opacity: 0.85;">
+            Yêu cầu của bạn đã được tiếp nhận tại ${escapeHtml(cfg.brandName)}. Kỹ thuật viên sẽ liên hệ xác nhận và tư vấn trong vòng 15 phút.
+          </p>
+        </div>
+
+        <div style="padding: 24px;">
+          <!-- Ticket Code Banner -->
+          <div style="border: 1px solid #0f172a; background: #f8fafc; padding: 16px 20px; margin-bottom: 22px;">
+            <table style="width: 100%; border-collapse: collapse;">
+              <tr>
+                <td>
+                  <p style="margin: 0; font-family: monospace; font-size: 11px; letter-spacing: 0.14em; color: #64748b; text-transform: uppercase;">Mã phiếu hẹn của bạn</p>
+                  <p style="margin: 4px 0 0; font-family: monospace; font-size: 22px; font-weight: 800; color: #0f172a; letter-spacing: 0.04em;">${escapeHtml(lead.code)}</p>
+                </td>
+                <td style="text-align: right; vertical-align: bottom;">
+                  <p style="margin: 0; font-family: monospace; font-size: 11px; color: #64748b;">Thời gian đặt</p>
+                  <p style="margin: 3px 0 0; font-family: monospace; font-size: 12px; font-weight: 700; color: #0f172a;">${escapeHtml(bookedAt)}</p>
+                </td>
+              </tr>
+            </table>
+          </div>
+
+          <!-- Appointment Details -->
+          <p style="margin: 0 0 8px; font-family: monospace; font-size: 11px; font-weight: 700; letter-spacing: 0.14em; color: #64748b; text-transform: uppercase;">Chi tiết phiếu hẹn</p>
+          <table style="width: 100%; border-collapse: collapse; font-size: 14px;">
+            <tr>
+              <td style="padding: 9px 0; border-bottom: 1px solid #e2e8f0; color: #64748b; width: 150px;">Khách hàng</td>
+              <td style="padding: 9px 0; border-bottom: 1px solid #e2e8f0; font-weight: 700;">${escapeHtml(lead.customerName)}</td>
+            </tr>
+            <tr>
+              <td style="padding: 9px 0; border-bottom: 1px solid #e2e8f0; color: #64748b;">Số điện thoại</td>
+              <td style="padding: 9px 0; border-bottom: 1px solid #e2e8f0; font-weight: 600;">${escapeHtml(lead.phone)}</td>
+            </tr>
+            <tr>
+              <td style="padding: 9px 0; border-bottom: 1px solid #e2e8f0; color: #64748b;">Thiết bị</td>
+              <td style="padding: 9px 0; border-bottom: 1px solid #e2e8f0;">${escapeHtml(lead.deviceType)}</td>
+            </tr>
+            <tr>
+              <td style="padding: 9px 0; border-bottom: 1px solid #e2e8f0; color: #64748b;">Khung giờ dự kiến</td>
+              <td style="padding: 9px 0; border-bottom: 1px solid #e2e8f0; font-weight: 600;">${escapeHtml(lead.timeSlot)}</td>
+            </tr>
+            <tr>
+              <td style="padding: 9px 0; border-bottom: 1px solid #e2e8f0; color: #64748b;">Khu vực</td>
+              <td style="padding: 9px 0; border-bottom: 1px solid #e2e8f0;">${escapeHtml(lead.address || "Tân Phú")}</td>
+            </tr>
+          </table>
+
+          <div style="margin-top: 16px; padding: 14px 16px; background: #f8fafc; border-left: 3px solid #111111;">
+            <p style="margin: 0 0 4px; font-family: monospace; font-size: 11px; text-transform: uppercase; color: #64748b;">Nội dung yêu cầu / Tình trạng máy</p>
+            <p style="margin: 0; font-size: 14px; line-height: 1.6; white-space: pre-line;">${escapeHtml(lead.issue)}</p>
+          </div>
+
+          <p style="margin: 18px 0 0; font-size: 13px; line-height: 1.6; color: #334155;">
+            Khi ghé cửa hàng, bạn chỉ cần đọc <strong>mã phiếu ${escapeHtml(lead.code)}</strong> hoặc <strong>số điện thoại</strong> để được ưu tiên kiểm tra miễn phí ngay mà không cần chờ đợi.
+          </p>
+
+          <!-- Store Info & Quick Actions -->
+          <div style="margin-top: 22px; padding: 18px; border: 1px solid #e2e8f0; background: #f8fafc;">
+            <p style="margin: 0 0 8px; font-size: 14px; font-weight: 800; color: #0f172a;">${escapeHtml(cfg.brandName)}</p>
+            <p style="margin: 0 0 4px; font-size: 13px; color: #334155;"><strong>Địa chỉ:</strong> ${escapeHtml(cfg.address)}</p>
+            <p style="margin: 0 0 4px; font-size: 13px; color: #334155;"><strong>Hotline / Zalo:</strong> <a href="tel:${escapeHtml(cfg.hotlineRaw)}" style="color: #0f172a; font-weight: 700; text-decoration: none;">${escapeHtml(cfg.hotlineDisplay)}</a></p>
+            <p style="margin: 0; font-size: 12px; color: #64748b;">${escapeHtml(cfg.hoursWeekday)} · ${escapeHtml(cfg.hoursWeekend)}</p>
+            <div style="margin-top: 14px;">
+              <a href="${escapeHtml(cfg.zaloUrl)}" style="display: inline-block; background: #111111; color: #ffffff; padding: 10px 18px; font-family: monospace; font-size: 12px; font-weight: 700; text-decoration: none; text-transform: uppercase; letter-spacing: 0.08em;">Nhắn Zalo kỹ thuật viên</a>
+            </div>
+          </div>
+
+          <p style="margin: 20px 0 0; font-size: 12px; color: #64748b; text-align: center;">
+            Kiểm tra miễn phí 100% · Báo giá trước khi sửa · Ngồi xem trực tiếp lấy liền
+          </p>
+        </div>
+      </div>
+    `;
+
+    await transporter.sendMail({
+      from: `"${cfg.brandName}" <${cfg.smtpUser}>`,
+      to: customerEmail,
+      replyTo: cfg.storeEmail || cfg.notifyEmail || undefined,
+      subject: `[FIXED] Thư cảm ơn & Phiếu hẹn ${lead.code}`,
+      html,
+    });
+
+    return { sent: true };
+  } catch (err) {
+    console.error("Send customer confirmation email error:", err);
     return {
       sent: false,
       reason: err instanceof Error ? err.message : "SMTP error",

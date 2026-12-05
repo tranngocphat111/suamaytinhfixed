@@ -2,7 +2,11 @@ import { NextResponse } from "next/server";
 import { revalidatePath } from "next/cache";
 import { prisma } from "@/lib/prisma";
 import { generateUniqueLeadCode } from "@/lib/leadCode";
-import { sendLeadNotificationEmail } from "@/lib/mailer";
+import {
+  sendCustomerBookingConfirmationEmail,
+  sendLeadNotificationEmail,
+} from "@/lib/mailer";
+import { isValidEmail } from "@/lib/formValidation";
 
 /** Public endpoint for customers submitting Booking / Quote forms */
 export async function POST(request: Request) {
@@ -10,6 +14,7 @@ export async function POST(request: Request) {
     const body = await request.json();
     const customerName = String(body.customerName || "").trim();
     const phone = String(body.phone || "").trim();
+    const email = String(body.email || "").trim().toLowerCase();
     const address = String(body.address || "").trim();
     const deviceType = String(body.deviceType || "Laptop").trim();
     const timeSlot = String(body.timeSlot || "Sáng (8h-12h)").trim();
@@ -23,6 +28,13 @@ export async function POST(request: Request) {
       );
     }
 
+    if (!email || !isValidEmail(email)) {
+      return NextResponse.json(
+        { error: "Vui lòng nhập đúng địa chỉ email để nhận phiếu hẹn." },
+        { status: 400 }
+      );
+    }
+
     const code = await generateUniqueLeadCode();
 
     const created = await prisma.lead.create({
@@ -30,7 +42,8 @@ export async function POST(request: Request) {
         code,
         customerName,
         phone,
-        address: address || "Chưa cung cấp",
+        email,
+        address: address || "Tân Phú",
         deviceType,
         timeSlot,
         source,
@@ -43,10 +56,11 @@ export async function POST(request: Request) {
     revalidatePath("/admin");
     revalidatePath("/admin/leads");
 
-    // Fire email notification asynchronously (never blocks or fails customer booking)
-    sendLeadNotificationEmail(created).catch((e) =>
-      console.error("Async lead mail error:", e)
-    );
+    // Fire both shop notification & customer thank-you/ticket emails asynchronously
+    Promise.allSettled([
+      sendLeadNotificationEmail(created),
+      sendCustomerBookingConfirmationEmail(created),
+    ]).catch((e) => console.error("Async lead mail error:", e));
 
     return NextResponse.json({ ok: true, lead: created }, { status: 201 });
   } catch (err) {

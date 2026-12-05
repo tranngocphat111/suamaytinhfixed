@@ -4,7 +4,7 @@ import React, { useState } from "react";
 import { Send, CheckCircle2, MessageCircle, Phone, Loader2 } from "lucide-react";
 import { DEFAULT_STORE_INFO, type StoreInfo } from "@/lib/types";
 import { CustomSelect } from "@/components/ui/CustomSelect";
-import { fieldBorderClass, isValidVnPhone } from "@/lib/formValidation";
+import { fieldBorderClass, isValidEmail, isValidVnPhone } from "@/lib/formValidation";
 
 interface BookingFormProps {
   compact?: boolean;
@@ -26,6 +26,7 @@ export function BookingForm({
   const STORE_INFO = storeInfo;
   const [name, setName] = useState("");
   const [phone, setPhone] = useState("");
+  const [email, setEmail] = useState("");
   const [address, setAddress] = useState("Tân Phú");
   const [deviceType, setDeviceType] = useState("Laptop");
   const [timeSlot, setTimeSlot] = useState("Sáng (8h-12h)");
@@ -59,6 +60,12 @@ export function BookingForm({
       errs.phone = "Số điện thoại chưa đúng định dạng (VD: 0909 450 122).";
     }
 
+    if (!email.trim()) {
+      errs.email = "Vui lòng nhập email để nhận thư cảm ơn và phiếu hẹn.";
+    } else if (!isValidEmail(email)) {
+      errs.email = "Định dạng email chưa đúng (VD: tenban@gmail.com).";
+    }
+
     if (Object.keys(errs).length > 0) {
       setFieldErrors(errs);
       setError("");
@@ -75,6 +82,7 @@ export function BookingForm({
         body: JSON.stringify({
           customerName: name,
           phone,
+          email,
           address,
           deviceType,
           timeSlot,
@@ -111,8 +119,10 @@ export function BookingForm({
           Đã tiếp nhận yêu cầu thành công!
         </h3>
         <p className="mx-auto mt-2 max-w-md text-sm leading-relaxed text-muted">
-          Cảm ơn <strong className="text-foreground">{name}</strong>. Yêu cầu đã
-          được lưu vào hệ thống — kỹ thuật viên Fixed sẽ liên hệ số{" "}
+          Cảm ơn <strong className="text-foreground">{name}</strong>. Thư cảm ơn
+          &amp; phiếu hẹn đã được gửi về email{" "}
+          <strong className="font-mono text-foreground">{email}</strong> — kỹ
+          thuật viên Fixed sẽ liên hệ số{" "}
           <strong className="font-mono text-foreground">{phone}</strong> trong
           vòng 15 phút.
         </p>
@@ -123,6 +133,7 @@ export function BookingForm({
               setTicketCode(null);
               setName("");
               setPhone("");
+              setEmail("");
               setAddress("Tân Phú");
               setIssue(defaultContext);
             }}
@@ -196,6 +207,27 @@ export function BookingForm({
               </p>
             )}
           </div>
+        </div>
+
+        <div>
+          <label className="mb-1.5 block font-mono text-[11px] font-semibold uppercase tracking-[0.14em] text-muted">
+            Email nhận phiếu hẹn *
+          </label>
+          <input
+            type="email"
+            value={email}
+            onChange={(e) => {
+              setEmail(e.target.value);
+              clearFieldError("email");
+            }}
+            placeholder="tenban@gmail.com — Hệ thống sẽ gửi thư cảm ơn & mã phiếu hẹn về email này"
+            className={`h-10 w-full border bg-background px-3 text-sm text-foreground placeholder:text-muted/60 focus:outline-none ${fieldBorderClass(fieldErrors.email)}`}
+          />
+          {fieldErrors.email && (
+            <p className="mt-1 text-xs font-medium text-rose-600 dark:text-rose-400">
+              {fieldErrors.email}
+            </p>
+          )}
         </div>
 
         {!compact && (

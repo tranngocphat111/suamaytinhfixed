@@ -21,7 +21,7 @@ import {
 } from "@/components/admin/BulkSelectBar";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { CustomSelect } from "@/components/ui/CustomSelect";
-import { fieldBorderClass, isValidVnPhone } from "@/lib/formValidation";
+import { fieldBorderClass, isValidEmail, isValidVnPhone } from "@/lib/formValidation";
 
 interface DbLead {
   id: string;
@@ -29,6 +29,7 @@ interface DbLead {
   createdAt: string;
   customerName: string;
   phone: string;
+  email: string;
   address: string;
   deviceType: string;
   source: string;
@@ -117,6 +118,7 @@ export default function AdminLeadsPage() {
   const [newLead, setNewLead] = useState({
     customerName: "",
     phone: "",
+    email: "",
     address: "Tại cửa hàng 243 Tân Sơn Nhì",
     deviceType: "Laptop",
     timeSlot: "Khách ghé trực tiếp",
@@ -149,6 +151,7 @@ export default function AdminLeadsPage() {
         q &&
         !l.customerName.toLowerCase().includes(q) &&
         !l.phone.toLowerCase().includes(q) &&
+        !(l.email || "").toLowerCase().includes(q) &&
         !l.issue.toLowerCase().includes(q) &&
         !l.code.toLowerCase().includes(q)
       ) {
@@ -285,6 +288,9 @@ export default function AdminLeadsPage() {
     } else if (!isValidVnPhone(newLead.phone)) {
       errs.phone = "Số điện thoại chưa đúng định dạng (VD: 0909 450 122).";
     }
+    if (newLead.email.trim() && !isValidEmail(newLead.email)) {
+      errs.email = "Định dạng email chưa đúng (VD: khach@gmail.com).";
+    }
     if (!newLead.issue.trim()) {
       errs.issue = "Vui lòng mô tả tình trạng máy hoặc yêu cầu sửa.";
     }
@@ -308,6 +314,7 @@ export default function AdminLeadsPage() {
         setNewLead({
           customerName: "",
           phone: "",
+          email: "",
           address: "Tại cửa hàng 243 Tân Sơn Nhì",
           deviceType: "Laptop",
           timeSlot: "Khách ghé trực tiếp",
@@ -476,6 +483,11 @@ export default function AdminLeadsPage() {
                         <p className="mt-0.5 font-mono text-xs text-muted">
                           {lead.phone}
                         </p>
+                        {lead.email && (
+                          <p className="font-mono text-[11px] text-muted">
+                            {lead.email}
+                          </p>
+                        )}
                         <p className="text-xs text-muted">{lead.address}</p>
                       </td>
                       <td className="px-4 py-3.5 align-top">
@@ -584,13 +596,21 @@ export default function AdminLeadsPage() {
                 </div>
                 <div>
                   <span className="font-mono text-[11px] uppercase text-muted">
+                    Email nhận phiếu hẹn
+                  </span>
+                  <p className="mt-0.5 font-mono text-xs text-foreground">
+                    {selectedLead.email || "Chưa cung cấp"}
+                  </p>
+                </div>
+                <div>
+                  <span className="font-mono text-[11px] uppercase text-muted">
                     Khung giờ &amp; Thiết bị
                   </span>
                   <p className="mt-0.5 font-medium text-foreground">
                     {selectedLead.deviceType} · {selectedLead.timeSlot}
                   </p>
                 </div>
-                <div className="sm:col-span-2">
+                <div>
                   <span className="font-mono text-[11px] uppercase text-muted">
                     Địa chỉ &amp; Nguồn yêu cầu
                   </span>
@@ -732,6 +752,26 @@ export default function AdminLeadsPage() {
                 {formErrors.phone && (
                   <p className="mt-1 text-xs font-medium text-rose-600 dark:text-rose-400">
                     {formErrors.phone}
+                  </p>
+                )}
+              </div>
+              <div className="sm:col-span-2">
+                <label className="mb-1 block font-mono text-xs uppercase text-muted">
+                  Email khách (tùy chọn — tự động gửi phiếu hẹn nếu nhập)
+                </label>
+                <input
+                  type="email"
+                  value={newLead.email}
+                  onChange={(e) => {
+                    setNewLead({ ...newLead, email: e.target.value });
+                    clearFormError("email");
+                  }}
+                  placeholder="khach@gmail.com"
+                  className={`h-10 w-full border bg-background px-3 text-sm focus:outline-none ${fieldBorderClass(formErrors.email)}`}
+                />
+                {formErrors.email && (
+                  <p className="mt-1 text-xs font-medium text-rose-600 dark:text-rose-400">
+                    {formErrors.email}
                   </p>
                 )}
               </div>
