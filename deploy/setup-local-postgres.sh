@@ -21,8 +21,8 @@ if [ ! -f "${ENV_FILE}" ]; then
   exit 1
 fi
 
-# Extract current DATABASE_URL (Neon) before modifying .env
-OLD_DB_URL="$(grep -E '^DATABASE_URL=' "${ENV_FILE}" | head -n 1 | cut -d= -f2- | sed -e 's/^"//' -e 's/"$//' -e "s/^'//" -e "s/'$//")"
+# Extract current non-empty DATABASE_URL (Neon or local) before modifying .env
+OLD_DB_URL="$(grep -E '^DATABASE_URL=' "${ENV_FILE}" | sed -E 's/^DATABASE_URL=//; s/^"//; s/"$//; s/^'\''//; s/'\''$//' | grep -v '^$' | tail -n 1 || true)"
 
 echo ""
 echo "[1/7] Cai dat PostgreSQL Server..."
@@ -108,15 +108,40 @@ node -e '
 const fs = require("fs");
 const envPath = process.argv[1];
 const newUrl = process.argv[2];
-let text = fs.readFileSync(envPath, "utf8");
-if (/^DATABASE_URL=/m.test(text)) {
-  text = text.replace(/^DATABASE_URL=.*/m, `DATABASE_URL="${newUrl}"`);
-} else {
-  text = `DATABASE_URL="${newUrl}"\n` + text;
+const lines = fs.readFileSync(envPath, "utf8").split(/\r?\n/);
+const seen = new Map();
+const cleaned = [];
+for (const raw of lines) {
+  const trimmed = raw.trim();
+  if (!trimmed || trimmed.startsWith("#")) {
+    cleaned.push(raw);
+    continue;
+  }
+  const eq = trimmed.indexOf("=");
+  if (eq <= 0) {
+    cleaned.push(raw);
+    continue;
+  }
+  const key = trimmed.slice(0, eq).trim();
+  let val = trimmed.slice(eq + 1).trim();
+  if ((val.startsWith("\"") && val.endsWith("\"")) || (val.startsWith("'\''") && val.endsWith("'\''"))) {
+    val = val.slice(1, -1);
+  }
+  if (key === "DATABASE_URL") continue;
+  if (val === "" && seen.has(key)) continue;
+  seen.set(key, val);
 }
-fs.writeFileSync(envPath, text, { mode: 0o600 });
+const out = [`DATABASE_URL="${newUrl}"`];
+for (const [k, v] of seen.entries()) {
+  out.push(`${k}="${v.replace(/"/g, "\\\"")}"`);
+}
+fs.writeFileSync(envPath, out.join("\n") + "\n", { mode: 0o600 });
 ' "${ENV_FILE}" "${LOCAL_DB_URL}"
 chmod 600 "${ENV_FILE}"
+if [ -d "${APP_DIR}/.next/standalone" ]; then
+  cp -f "${ENV_FILE}" "${APP_DIR}/.next/standalone/.env"
+  chmod 600 "${APP_DIR}/.next/standalone/.env"
+fi
 
 mkdir -p "${BACKUP_DIR}"
 chmod 700 "${BACKUP_DIR}"

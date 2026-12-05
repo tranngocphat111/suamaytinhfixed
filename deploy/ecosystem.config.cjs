@@ -18,6 +18,8 @@ function loadDotEnv(filePath) {
     ) {
       val = val.slice(1, -1);
     }
+    // Never overwrite a non-empty value with an empty duplicate template line
+    if (val === "" && env[key]) continue;
     env[key] = val;
   }
   return env;
