@@ -757,7 +757,7 @@ export default function AdminLeadsPage() {
               </div>
               <div className="sm:col-span-2">
                 <label className="mb-1 block font-mono text-xs uppercase text-muted">
-                  Email khách (tùy chọn — tự động gửi phiếu hẹn nếu nhập)
+                  Email khách (tùy chọn)
                 </label>
                 <input
                   type="email"

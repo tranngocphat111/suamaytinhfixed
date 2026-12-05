@@ -211,7 +211,7 @@ export function BookingForm({
 
         <div>
           <label className="mb-1.5 block font-mono text-[11px] font-semibold uppercase tracking-[0.14em] text-muted">
-            Email nhận phiếu hẹn *
+            Email *
           </label>
           <input
             type="email"
@@ -220,7 +220,7 @@ export function BookingForm({
               setEmail(e.target.value);
               clearFieldError("email");
             }}
-            placeholder="tenban@gmail.com — Hệ thống sẽ gửi thư cảm ơn & mã phiếu hẹn về email này"
+            placeholder="tenban@gmail.com"
             className={`h-10 w-full border bg-background px-3 text-sm text-foreground placeholder:text-muted/60 focus:outline-none ${fieldBorderClass(fieldErrors.email)}`}
           />
           {fieldErrors.email && (
