@@ -147,19 +147,56 @@ export function BlogEditorPage({ postId }: { postId?: string }) {
     setForm({ ...form, sections: arr });
   };
 
+  const clearFieldError = (key: string) => {
+    setFieldErrors((prev) => {
+      if (!prev[key]) return prev;
+      const next = { ...prev };
+      delete next[key];
+      return next;
+    });
+  };
+
+  const hasSectionContent = (html: string) => {
+    const plain = html
+      .replace(/<[^>]*>/g, " ")
+      .replace(/&nbsp;/g, " ")
+      .trim();
+    return plain.length > 0 || html.includes("<img");
+  };
+
   const handleSave = async (e?: React.FormEvent) => {
     if (e) e.preventDefault();
     const errs: Record<string, string> = {};
     if (!form.title.trim()) {
       errs.title = "Vui lòng nhập tiêu đề bài viết.";
+    } else if (form.title.trim().length < 5) {
+      errs.title = "Tiêu đề bài viết cần ít nhất 5 ký tự.";
+    }
+    if (!form.excerpt.trim()) {
+      errs.excerpt = "Vui lòng nhập mô tả ngắn / đoạn mở đầu cho bài viết.";
+    }
+    if (!form.coverUrl.trim()) {
+      errs.coverUrl = "Vui lòng tải ảnh bìa cho bài viết.";
+    }
+    if (!form.sections.some((sec) => hasSectionContent(sec.content))) {
+      errs.sections = "Vui lòng nhập nội dung chi tiết cho ít nhất 1 phần của bài viết.";
     }
     if (!form.category.trim()) {
       errs.category = "Vui lòng chọn hoặc nhập chuyên mục.";
+    }
+    if (!form.date.trim()) {
+      errs.date = "Vui lòng chọn ngày đăng bài viết.";
+    }
+    if (!form.author.trim()) {
+      errs.author = "Vui lòng nhập tên tác giả hiển thị.";
     }
     if (Object.keys(errs).length > 0) {
       setFieldErrors(errs);
       setMode("edit");
       setError("");
+      if (typeof window !== "undefined") {
+        window.scrollTo({ top: 0, behavior: "smooth" });
+      }
       return;
     }
     setFieldErrors({});
@@ -167,7 +204,7 @@ export function BlogEditorPage({ postId }: { postId?: string }) {
     setError("");
     const payload = {
       ...form,
-      slug: form.slug.trim() || slugifyVi(form.title),
+      slug: isNew ? slugifyVi(form.title) : form.slug.trim() || slugifyVi(form.title),
       title: form.title.trim(),
       excerpt: form.excerpt.trim(),
       metaTitle: form.metaTitle.trim() || `${form.title.trim()} | FIXED`,
@@ -364,23 +401,39 @@ export function BlogEditorPage({ postId }: { postId?: string }) {
 
               <div>
                 <label className="mb-1.5 block font-mono text-xs font-semibold uppercase tracking-wider text-muted">
-                  Mô tả ngắn / Đoạn mở đầu
+                  Mô tả ngắn / Đoạn mở đầu *
                 </label>
                 <textarea
                   rows={3}
                   value={form.excerpt}
-                  onChange={(e) => setForm({ ...form, excerpt: e.target.value })}
+                  onChange={(e) => {
+                    setForm({ ...form, excerpt: e.target.value });
+                    clearFieldError("excerpt");
+                  }}
                   placeholder="Tóm tắt ngắn gọn nội dung chính hiển thị ngoài danh sách bài viết và ở đầu bài..."
-                  className="w-full border border-card-border bg-background p-3.5 text-sm leading-relaxed text-foreground focus:border-foreground focus:outline-none"
+                  className={`w-full border bg-background p-3.5 text-sm leading-relaxed text-foreground focus:outline-none ${fieldBorderClass(fieldErrors.excerpt)}`}
                 />
+                {fieldErrors.excerpt && (
+                  <p className="mt-1 text-xs font-medium text-rose-600 dark:text-rose-400">
+                    {fieldErrors.excerpt}
+                  </p>
+                )}
               </div>
 
               <div className="border-t border-card-border pt-5">
                 <ImagePickerField
-                  label="Ảnh bìa bài viết"
+                  label="Ảnh bìa bài viết *"
                   value={form.coverUrl}
-                  onChange={(coverUrl) => setForm({ ...form, coverUrl })}
+                  onChange={(coverUrl) => {
+                    setForm({ ...form, coverUrl });
+                    clearFieldError("coverUrl");
+                  }}
                 />
+                {fieldErrors.coverUrl && (
+                  <p className="mt-1.5 text-xs font-medium text-rose-600 dark:text-rose-400">
+                    {fieldErrors.coverUrl}
+                  </p>
+                )}
               </div>
             </div>
 
@@ -415,10 +468,20 @@ export function BlogEditorPage({ postId }: { postId?: string }) {
                 </button>
               </div>
 
+              {fieldErrors.sections && (
+                <p className="text-xs font-medium text-rose-600 dark:text-rose-400">
+                  {fieldErrors.sections}
+                </p>
+              )}
+
               {form.sections.map((sec, idx) => (
                 <div
                   key={idx}
-                  className="space-y-3 border border-card-border bg-card p-5"
+                  className={`space-y-3 border bg-card p-5 ${
+                    fieldErrors.sections && idx === 0
+                      ? "border-rose-500"
+                      : "border-card-border"
+                  }`}
                 >
                   <div className="flex items-center justify-between gap-2">
                     <span className="font-mono text-[11px] font-semibold uppercase tracking-wider text-muted">
@@ -479,6 +542,9 @@ export function BlogEditorPage({ postId }: { postId?: string }) {
                       const next = [...form.sections];
                       next[idx] = { ...next[idx], content: html };
                       setForm({ ...form, sections: next });
+                      if (hasSectionContent(html)) {
+                        clearFieldError("sections");
+                      }
                     }}
                     minHeight="240px"
                   />
@@ -539,7 +605,7 @@ export function BlogEditorPage({ postId }: { postId?: string }) {
 
               <div>
                 <label className="mb-1 block font-mono text-[11px] uppercase text-muted">
-                  Chuyên mục
+                  Chuyên mục *
                 </label>
                 <CustomSelect
                   allowCreate
@@ -556,38 +622,40 @@ export function BlogEditorPage({ postId }: { postId?: string }) {
                       ...form,
                       category: clean,
                     });
+                    clearFieldError("category");
                   }}
                   options={categories}
                 />
-                <p className="mt-1 text-[11px] text-muted">
-                  Chọn chuyên mục có sẵn hoặc gõ tên mới ngay trong ô tìm để thêm.
-                </p>
-              </div>
-
-              <div>
-                <label className="mb-1 block font-mono text-[11px] uppercase text-muted">
-                  Đường dẫn bài viết
-                </label>
-                <input
-                  type="text"
-                  value={form.slug}
-                  onChange={(e) => setForm({ ...form, slug: e.target.value })}
-                  placeholder="Tự động tạo theo tiêu đề bài viết"
-                  className="h-10 w-full border border-card-border bg-background px-3 font-mono text-xs focus:border-foreground focus:outline-none"
-                />
+                {fieldErrors.category ? (
+                  <p className="mt-1 text-xs font-medium text-rose-600 dark:text-rose-400">
+                    {fieldErrors.category}
+                  </p>
+                ) : (
+                  <p className="mt-1 text-[11px] text-muted">
+                    Chọn chuyên mục có sẵn hoặc gõ tên mới ngay trong ô tìm để thêm.
+                  </p>
+                )}
               </div>
 
               <div className="grid grid-cols-2 gap-3">
                 <div>
                   <label className="mb-1 block font-mono text-[11px] uppercase text-muted">
-                    Ngày đăng
+                    Ngày đăng *
                   </label>
                   <input
                     type="date"
                     value={form.date}
-                    onChange={(e) => setForm({ ...form, date: e.target.value })}
-                    className="h-10 w-full border border-card-border bg-background px-2.5 font-mono text-xs"
+                    onChange={(e) => {
+                      setForm({ ...form, date: e.target.value });
+                      clearFieldError("date");
+                    }}
+                    className={`h-10 w-full border bg-background px-2.5 font-mono text-xs focus:outline-none ${fieldBorderClass(fieldErrors.date)}`}
                   />
+                  {fieldErrors.date && (
+                    <p className="mt-1 text-xs font-medium text-rose-600 dark:text-rose-400">
+                      {fieldErrors.date}
+                    </p>
+                  )}
                 </div>
                 <div>
                   <label className="mb-1 block font-mono text-[11px] uppercase text-muted">
@@ -599,21 +667,29 @@ export function BlogEditorPage({ postId }: { postId?: string }) {
                     onChange={(e) =>
                       setForm({ ...form, readTime: e.target.value })
                     }
-                    className="h-10 w-full border border-card-border bg-background px-2.5 text-xs"
+                    className="h-10 w-full border border-card-border bg-background px-2.5 text-xs focus:border-foreground focus:outline-none"
                   />
                 </div>
               </div>
 
               <div>
                 <label className="mb-1 block font-mono text-[11px] uppercase text-muted">
-                  Tác giả hiển thị
+                  Tác giả hiển thị *
                 </label>
                 <input
                   type="text"
                   value={form.author}
-                  onChange={(e) => setForm({ ...form, author: e.target.value })}
-                  className="h-10 w-full border border-card-border bg-background px-3 text-sm"
+                  onChange={(e) => {
+                    setForm({ ...form, author: e.target.value });
+                    clearFieldError("author");
+                  }}
+                  className={`h-10 w-full border bg-background px-3 text-sm focus:outline-none ${fieldBorderClass(fieldErrors.author)}`}
                 />
+                {fieldErrors.author && (
+                  <p className="mt-1 text-xs font-medium text-rose-600 dark:text-rose-400">
+                    {fieldErrors.author}
+                  </p>
+                )}
               </div>
             </div>
 
