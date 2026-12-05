@@ -3,7 +3,11 @@
 import React from "react";
 import Link from "next/link";
 import { ArrowUpRight, MessageCircle } from "lucide-react";
-import { DEFAULT_STORE_INFO, type StoreInfo } from "@/lib/types";
+import {
+  DEFAULT_STORE_INFO,
+  type PriceGroup,
+  type StoreInfo,
+} from "@/lib/types";
 import { Reveal } from "@/components/ui/Motion";
 
 const SUMMARY_PRICES = [
@@ -51,10 +55,21 @@ const SUMMARY_PRICES = [
 
 export function QuickPricePreview({
   storeInfo = DEFAULT_STORE_INFO,
+  pricingGroups = [],
 }: {
   storeInfo?: StoreInfo;
+  pricingGroups?: PriceGroup[];
 }) {
   const STORE_INFO = storeInfo;
+  const liveRows = pricingGroups
+    .flatMap((g) => g.rows)
+    .slice(0, 8)
+    .map((r) => ({
+      name: r.service,
+      time: r.time,
+      price: r.price,
+    }));
+  const displayPrices = liveRows.length > 0 ? liveRows : SUMMARY_PRICES;
   return (
     <section className="border-b border-card-border bg-card py-20 sm:py-24">
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
@@ -81,7 +96,7 @@ export function QuickPricePreview({
               <span className="col-span-3 text-right">Chi phí tham khảo</span>
             </div>
             <div className="divide-y divide-card-border">
-              {SUMMARY_PRICES.map((row) => (
+              {displayPrices.map((row) => (
                 <div
                   key={row.name}
                   className="grid grid-cols-1 gap-1.5 bg-card px-5 py-4.5 transition-colors duration-200 hover:bg-stage/60 sm:grid-cols-12 sm:items-center sm:px-6"

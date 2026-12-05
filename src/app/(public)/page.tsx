@@ -15,6 +15,7 @@ import { Reveal } from "@/components/ui/Motion";
 import {
   getActiveServices,
   getMediaUrlMap,
+  getPricingGroups,
   getProducts,
   getPublishedBlogPosts,
   getReviews,
@@ -43,15 +44,23 @@ const HOME_FAQS = [
 ];
 
 export default async function HomePage() {
-  const [services, products, blogPosts, storeInfo, reviews, mediaUrlMap] =
-    await Promise.all([
-      getActiveServices(),
-      getProducts(),
-      getPublishedBlogPosts(),
-      getStoreInfo(),
-      getReviews(),
-      getMediaUrlMap(),
-    ]);
+  const [
+    services,
+    products,
+    blogPosts,
+    storeInfo,
+    reviews,
+    mediaUrlMap,
+    pricingGroups,
+  ] = await Promise.all([
+    getActiveServices(),
+    getProducts(),
+    getPublishedBlogPosts(),
+    getStoreInfo(),
+    getReviews(),
+    getMediaUrlMap(),
+    getPricingGroups(),
+  ]);
 
   return (
     <>
@@ -60,7 +69,7 @@ export default async function HomePage() {
       <ServicesBento services={services} storeInfo={storeInfo} />
       <HudFeaturesSection />
       <ProcessSection />
-      <QuickPricePreview storeInfo={storeInfo} />
+      <QuickPricePreview storeInfo={storeInfo} pricingGroups={pricingGroups} />
       <ProductShowcase products={products} />
       <ReviewsAndWorkshop
         reviews={reviews}
