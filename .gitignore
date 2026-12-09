@@ -34,6 +34,10 @@ yarn-error.log*
 .env*
 !.env.example
 
+# local private server credentials (NEVER commit to GitHub)
+*.local.md
+THONG_TIN_SERVER.local.md
+
 # local upload fallback
 /public/uploads/
 
