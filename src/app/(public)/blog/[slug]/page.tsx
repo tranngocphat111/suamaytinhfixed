@@ -23,6 +23,12 @@ import {
 } from "@/lib/data";
 import { TechVisual } from "@/components/brand/TechVisual";
 import { RichContent } from "@/components/ui/RichContent";
+import { JsonLd } from "@/components/seo/JsonLd";
+import {
+  buildBlogPostingSchema,
+  buildBreadcrumbSchema,
+  trimMetaDescription,
+} from "@/lib/seo";
 
 export const dynamic = "force-dynamic";
 
@@ -36,14 +42,19 @@ export async function generateMetadata({
   if (!post) return { title: "Không tìm thấy bài viết" };
   const img = post.coverUrl || getVisualImageUrl(post.visual);
   const title = post.metaTitle || post.title;
-  const description = post.metaDescription || post.excerpt;
+  const description = trimMetaDescription(post.metaDescription || post.excerpt);
+  const postPath = `/blog/${post.slug}`;
   return {
     title,
     description,
+    alternates: {
+      canonical: postPath,
+    },
     openGraph: {
       type: "article",
       title,
       description,
+      url: postPath,
       images: [{ url: img, width: 1200, height: 675, alt: post.title }],
     },
     twitter: {
@@ -75,8 +86,20 @@ export default async function BlogDetailPage({
   );
   const featuredServices = allServices.slice(0, 4);
 
+  const postPath = `/blog/${post.slug}`;
+
   return (
     <div className="pt-24">
+      <JsonLd
+        data={[
+          buildBlogPostingSchema(post, storeInfo, postPath),
+          buildBreadcrumbSchema([
+            { name: "Trang chủ", path: "/" },
+            { name: "Blog", path: "/blog" },
+            { name: post.title, path: postPath },
+          ]),
+        ]}
+      />
       {/* Top Breadcrumb + 2-Column Editorial Layout */}
       <section className="border-b border-card-border bg-background py-10 sm:py-14">
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">

@@ -16,6 +16,9 @@ export const metadata: Metadata = {
   title: "Tất Cả Dịch Vụ Sửa Chữa & Nâng Cấp Laptop",
   description:
     "Danh mục đầy đủ dịch vụ sửa chữa laptop, nâng cấp RAM/SSD, thay màn hình, vệ sinh, cài Windows và sửa main chuyên sâu tại 243 Tân Sơn Nhì, Tân Phú.",
+  alternates: {
+    canonical: "/dich-vu",
+  },
 };
 
 export default async function ServicesPage() {

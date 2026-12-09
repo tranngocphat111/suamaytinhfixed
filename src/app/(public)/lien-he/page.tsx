@@ -19,6 +19,9 @@ export const metadata: Metadata = {
   title: "Liên Hệ & Đặt Lịch Sửa Laptop",
   description:
     "Liên hệ Sửa máy tính Fixed tại 243 Tân Sơn Nhì, Phường Tân Sơn Nhì, Tân Phú, TP.HCM. Hotline & Zalo: 0909 450 122.",
+  alternates: {
+    canonical: "/lien-he",
+  },
 };
 
 export default async function ContactPage() {

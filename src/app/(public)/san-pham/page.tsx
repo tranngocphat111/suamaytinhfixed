@@ -9,6 +9,9 @@ export const metadata: Metadata = {
   title: "Laptop Tuyển Chọn & Linh Kiện Nâng Cấp",
   description:
     "Kho laptop doanh nhân, sinh viên, gaming, đồ họa test kỹ 25 bước và linh kiện RAM, SSD chính hãng bảo hành dài tại Sửa máy tính Fixed Tân Phú.",
+  alternates: {
+    canonical: "/san-pham",
+  },
 };
 
 export default async function ProductsPage() {

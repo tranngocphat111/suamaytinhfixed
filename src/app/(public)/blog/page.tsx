@@ -9,6 +9,9 @@ export const metadata: Metadata = {
   title: "Blog Kiến Thức Sửa Chữa & Nâng Cấp Laptop",
   description:
     "Chia sẻ kinh nghiệm sửa lỗi laptop, bảng giá minh bạch tại Tân Phú, cách tự kiểm tra RAM/SSD và bảo dưỡng máy bền bỉ từ đội ngũ kỹ thuật Fixed.",
+  alternates: {
+    canonical: "/blog",
+  },
 };
 
 export default async function BlogPage() {

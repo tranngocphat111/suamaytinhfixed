@@ -14,6 +14,12 @@ import { getProductBySlug, getProducts, getStoreInfo } from "@/lib/data";
 import { ProductGalleryClient } from "@/components/products/ProductGalleryClient";
 import { BookingForm } from "@/components/sections/BookingForm";
 import { TechVisual } from "@/components/brand/TechVisual";
+import { JsonLd } from "@/components/seo/JsonLd";
+import {
+  buildBreadcrumbSchema,
+  buildProductSchema,
+  trimMetaDescription,
+} from "@/lib/seo";
 
 export const dynamic = "force-dynamic";
 
@@ -26,13 +32,20 @@ export async function generateMetadata({
   const product = await getProductBySlug(slug);
   if (!product) return { title: "Không tìm thấy sản phẩm" };
   const img = product.imageUrl || getVisualImageUrl(product.visual);
-  const desc = `${product.name} — ${product.shortSpec}. Giá ${formatVnd(product.price)}, ${product.warranty}.`;
+  const desc = trimMetaDescription(
+    `${product.name} — ${product.shortSpec}. Giá ${formatVnd(product.price)}, ${product.warranty}.`
+  );
+  const productPath = `/san-pham/${product.slug}`;
   return {
     title: product.name,
     description: desc,
+    alternates: {
+      canonical: productPath,
+    },
     openGraph: {
       title: `${product.name} · ${formatVnd(product.price)} | FIXED`,
       description: desc,
+      url: productPath,
       images: [{ url: img, width: 1200, height: 675, alt: product.name }],
     },
     twitter: {
@@ -77,8 +90,20 @@ export default async function ProductDetailPage({
     `Chào Fixed, tôi muốn hỏi thông tin và xem máy: ${product.name} (SKU: ${product.sku})`
   )}`;
 
+  const productPath = `/san-pham/${product.slug}`;
+
   return (
     <div className="pt-24">
+      <JsonLd
+        data={[
+          buildProductSchema(product, storeInfo, productPath),
+          buildBreadcrumbSchema([
+            { name: "Trang chủ", path: "/" },
+            { name: "Sản phẩm", path: "/san-pham" },
+            { name: product.name, path: productPath },
+          ]),
+        ]}
+      />
       {/* Breadcrumb & Main Split */}
       <section className="border-b border-card-border bg-background py-10 sm:py-14">
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">

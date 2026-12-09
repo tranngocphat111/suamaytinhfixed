@@ -30,6 +30,14 @@ import { RichContent } from "@/components/ui/RichContent";
 import { ServiceDetailClient } from "@/components/services/ServiceDetailClient";
 import { FaqAccordion } from "@/components/ui/FaqAccordion";
 import { BookingForm } from "@/components/sections/BookingForm";
+import { JsonLd } from "@/components/seo/JsonLd";
+import {
+  buildBreadcrumbSchema,
+  buildFaqSchema,
+  buildServiceSchema,
+  buildServiceSkuSchema,
+  trimMetaDescription,
+} from "@/lib/seo";
 
 export const dynamic = "force-dynamic";
 
@@ -42,18 +50,23 @@ export async function generateMetadata({
   const service = await getServiceBySlug(slug);
   if (service) {
     const img = service.imageUrl || getVisualImageUrl(service.visual);
+    const desc = trimMetaDescription(service.summary);
     return {
       title: `${service.title} Tân Phú, TP.HCM`,
-      description: service.summary,
+      description: desc,
+      alternates: {
+        canonical: `/dich-vu/${service.slug}`,
+      },
       openGraph: {
         title: `${service.title} — ${service.priceText} | FIXED`,
-        description: service.summary,
+        description: desc,
+        url: `/dich-vu/${service.slug}`,
         images: [{ url: img, width: 1200, height: 675, alt: service.title }],
       },
       twitter: {
         card: "summary_large_image",
         title: `${service.title} — ${service.priceText}`,
-        description: service.summary,
+        description: desc,
         images: [img],
       },
     };
@@ -61,15 +74,21 @@ export async function generateMetadata({
   const skuMatch = await getServiceSkuBySlug(slug);
   if (skuMatch) {
     const img = skuMatch.sku.imageUrl || getVisualImageUrl(skuMatch.sku.visual);
-    const desc =
+    const desc = trimMetaDescription(
       skuMatch.sku.description ||
-      `${skuMatch.sku.name} lấy liền trong ${skuMatch.sku.turnaround}, bảo hành ${skuMatch.sku.warranty} tại 243 Tân Sơn Nhì, Tân Phú.`;
+        `${skuMatch.sku.name} lấy liền trong ${skuMatch.sku.turnaround}, bảo hành ${skuMatch.sku.warranty} tại 243 Tân Sơn Nhì, Tân Phú.`
+    );
+    const skuPath = `/dich-vu/${getSkuSlug(skuMatch.sku)}`;
     return {
       title: `${skuMatch.sku.name} — ${skuMatch.sku.priceLabel}`,
       description: desc,
+      alternates: {
+        canonical: skuPath,
+      },
       openGraph: {
         title: `${skuMatch.sku.name} (${skuMatch.sku.priceLabel}) | FIXED`,
         description: desc,
+        url: skuPath,
         images: [{ url: img, width: 1200, height: 675, alt: skuMatch.sku.name }],
       },
       twitter: {
@@ -114,8 +133,22 @@ export default async function ServiceDetailPage({
       `Chào Fixed, tôi muốn đặt lịch gói "${sku.name}" (${sku.priceLabel}).`
     )}`;
 
+    const skuPath = `/dich-vu/${getSkuSlug(sku)}`;
+
     return (
       <div className="pt-24">
+        <JsonLd
+          data={[
+            buildServiceSkuSchema(sku, parentService, storeInfo, skuPath),
+            buildBreadcrumbSchema([
+              { name: "Trang chủ", path: "/" },
+              { name: "Dịch vụ", path: "/dich-vu" },
+              { name: parentService.shortTitle, path: `/dich-vu/${parentService.slug}` },
+              { name: sku.name, path: skuPath },
+            ]),
+            buildFaqSchema(parentService.faqs),
+          ]}
+        />
         <section className="border-b border-card-border bg-background py-10 sm:py-14">
           <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
             {/* Breadcrumb */}
@@ -337,8 +370,21 @@ export default async function ServiceDetailPage({
   const allServices = await getActiveServices();
   const related = allServices.filter((s) => s.slug !== service.slug).slice(0, 3);
 
+  const servicePath = `/dich-vu/${service.slug}`;
+
   return (
     <div className="pt-24">
+      <JsonLd
+        data={[
+          buildServiceSchema(service, storeInfo, servicePath),
+          buildBreadcrumbSchema([
+            { name: "Trang chủ", path: "/" },
+            { name: "Dịch vụ", path: "/dich-vu" },
+            { name: service.shortTitle, path: servicePath },
+          ]),
+          buildFaqSchema(service.faqs),
+        ]}
+      />
       {/* Breadcrumb & Hero */}
       <section className="border-b border-card-border bg-background engineering-grid py-12 sm:py-16">
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">

@@ -4,6 +4,8 @@ import { Footer } from "@/components/layout/Footer";
 import { FloatingActions } from "@/components/layout/FloatingActions";
 import { ScrollProgressBar } from "@/components/ui/Motion";
 import { ScrollToTopOnRoute } from "@/components/layout/ScrollToTopOnRoute";
+import { JsonLd } from "@/components/seo/JsonLd";
+import { buildLocalBusinessSchema, buildWebSiteSchema } from "@/lib/seo";
 import { getStoreInfo } from "@/lib/data";
 
 export default async function PublicLayout({
@@ -15,6 +17,12 @@ export default async function PublicLayout({
 
   return (
     <>
+      <JsonLd
+        data={[
+          buildLocalBusinessSchema(storeInfo),
+          buildWebSiteSchema(storeInfo),
+        ]}
+      />
       <ScrollToTopOnRoute />
       <ScrollProgressBar />
       <Navbar storeInfo={storeInfo} />

@@ -11,6 +11,9 @@ export const metadata: Metadata = {
   title: "Bảng Giá Sửa Laptop & Báo Giá Nhanh",
   description:
     "Bảng giá minh bạch dịch vụ sửa laptop, cài Windows 150K, vệ sinh 200K, nâng cấp RAM/SSD, thay màn hình tại Sửa máy tính Fixed Tân Phú.",
+  alternates: {
+    canonical: "/bao-gia",
+  },
 };
 
 export default async function PricingPage() {

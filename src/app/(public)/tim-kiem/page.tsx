@@ -13,6 +13,13 @@ export const metadata: Metadata = {
   title: "Tìm Kiếm Dịch Vụ, Laptop & Kiến Thức",
   description:
     "Tìm kiếm nhanh dịch vụ sửa chữa laptop, nâng cấp RAM/SSD, sản phẩm laptop và bài viết hướng dẫn tại Sửa máy tính Fixed.",
+  alternates: {
+    canonical: "/tim-kiem",
+  },
+  robots: {
+    index: false,
+    follow: true,
+  },
 };
 
 export default async function SearchPage() {

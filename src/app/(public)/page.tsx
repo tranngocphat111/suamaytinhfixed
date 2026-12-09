@@ -1,6 +1,9 @@
 import React from "react";
 import Link from "next/link";
+import type { Metadata } from "next";
 import { ArrowUpRight, Check } from "lucide-react";
+import { JsonLd } from "@/components/seo/JsonLd";
+import { buildFaqSchema } from "@/lib/seo";
 import { HeroSection } from "@/components/sections/HeroSection";
 import { CommitmentsStrip } from "@/components/sections/CommitmentsStrip";
 import { ServicesBento } from "@/components/sections/ServicesBento";
@@ -23,6 +26,12 @@ import {
 } from "@/lib/data";
 
 export const dynamic = "force-dynamic";
+
+export const metadata: Metadata = {
+  alternates: {
+    canonical: "/",
+  },
+};
 
 const HOME_FAQS = [
   {
@@ -64,6 +73,7 @@ export default async function HomePage() {
 
   return (
     <>
+      <JsonLd data={buildFaqSchema(HOME_FAQS)} />
       <HeroSection storeInfo={storeInfo} />
       <CommitmentsStrip />
       <ServicesBento services={services} storeInfo={storeInfo} />

@@ -6,6 +6,7 @@ import {
 } from "next/font/google";
 import "./globals.css";
 import { ThemeProvider } from "@/components/layout/ThemeProvider";
+import { SITE_URL } from "@/lib/seo";
 
 const inter = Inter({
   variable: "--font-sans-body",
@@ -25,14 +26,6 @@ const jetbrainsMono = JetBrains_Mono({
   weight: ["400", "500", "600", "700"],
 });
 
-const SITE_URL =
-  process.env.NEXT_PUBLIC_SITE_URL ||
-  (process.env.VERCEL_PROJECT_PRODUCTION_URL
-    ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`
-    : process.env.VERCEL_URL
-      ? `https://${process.env.VERCEL_URL}`
-      : "https://suamaytinhfixed.com");
-
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
   title: {
@@ -40,7 +33,18 @@ export const metadata: Metadata = {
     template: "%s | FIXED — Sửa Máy Tính & Laptop",
   },
   description:
-    "Trung tâm sửa chữa, nâng cấp laptop & PC chuyên sâu tại 243 Tân Sơn Nhì, Tân Phú, TP.HCM. Sửa lấy liền, ngồi xem trực tiếp, báo giá trước minh bạch, bảo hành uy tín.",
+    "Trung tâm sửa chữa, nâng cấp laptop & PC tại 243 Tân Sơn Nhì, Tân Phú, TP.HCM. Kiểm tra miễn phí, báo giá minh bạch, sửa lấy liền, bảo hành uy tín.",
+  robots: {
+    index: true,
+    follow: true,
+    googleBot: {
+      index: true,
+      follow: true,
+      "max-video-preview": -1,
+      "max-image-preview": "large",
+      "max-snippet": -1,
+    },
+  },
   openGraph: {
     type: "website",
     locale: "vi_VN",
