@@ -35,7 +35,7 @@ export function buildLocalBusinessSchema(storeInfo: StoreInfo) {
     name: storeInfo.fullName || "Sửa Máy Tính Fixed",
     alternateName: storeInfo.brand || "FIXED",
     description:
-      "Trung tâm sửa chữa, nâng cấp laptop & PC tại 243 Tân Sơn Nhì, Tân Phú, TP.HCM. Kiểm tra miễn phí, báo giá minh bạch, sửa lấy liền, bảo hành uy tín.",
+      "Trung tâm sửa chữa, nâng cấp laptop & PC tại 243 Tân Sơn Nhì, Tân Phú, TP.HCM. Kiểm tra miễn phí, báo giá minh bạch, sửa lấy liền.",
     url: SITE_URL,
     telephone: storeInfo.hotlineDisplay || "0909 450 122",
     email: storeInfo.email || "sualaptopfixed@gmail.com",

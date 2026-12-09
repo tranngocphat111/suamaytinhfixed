@@ -63,8 +63,10 @@ export function HudFeaturesSection() {
               {/* Top-down Transparent Mainboard Cutout floating directly over HUD rings */}
               <div className="relative z-10 flex w-[82%] items-center justify-center">
                 <img
-                  src="/images/hud-mainboard.png"
+                  src="/images/hud-mainboard.webp"
                   alt="Kiểm tra phần cứng và mainboard chuyên sâu tại Fixed"
+                  width={900}
+                  height={900}
                   loading="lazy"
                   decoding="async"
                   className="h-auto w-full object-contain"

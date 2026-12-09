@@ -33,7 +33,7 @@ export const metadata: Metadata = {
     template: "%s | FIXED — Sửa Máy Tính & Laptop",
   },
   description:
-    "Trung tâm sửa chữa, nâng cấp laptop & PC tại 243 Tân Sơn Nhì, Tân Phú, TP.HCM. Kiểm tra miễn phí, báo giá minh bạch, sửa lấy liền, bảo hành uy tín.",
+    "Trung tâm sửa chữa, nâng cấp laptop & PC tại 243 Tân Sơn Nhì, Tân Phú, TP.HCM. Kiểm tra miễn phí, báo giá minh bạch, sửa lấy liền.",
   robots: {
     index: true,
     follow: true,
