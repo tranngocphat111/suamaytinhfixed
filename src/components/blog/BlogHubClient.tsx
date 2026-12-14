@@ -4,6 +4,7 @@ import React, { useMemo, useState } from "react";
 import Link from "next/link";
 import { ArrowUpRight, Calendar, Clock } from "lucide-react";
 import { DEFAULT_BLOG_CATEGORIES, type BlogPost } from "@/lib/types";
+import { formatDateVi } from "@/lib/seo";
 import { TechVisual } from "@/components/brand/TechVisual";
 
 export function BlogHubClient({
@@ -67,7 +68,9 @@ export function BlogHubClient({
               imageUrl={featured.coverUrl}
               code={featured.category}
               label="NỔI BẬT"
+              alt={featured.title}
               aspect="video"
+              priority
               className="h-full"
             />
           </div>
@@ -79,7 +82,7 @@ export function BlogHubClient({
                 </span>
                 <span className="inline-flex items-center gap-1">
                   <Calendar className="h-3.5 w-3.5" />
-                  {featured.date}
+                  {formatDateVi(featured.date)}
                 </span>
               </div>
               <h2 className="mt-4 font-display text-2xl leading-[1.25] font-extrabold tracking-tight text-foreground group-hover:underline sm:text-3xl">
@@ -116,11 +119,12 @@ export function BlogHubClient({
                   imageUrl={post.coverUrl}
                   code={post.category}
                   label={post.readTime}
+                  alt={post.title}
                   aspect="4/3"
                 />
                 <div className="p-6">
-                  <div className="flex items-center gap-2 font-mono text-[11px] uppercase tracking-wider text-muted">
-                    <span>{post.date}</span>
+                  <div className="flex items-center gap-2 font-mono text-xs text-muted">
+                    <span>{formatDateVi(post.date)}</span>
                     <span>·</span>
                     <span>{post.readTime}</span>
                   </div>

@@ -94,6 +94,7 @@ export function ProductShowcase({
                   imageUrl={product.imageUrl}
                   code={product.brand}
                   label={product.useCase}
+                  alt={product.name}
                   aspect="4/3"
                 />
                 <div className="p-5">

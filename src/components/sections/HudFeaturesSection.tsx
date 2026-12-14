@@ -115,12 +115,12 @@ export function HudFeaturesSection() {
                         className="absolute top-0 bottom-0 left-0 w-[2px] bg-foreground"
                       />
                     )}
-                    <p className="font-mono text-[11px] font-medium uppercase tracking-[0.14em] text-muted">
+                    <span className="block font-mono text-xs font-medium uppercase tracking-[0.12em] text-muted">
                       {feat.code}
-                    </p>
-                    <h3 className="mt-1.5 font-display text-lg leading-[1.3] font-bold tracking-tight text-foreground">
+                    </span>
+                    <span className="mt-1.5 block font-display text-lg leading-[1.3] font-bold tracking-tight text-foreground">
                       {feat.title}
-                    </h3>
+                    </span>
                   </button>
                 );
               })}

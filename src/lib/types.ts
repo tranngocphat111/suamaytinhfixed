@@ -35,8 +35,8 @@ export const DEFAULT_STORE_INFO: StoreInfo = {
     "https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d3919.16!2d106.6313759!3d10.7978109!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x317529136a9764e9%3A0xd36063123403ba4d!2zU-G7rWEgbcOheSB0w61uaCBGaXhlZA!5e0!3m2!1svi!2s!4v1733045000000!5m2!1svi!2s",
   address: "243 Tân Sơn Nhì, Phường Tân Sơn Nhì, Quận Tân Phú, TP.HCM",
   shortAddress: "243 Tân Sơn Nhì, Tân Phú, TP.HCM",
-  hoursWeekday: "Thứ 2 – Thứ 7: 08:00 – 21:00",
-  hoursWeekend: "Chủ Nhật: 08:30 – 18:00",
+  hoursWeekday: "Thứ 2 – Thứ 7: 08:00 – 20:00",
+  hoursWeekend: "Chủ Nhật: 08:30 – 17:30",
   stats: [
     { value: "15.247+", label: "Máy tính đã phục hồi" },
     { value: "97.8%", label: "Khách hàng hài lòng" },
@@ -139,6 +139,7 @@ export interface BlogPost {
   title: string;
   category: string;
   date: string;
+  updatedAt?: string;
   readTime: string;
   author?: string;
   excerpt: string;

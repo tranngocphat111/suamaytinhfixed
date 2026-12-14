@@ -30,12 +30,15 @@ import { RichContent } from "@/components/ui/RichContent";
 import { ServiceDetailClient } from "@/components/services/ServiceDetailClient";
 import { FaqAccordion } from "@/components/ui/FaqAccordion";
 import { BookingForm } from "@/components/sections/BookingForm";
+import { Breadcrumb } from "@/components/ui/Breadcrumb";
 import { JsonLd } from "@/components/seo/JsonLd";
 import {
   buildBreadcrumbSchema,
   buildFaqSchema,
+  buildOpenGraph,
   buildServiceSchema,
   buildServiceSkuSchema,
+  stripBrandSuffix,
   trimMetaDescription,
 } from "@/lib/seo";
 
@@ -51,21 +54,25 @@ export async function generateMetadata({
   if (service) {
     const img = service.imageUrl || getVisualImageUrl(service.visual);
     const desc = trimMetaDescription(service.summary);
+    const cleanTitle = stripBrandSuffix(service.title);
+    const pageTitle =
+      cleanTitle.length <= 36 ? `${cleanTitle} Tân Phú` : cleanTitle;
     return {
-      title: `${service.title} Tân Phú, TP.HCM`,
+      title: pageTitle,
       description: desc,
       alternates: {
         canonical: `/dich-vu/${service.slug}`,
       },
-      openGraph: {
-        title: `${service.title} — ${service.priceText} | FIXED`,
+      openGraph: buildOpenGraph({
+        title: `${pageTitle} | FIXED`,
         description: desc,
-        url: `/dich-vu/${service.slug}`,
-        images: [{ url: img, width: 1200, height: 675, alt: service.title }],
-      },
+        path: `/dich-vu/${service.slug}`,
+        image: img,
+        alt: service.title,
+      }),
       twitter: {
         card: "summary_large_image",
-        title: `${service.title} — ${service.priceText}`,
+        title: `${pageTitle} | FIXED`,
         description: desc,
         images: [img],
       },
@@ -79,21 +86,27 @@ export async function generateMetadata({
         `${skuMatch.sku.name} lấy liền trong ${skuMatch.sku.turnaround}, bảo hành ${skuMatch.sku.warranty} tại 243 Tân Sơn Nhì, Tân Phú.`
     );
     const skuPath = `/dich-vu/${getSkuSlug(skuMatch.sku)}`;
+    const cleanSkuName = stripBrandSuffix(skuMatch.sku.name);
+    const pageTitle =
+      cleanSkuName.length <= 42
+        ? `${cleanSkuName} (${skuMatch.sku.priceLabel})`
+        : cleanSkuName;
     return {
-      title: `${skuMatch.sku.name} — ${skuMatch.sku.priceLabel}`,
+      title: pageTitle,
       description: desc,
       alternates: {
         canonical: skuPath,
       },
-      openGraph: {
-        title: `${skuMatch.sku.name} (${skuMatch.sku.priceLabel}) | FIXED`,
+      openGraph: buildOpenGraph({
+        title: `${pageTitle} | FIXED`,
         description: desc,
-        url: skuPath,
-        images: [{ url: img, width: 1200, height: 675, alt: skuMatch.sku.name }],
-      },
+        path: skuPath,
+        image: img,
+        alt: skuMatch.sku.name,
+      }),
       twitter: {
         card: "summary_large_image",
-        title: `${skuMatch.sku.name} — ${skuMatch.sku.priceLabel}`,
+        title: `${pageTitle} | FIXED`,
         description: desc,
         images: [img],
       },
@@ -152,24 +165,17 @@ export default async function ServiceDetailPage({
         <section className="border-b border-card-border bg-background py-10 sm:py-14">
           <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
             {/* Breadcrumb */}
-            <nav className="mb-6 flex flex-wrap items-center gap-1.5 font-mono text-xs uppercase tracking-wider text-muted">
-              <Link href="/" className="hover:text-foreground">
-                Trang chủ
-              </Link>
-              <ChevronRight className="h-3.5 w-3.5" />
-              <Link href="/dich-vu" className="hover:text-foreground">
-                Dịch vụ
-              </Link>
-              <ChevronRight className="h-3.5 w-3.5" />
-              <Link
-                href={`/dich-vu/${parentService.slug}`}
-                className="hover:text-foreground"
-              >
-                {parentService.shortTitle}
-              </Link>
-              <ChevronRight className="h-3.5 w-3.5" />
-              <span className="text-foreground">{sku.subType}</span>
-            </nav>
+            <Breadcrumb
+              items={[
+                { label: "Trang chủ", href: "/" },
+                { label: "Dịch vụ", href: "/dich-vu" },
+                {
+                  label: parentService.shortTitle,
+                  href: `/dich-vu/${parentService.slug}`,
+                },
+                { label: sku.name },
+              ]}
+            />
 
             <div className="grid grid-cols-1 items-start gap-10 lg:grid-cols-12">
               {/* Left Image + Commitments */}
@@ -180,7 +186,9 @@ export default async function ServiceDetailPage({
                     imageUrl={sku.imageUrl}
                     code={sku.subType}
                     label={sku.brand}
+                    alt={sku.name}
                     aspect="4/3"
+                    priority
                   />
                 </div>
 
@@ -368,7 +376,17 @@ export default async function ServiceDetailPage({
 
   // CASE 2: Service Category Page (e.g. /dich-vu/nang-cap-ram-ssd, /dich-vu/sua-laptop)
   const allServices = await getActiveServices();
-  const related = allServices.filter((s) => s.slug !== service.slug).slice(0, 3);
+  const currentIndex = Math.max(
+    0,
+    allServices.findIndex((s) => s.slug === service.slug)
+  );
+  const rotated = [
+    ...allServices.slice(currentIndex + 1),
+    ...allServices.slice(0, currentIndex),
+  ];
+  const sameCategory = rotated.filter((s) => s.category === service.category);
+  const otherCategory = rotated.filter((s) => s.category !== service.category);
+  const related = [...sameCategory, ...otherCategory].slice(0, 3);
 
   const servicePath = `/dich-vu/${service.slug}`;
 
@@ -380,7 +398,7 @@ export default async function ServiceDetailPage({
           buildBreadcrumbSchema([
             { name: "Trang chủ", path: "/" },
             { name: "Dịch vụ", path: "/dich-vu" },
-            { name: service.shortTitle, path: servicePath },
+            { name: service.title, path: servicePath },
           ]),
           buildFaqSchema(service.faqs),
         ]}
@@ -388,17 +406,13 @@ export default async function ServiceDetailPage({
       {/* Breadcrumb & Hero */}
       <section className="border-b border-card-border bg-background engineering-grid py-12 sm:py-16">
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-          <nav className="mb-6 flex items-center gap-1.5 font-mono text-xs uppercase tracking-wider text-muted">
-            <Link href="/" className="hover:text-foreground">
-              Trang chủ
-            </Link>
-            <ChevronRight className="h-3.5 w-3.5" />
-            <Link href="/dich-vu" className="hover:text-foreground">
-              Dịch vụ
-            </Link>
-            <ChevronRight className="h-3.5 w-3.5" />
-            <span className="text-foreground">{service.shortTitle}</span>
-          </nav>
+          <Breadcrumb
+            items={[
+              { label: "Trang chủ", href: "/" },
+              { label: "Dịch vụ", href: "/dich-vu" },
+              { label: service.title },
+            ]}
+          />
 
           <div className="grid grid-cols-1 items-center gap-10 lg:grid-cols-12">
             <div className="lg:col-span-7 space-y-5">
@@ -475,7 +489,9 @@ export default async function ServiceDetailPage({
                   imageUrl={service.imageUrl}
                   code={service.code}
                   label={service.shortTitle}
+                  alt={service.title}
                   aspect="4/3"
+                  priority
                 />
               </div>
             </div>
@@ -489,7 +505,7 @@ export default async function ServiceDetailPage({
           <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
             <div>
               <h2 className="font-display text-3xl leading-[1.2] font-extrabold tracking-tight text-foreground sm:text-4xl">
-                Các gói {service.shortTitle} phổ biến
+                {`Các gói ${service.shortTitle} phổ biến`}
               </h2>
             </div>
             <div className="flex flex-wrap gap-1.5">

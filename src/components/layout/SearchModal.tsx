@@ -13,6 +13,13 @@ interface SearchModalProps {
 
 interface SearchResponse {
   services: { slug: string; title: string; priceText: string; turnaround: string }[];
+  skus?: {
+    slug: string;
+    name: string;
+    parentTitle: string;
+    priceLabel: string;
+    turnaround: string;
+  }[];
   products: {
     slug: string;
     name: string;
@@ -27,6 +34,7 @@ export function SearchModal({ open, onClose }: SearchModalProps) {
   const [query, setQuery] = useState("");
   const [results, setResults] = useState<SearchResponse>({
     services: [],
+    skus: [],
     products: [],
     posts: [],
   });
@@ -163,6 +171,37 @@ export function SearchModal({ open, onClose }: SearchModalProps) {
             </div>
           )}
 
+          {/* Service Packages (SKUs) */}
+          {results.skus && results.skus.length > 0 && (
+            <div className="p-4">
+              <div className="mb-2.5 flex items-center justify-between">
+                <span className="inline-flex items-center gap-1.5 font-mono text-xs uppercase tracking-[0.12em] text-muted">
+                  <Wrench className="h-3 w-3" /> Gói dịch vụ cụ thể
+                </span>
+              </div>
+              <div className="grid grid-cols-1 gap-1.5 sm:grid-cols-2">
+                {results.skus.map((k) => (
+                  <Link
+                    key={k.slug}
+                    href={`/dich-vu/${k.slug}`}
+                    onClick={onClose}
+                    className="group flex items-center justify-between border border-transparent bg-background/60 px-3 py-2.5 transition-colors hover:border-foreground/25 hover:bg-stage"
+                  >
+                    <div className="min-w-0 pr-2">
+                      <p className="truncate text-xs font-semibold text-foreground">
+                        {k.name}
+                      </p>
+                      <p className="font-mono text-xs text-muted">
+                        {k.priceLabel} · {k.turnaround}
+                      </p>
+                    </div>
+                    <ArrowUpRight className="h-3.5 w-3.5 shrink-0 text-muted group-hover:text-foreground" />
+                  </Link>
+                ))}
+              </div>
+            </div>
+          )}
+
           {/* Products */}
           {results.products.length > 0 && (
             <div className="p-4">
@@ -237,6 +276,7 @@ export function SearchModal({ open, onClose }: SearchModalProps) {
           )}
 
           {results.services.length === 0 &&
+            (!results.skus || results.skus.length === 0) &&
             results.products.length === 0 &&
             results.posts.length === 0 && (
               <div className="p-10 text-center">

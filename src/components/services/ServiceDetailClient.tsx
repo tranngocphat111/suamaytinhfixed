@@ -30,12 +30,25 @@ export function ServiceDetailClient({
   const [selectedSubType, setSelectedSubType] = useState("Tất cả");
   const [sortBy, setSortBy] = useState<"default" | "asc" | "desc">("default");
 
-  // Brand options tailored specifically to this service
+  // Show brand filter ONLY when SKUs are actually brand-specific (e.g. battery/keyboard/speaker/fan for Dell/HP/MacBook)
+  // rather than universal components (e.g. generic RAM/SSD tiers) so filtering by brand never hides universal upgrades.
+  const isBrandSpecific = useMemo(() => {
+    const mentioned = skus.filter(
+      (s) =>
+        s.brand &&
+        s.brand !== "Đa hãng" &&
+        s.brand !== "Tất cả" &&
+        s.name.toLowerCase().includes(s.brand.toLowerCase())
+    );
+    return mentioned.length >= 2;
+  }, [skus]);
+
   const brandOptions = useMemo(() => {
-    const skuBrands = skus.map((s) => s.brand);
+    if (!isBrandSpecific) return [];
+    const skuBrands = skus.map((s) => s.brand).filter(Boolean);
     const merged = Array.from(new Set([...brands, ...skuBrands]));
     return ["Tất cả", ...merged];
-  }, [brands, skus]);
+  }, [isBrandSpecific, brands, skus]);
 
   // Sub-type options tailored specifically to this service (e.g. RAM / SSD, FHD / 144Hz, 1 bên / 2 bên...)
   const subTypeOptions = useMemo(() => {
@@ -71,28 +84,30 @@ export function ServiceDetailClient({
     <div className="space-y-6">
       {/* Dedicated Per-Service Filter Card (Brand + Sub-type + Sort) */}
       <div className="space-y-4 border border-card-border bg-card p-5">
-        {/* Row 1: Thương hiệu */}
-        <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
-          <span className="w-28 shrink-0 font-mono text-xs font-semibold uppercase tracking-wider text-muted">
-            Thương hiệu
-          </span>
-          <div className="flex flex-wrap gap-1.5">
-            {brandOptions.map((b) => (
-              <button
-                key={b}
-                type="button"
-                onClick={() => setSelectedBrand(b)}
-                className={`rounded-full border px-3.5 py-1 font-mono text-xs transition-colors ${
-                  selectedBrand === b
-                    ? "border-foreground bg-primary-solid text-primary-solid-text"
-                    : "border-card-border bg-background text-muted hover:border-foreground/40 hover:text-foreground"
-                }`}
-              >
-                {b}
-              </button>
-            ))}
+        {/* Row 1: Thương hiệu (chỉ hiện cho dịch vụ phân theo hãng máy) */}
+        {brandOptions.length > 0 && (
+          <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+            <span className="w-28 shrink-0 font-mono text-xs font-semibold uppercase tracking-wider text-muted">
+              Thương hiệu
+            </span>
+            <div className="flex flex-wrap gap-1.5">
+              {brandOptions.map((b) => (
+                <button
+                  key={b}
+                  type="button"
+                  onClick={() => setSelectedBrand(b)}
+                  className={`rounded-full border px-3.5 py-1 font-mono text-xs transition-colors ${
+                    selectedBrand === b
+                      ? "border-foreground bg-primary-solid text-primary-solid-text"
+                      : "border-card-border bg-background text-muted hover:border-foreground/40 hover:text-foreground"
+                  }`}
+                >
+                  {b}
+                </button>
+              ))}
+            </div>
           </div>
-        </div>
+        )}
 
         {/* Row 2: Phân loại riêng của dịch vụ (hiện khi có >= 2 loại gói) */}
         {subTypeOptions.length > 0 && (
@@ -197,12 +212,13 @@ export function ServiceDetailClient({
                 key={sku.id}
                 className="group flex flex-col justify-between border border-card-border bg-card transition-colors duration-300 hover:border-foreground"
               >
-                <Link href={skuHref} className="block">
+                <Link href={skuHref} className="block flex-1">
                   <TechVisual
                     type={sku.visual}
                     imageUrl={sku.imageUrl}
-                    code={sku.brand}
+                    code={isBrandSpecific ? sku.brand : sku.subType}
                     label={sku.subType}
+                    alt={sku.name}
                     aspect="4/3"
                   />
                   <div className="p-5">
@@ -224,31 +240,21 @@ export function ServiceDetailClient({
                 </Link>
 
                 <div className="flex items-center justify-between border-t border-card-border bg-stage/35 px-5 py-4">
-                  <Link
-                    href={skuHref}
-                    className="font-display text-2xl font-extrabold tracking-tight text-price"
-                  >
+                  <p className="font-display text-2xl font-extrabold tracking-tight text-price">
                     {sku.priceLabel}
-                  </Link>
-                  <div className="flex items-center gap-2">
-                    <Link
-                      href={skuHref}
-                      className="border border-card-border bg-card px-3 py-1.5 font-mono text-xs font-semibold uppercase tracking-[0.06em] text-foreground hover:border-foreground"
-                    >
-                      Chi tiết
-                    </Link>
-                    <a
-                      href={`${STORE_INFO.zaloUrl}?text=${encodeURIComponent(
-                        `Chào Fixed, tôi cần tư vấn gói "${sku.name}" (${serviceTitle}).`
-                      )}`}
-                      target="_blank"
-                      rel="noreferrer"
-                      className="inline-flex items-center gap-1.5 bg-primary-solid px-3 py-1.5 font-mono text-xs font-semibold uppercase tracking-[0.06em] text-primary-solid-text hover:opacity-85"
-                    >
-                      <MessageCircle className="h-3.5 w-3.5" />
-                      Zalo
-                    </a>
-                  </div>
+                  </p>
+                  <a
+                    href={`${STORE_INFO.zaloUrl}?text=${encodeURIComponent(
+                      `Chào Fixed, tôi cần tư vấn gói "${sku.name}" (${serviceTitle}).`
+                    )}`}
+                    target="_blank"
+                    rel="noreferrer"
+                    aria-label={`Nhắn Zalo hỏi báo giá ${sku.name}`}
+                    className="inline-flex items-center gap-1.5 bg-primary-solid px-3.5 py-2 font-mono text-xs font-semibold uppercase tracking-[0.06em] text-primary-solid-text hover:opacity-85"
+                  >
+                    <MessageCircle className="h-3.5 w-3.5" />
+                    Nhắn Zalo
+                  </a>
                 </div>
               </div>
             );

@@ -24,74 +24,53 @@ import {
   Monitor,
   Wind,
   ShieldCheck,
+  CircuitBoard,
+  DatabaseBackup,
 } from "lucide-react";
 import { FixedLogo } from "@/components/brand/FixedLogo";
 import { useTheme } from "@/components/layout/ThemeProvider";
 import { SearchModal } from "@/components/layout/SearchModal";
 import { DEFAULT_STORE_INFO, type StoreInfo } from "@/lib/types";
 
-const SERVICE_DROPDOWN_ITEMS = [
-  {
-    label: "Sửa Không Lên Nguồn",
-    href: "/dich-vu/sua-laptop-khong-len-nguon",
-    icon: Wrench,
-  },
-  {
-    label: "Thay Bàn Phím",
-    href: "/dich-vu/thay-ban-phim-laptop",
-    icon: Keyboard,
-  },
-  {
-    label: "Thay Pin Laptop",
-    href: "/dich-vu/thay-pin-laptop",
-    icon: BatteryCharging,
-  },
-  {
-    label: "Sửa Bản Lề",
-    href: "/dich-vu/sua-ban-le",
-    icon: SlidersHorizontal,
-  },
-  {
-    label: "Thay Quạt Tản Nhiệt",
-    href: "/dich-vu/thay-quat-tan-nhiet",
-    icon: Fan,
-  },
-  {
-    label: "Thay Loa Laptop",
-    href: "/dich-vu/thay-loa-laptop",
-    icon: Volume2,
-  },
-  {
-    label: "Thay Vỏ Laptop",
-    href: "/dich-vu/thay-vo-laptop",
-    icon: Laptop,
-  },
-  {
-    label: "Nâng Cấp RAM/SSD",
-    href: "/dich-vu/nang-cap-ram-ssd",
-    icon: Cpu,
-  },
-  {
-    label: "Thay / Nâng Cấp SSD",
-    href: "/dich-vu/thay-nang-cap-ssd",
-    icon: HardDrive,
-  },
-  {
-    label: "Thay Màn Hình",
-    href: "/dich-vu/thay-man-hinh",
-    icon: Monitor,
-  },
-  {
-    label: "Vệ Sinh Laptop",
-    href: "/dich-vu/ve-sinh-laptop",
-    icon: Wind,
-  },
-  {
-    label: "Cài Windows / macOS",
-    href: "/dich-vu/cai-windows-macos",
-    icon: ShieldCheck,
-  },
+export interface NavServiceLink {
+  slug: string;
+  label: string;
+}
+
+const FALLBACK_SERVICES: NavServiceLink[] = [
+  { slug: "sua-laptop", label: "Sửa Laptop Lấy Liền" },
+  { slug: "sua-laptop-khong-len-nguon", label: "Sửa Không Lên Nguồn" },
+  { slug: "sua-main-chuyen-sau", label: "Sửa Main Chuyên Sâu" },
+  { slug: "nang-cap-ram-ssd", label: "Nâng Cấp RAM/SSD" },
+  { slug: "thay-nang-cap-ssd", label: "Thay / Nâng Cấp SSD" },
+  { slug: "thay-man-hinh", label: "Thay Màn Hình Laptop" },
+  { slug: "thay-pin-laptop", label: "Thay Pin Laptop" },
+  { slug: "thay-ban-phim-laptop", label: "Thay Bàn Phím Laptop" },
+  { slug: "ve-sinh-laptop", label: "Vệ Sinh & Tra Keo" },
+  { slug: "cai-windows-macos", label: "Cài Windows / macOS" },
+  { slug: "sua-ban-le", label: "Sửa Bản Lề Laptop" },
+  { slug: "thay-quat-tan-nhiet", label: "Thay Quạt Tản Nhiệt" },
+  { slug: "thay-loa-laptop", label: "Thay Loa Laptop" },
+  { slug: "thay-vo-laptop", label: "Thay Vỏ Laptop" },
+  { slug: "cuu-du-lieu-xu-ly-tu-xa", label: "Cứu Dữ Liệu & Hỗ Trợ Từ Xa" },
 ];
+
+function getServiceIcon(slug: string) {
+  if (slug.includes("pin")) return BatteryCharging;
+  if (slug.includes("ban-phim")) return Keyboard;
+  if (slug.includes("man-hinh")) return Monitor;
+  if (slug.includes("ve-sinh")) return Wind;
+  if (slug.includes("quat")) return Fan;
+  if (slug.includes("loa")) return Volume2;
+  if (slug.includes("vo")) return Laptop;
+  if (slug.includes("ban-le")) return SlidersHorizontal;
+  if (slug.includes("ram")) return Cpu;
+  if (slug.includes("ssd")) return HardDrive;
+  if (slug.includes("windows") || slug.includes("macos")) return ShieldCheck;
+  if (slug.includes("main")) return CircuitBoard;
+  if (slug.includes("du-lieu")) return DatabaseBackup;
+  return Wrench;
+}
 
 const NAV_LINKS = [
   { label: "Trang chủ", href: "/" },
@@ -104,10 +83,13 @@ const NAV_LINKS = [
 
 export function Navbar({
   storeInfo = DEFAULT_STORE_INFO,
+  services = FALLBACK_SERVICES,
 }: {
   storeInfo?: StoreInfo;
+  services?: NavServiceLink[];
 }) {
   const STORE_INFO = storeInfo;
+  const serviceList = services.length > 0 ? services : FALLBACK_SERVICES;
   const pathname = usePathname();
   const { theme, toggleTheme } = useTheme();
   const [scrolled, setScrolled] = useState(false);
@@ -140,6 +122,9 @@ export function Navbar({
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
         e.preventDefault();
         setSearchOpen((v) => !v);
+      }
+      if (e.key === "Escape") {
+        setServicesOpen(false);
       }
     };
     window.addEventListener("keydown", onKeyDown);
@@ -179,18 +164,17 @@ export function Navbar({
             <FixedLogo size="sm" />
           </Link>
 
-          {/* Center: Desktop Nav with Full Services Dropdown */}
+          {/* Center: Desktop Nav with Direct /dich-vu Link + Complete Mega Dropdown */}
           <nav
             className="hidden items-center gap-6 lg:flex"
             aria-label="Điều hướng chính"
           >
-            {/* Trang chủ */}
             <Link
               href="/"
               className={`relative text-[13px] font-semibold tracking-[0.04em] uppercase transition-colors ${
                 pathname === "/"
                   ? "text-foreground"
-                  : "text-foreground/65 hover:text-foreground"
+                  : "text-foreground/70 hover:text-foreground"
               }`}
             >
               Trang chủ
@@ -199,62 +183,71 @@ export function Navbar({
               )}
             </Link>
 
-            {/* Dịch Vụ Dropdown (All 12+ repair services) */}
+            {/* Dịch Vụ: Direct link to /dich-vu + dropdown button showing all active services */}
             <div
               ref={dropdownRef}
-              className="relative"
+              className="relative flex items-center"
               onMouseEnter={() => setServicesOpen(true)}
               onMouseLeave={() => setServicesOpen(false)}
             >
-              <button
-                type="button"
-                onClick={() => setServicesOpen((v) => !v)}
-                className={`relative inline-flex items-center gap-1 py-1 text-[13px] font-semibold tracking-[0.04em] uppercase transition-colors ${
+              <Link
+                href="/dich-vu"
+                onClick={() => setServicesOpen(false)}
+                className={`relative py-1 text-[13px] font-semibold tracking-[0.04em] uppercase transition-colors ${
                   isServiceRoute
                     ? "text-foreground"
-                    : "text-foreground/65 hover:text-foreground"
+                    : "text-foreground/70 hover:text-foreground"
                 }`}
               >
-                <span>Dịch vụ</span>
+                Dịch vụ
+                {isServiceRoute && (
+                  <span className="absolute -bottom-0.5 left-0 right-0 h-[2px] bg-foreground" />
+                )}
+              </Link>
+              <button
+                type="button"
+                aria-label="Mở danh sách nhóm dịch vụ"
+                aria-expanded={servicesOpen}
+                onClick={() => setServicesOpen((v) => !v)}
+                className="ml-0.5 inline-flex h-6 w-5 items-center justify-center text-foreground/70 transition-colors hover:text-foreground"
+              >
                 <ChevronDown
                   className={`h-3.5 w-3.5 transition-transform duration-200 ${
                     servicesOpen ? "rotate-180" : ""
                   }`}
                 />
-                {isServiceRoute && (
-                  <span className="absolute -bottom-0.5 left-0 right-0 h-[2px] bg-foreground" />
-                )}
               </button>
 
               {servicesOpen && (
-                <div className="absolute top-full left-0 z-50 w-[520px] pt-2">
+                <div className="absolute top-full left-0 z-50 w-[560px] pt-2">
                   <div className="border border-card-border bg-card p-3 shadow-lg">
                     <div className="mb-2 flex items-center justify-between border-b border-card-border px-2.5 pb-2">
-                      <span className="font-mono text-[10px] font-semibold uppercase tracking-[0.18em] text-muted">
-                        Dịch vụ sửa chữa &amp; nâng cấp
+                      <span className="font-mono text-xs font-semibold text-foreground/80">
+                        Dịch vụ sửa chữa &amp; nâng cấp ({serviceList.length})
                       </span>
-                      <span className="font-mono text-[10px] text-muted">
+                      <span className="font-mono text-xs text-muted">
                         Kiểm tra 0đ
                       </span>
                     </div>
 
-                    <div className="grid grid-cols-2 gap-1">
-                      {SERVICE_DROPDOWN_ITEMS.map((item) => {
-                        const Icon = item.icon;
-                        const active = pathname === item.href;
+                    <div className="grid max-h-[60vh] grid-cols-2 gap-1 overflow-y-auto">
+                      {serviceList.map((item) => {
+                        const Icon = getServiceIcon(item.slug);
+                        const href = `/dich-vu/${item.slug}`;
+                        const active = pathname === href;
                         return (
                           <Link
-                            key={item.href}
-                            href={item.href}
+                            key={item.slug}
+                            href={href}
                             onClick={() => setServicesOpen(false)}
-                            className={`flex items-center gap-2.5 px-3 py-2.5 text-[13px] font-medium transition-colors ${
+                            className={`flex items-center gap-2.5 px-3 py-2 text-[13px] font-medium transition-colors ${
                               active
                                 ? "bg-primary-solid text-primary-solid-text"
                                 : "text-foreground/85 hover:bg-stage hover:text-foreground"
                             }`}
                           >
                             <Icon className="h-4 w-4 shrink-0 opacity-75" />
-                            <span>{item.label}</span>
+                            <span className="truncate">{item.label}</span>
                           </Link>
                         );
                       })}
@@ -264,9 +257,9 @@ export function Navbar({
                       <Link
                         href="/dich-vu"
                         onClick={() => setServicesOpen(false)}
-                        className="flex items-center justify-center gap-1.5 bg-stage/70 py-2.5 font-mono text-xs font-semibold uppercase tracking-[0.12em] text-foreground transition-colors hover:bg-primary-solid hover:text-primary-solid-text"
+                        className="flex items-center justify-center gap-1.5 bg-stage/70 py-2.5 font-mono text-xs font-semibold uppercase tracking-[0.1em] text-foreground transition-colors hover:bg-primary-solid hover:text-primary-solid-text"
                       >
-                        Xem tất cả 15 dịch vụ →
+                        Xem tất cả {serviceList.length} dịch vụ →
                       </Link>
                     </div>
                   </div>
@@ -274,7 +267,6 @@ export function Navbar({
               )}
             </div>
 
-            {/* Remaining links */}
             {NAV_LINKS.slice(1).map((item) => {
               const isActive =
                 pathname === item.href ||
@@ -287,7 +279,7 @@ export function Navbar({
                   className={`relative text-[13px] font-semibold tracking-[0.04em] uppercase transition-colors ${
                     isActive
                       ? "text-foreground"
-                      : "text-foreground/65 hover:text-foreground"
+                      : "text-foreground/70 hover:text-foreground"
                   }`}
                 >
                   {item.label}
@@ -336,7 +328,7 @@ export function Navbar({
             <button
               type="button"
               onClick={() => setMobileOpen((v) => !v)}
-              aria-label="Mở menu"
+              aria-label={mobileOpen ? "Đóng menu" : "Mở menu"}
               className="flex h-9 w-9 items-center justify-center rounded-full border border-foreground/15 bg-card/70 text-foreground lg:hidden"
             >
               {mobileOpen ? (
@@ -361,28 +353,37 @@ export function Navbar({
                 <ArrowUpRight className="h-4 w-4 opacity-50" />
               </Link>
 
-              {/* Expandable Services list on Mobile */}
               <div className="border-b border-card-border/60">
-                <button
-                  type="button"
-                  onClick={() => setMobileServicesOpen((v) => !v)}
-                  className="flex w-full items-center justify-between py-3 text-sm font-semibold uppercase tracking-wide text-foreground"
-                >
-                  <span>Dịch vụ sửa chữa (15)</span>
-                  <ChevronDown
-                    className={`h-4 w-4 transition-transform ${
-                      mobileServicesOpen ? "rotate-180" : ""
-                    }`}
-                  />
-                </button>
+                <div className="flex items-center justify-between">
+                  <Link
+                    href="/dich-vu"
+                    onClick={() => setMobileOpen(false)}
+                    className="flex-1 py-3 text-sm font-semibold uppercase tracking-wide text-foreground"
+                  >
+                    Dịch vụ ({serviceList.length})
+                  </Link>
+                  <button
+                    type="button"
+                    aria-label="Mở danh sách nhóm dịch vụ"
+                    aria-expanded={mobileServicesOpen}
+                    onClick={() => setMobileServicesOpen((v) => !v)}
+                    className="flex h-10 w-10 items-center justify-center text-foreground"
+                  >
+                    <ChevronDown
+                      className={`h-4 w-4 transition-transform ${
+                        mobileServicesOpen ? "rotate-180" : ""
+                      }`}
+                    />
+                  </button>
+                </div>
                 {mobileServicesOpen && (
                   <div className="mb-3 grid grid-cols-1 gap-1 bg-background p-2">
-                    {SERVICE_DROPDOWN_ITEMS.map((item) => {
-                      const Icon = item.icon;
+                    {serviceList.map((item) => {
+                      const Icon = getServiceIcon(item.slug);
                       return (
                         <Link
-                          key={item.href}
-                          href={item.href}
+                          key={item.slug}
+                          href={`/dich-vu/${item.slug}`}
                           onClick={() => setMobileOpen(false)}
                           className="flex items-center gap-2.5 px-3 py-2 text-xs font-medium text-foreground/85 hover:bg-stage"
                         >
@@ -394,9 +395,9 @@ export function Navbar({
                     <Link
                       href="/dich-vu"
                       onClick={() => setMobileOpen(false)}
-                      className="mt-1 bg-primary-solid py-2 text-center font-mono text-[11px] font-semibold uppercase text-primary-solid-text"
+                      className="mt-1 bg-primary-solid py-2 text-center font-mono text-xs font-semibold uppercase text-primary-solid-text"
                     >
-                      Xem tất cả dịch vụ →
+                      Xem tất cả {serviceList.length} dịch vụ →
                     </Link>
                   </div>
                 )}

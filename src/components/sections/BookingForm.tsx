@@ -1,6 +1,7 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useId, useState } from "react";
+import Link from "next/link";
 import { Send, CheckCircle2, MessageCircle, Phone, Loader2 } from "lucide-react";
 import { DEFAULT_STORE_INFO, type StoreInfo } from "@/lib/types";
 import { CustomSelect } from "@/components/ui/CustomSelect";
@@ -24,6 +25,7 @@ export function BookingForm({
   storeInfo = DEFAULT_STORE_INFO,
 }: BookingFormProps) {
   const STORE_INFO = storeInfo;
+  const formId = useId();
   const [name, setName] = useState("");
   const [phone, setPhone] = useState("");
   const [email, setEmail] = useState("");
@@ -158,51 +160,78 @@ export function BookingForm({
   return (
     <div className="border border-card-border bg-card p-6 sm:p-8">
       <div className="mb-6">
-        <h3 className="font-display text-2xl leading-[1.2] font-extrabold tracking-tight text-foreground sm:text-3xl">
+        <h2 className="font-display text-2xl leading-[1.2] font-extrabold tracking-tight text-foreground sm:text-3xl">
           {title}
-        </h3>
+        </h2>
         <p className="mt-1.5 text-sm leading-relaxed text-muted">{subtitle}</p>
       </div>
 
       <form onSubmit={handleSubmit} noValidate className="space-y-4">
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <div>
-            <label className="mb-1.5 block font-mono text-[11px] font-semibold uppercase tracking-[0.14em] text-muted">
+            <label
+              htmlFor={`${formId}-name`}
+              className="mb-1.5 block font-mono text-xs font-semibold text-foreground/80"
+            >
               Họ và tên *
             </label>
             <input
+              id={`${formId}-name`}
+              name="customerName"
               type="text"
+              autoComplete="name"
+              required
+              aria-invalid={Boolean(fieldErrors.name)}
+              aria-describedby={fieldErrors.name ? `${formId}-name-err` : undefined}
               value={name}
               onChange={(e) => {
                 setName(e.target.value);
                 clearFieldError("name");
               }}
               placeholder="Nguyễn Văn A"
-              className={`h-10 w-full border bg-background px-3 text-sm text-foreground placeholder:text-muted/60 focus:outline-none ${fieldBorderClass(fieldErrors.name)}`}
+              className={`h-11 w-full border bg-background px-3 text-sm text-foreground placeholder:text-muted/60 focus:outline-none ${fieldBorderClass(fieldErrors.name)}`}
             />
             {fieldErrors.name && (
-              <p className="mt-1 text-xs font-medium text-rose-600 dark:text-rose-400">
+              <p
+                id={`${formId}-name-err`}
+                role="alert"
+                className="mt-1 text-xs font-medium text-rose-600 dark:text-rose-400"
+              >
                 {fieldErrors.name}
               </p>
             )}
           </div>
 
           <div>
-            <label className="mb-1.5 block font-mono text-[11px] font-semibold uppercase tracking-[0.14em] text-muted">
+            <label
+              htmlFor={`${formId}-phone`}
+              className="mb-1.5 block font-mono text-xs font-semibold text-foreground/80"
+            >
               Số điện thoại / Zalo *
             </label>
             <input
+              id={`${formId}-phone`}
+              name="phone"
               type="tel"
+              inputMode="tel"
+              autoComplete="tel"
+              required
+              aria-invalid={Boolean(fieldErrors.phone)}
+              aria-describedby={fieldErrors.phone ? `${formId}-phone-err` : undefined}
               value={phone}
               onChange={(e) => {
                 setPhone(e.target.value);
                 clearFieldError("phone");
               }}
               placeholder="0909 xxx xxx"
-              className={`h-10 w-full border bg-background px-3 font-mono text-sm text-foreground placeholder:text-muted/60 focus:outline-none ${fieldBorderClass(fieldErrors.phone)}`}
+              className={`h-11 w-full border bg-background px-3 font-mono text-sm text-foreground placeholder:text-muted/60 focus:outline-none ${fieldBorderClass(fieldErrors.phone)}`}
             />
             {fieldErrors.phone && (
-              <p className="mt-1 text-xs font-medium text-rose-600 dark:text-rose-400">
+              <p
+                id={`${formId}-phone-err`}
+                role="alert"
+                className="mt-1 text-xs font-medium text-rose-600 dark:text-rose-400"
+              >
                 {fieldErrors.phone}
               </p>
             )}
@@ -210,21 +239,35 @@ export function BookingForm({
         </div>
 
         <div>
-          <label className="mb-1.5 block font-mono text-[11px] font-semibold uppercase tracking-[0.14em] text-muted">
-            Email *
+          <label
+            htmlFor={`${formId}-email`}
+            className="mb-1.5 block font-mono text-xs font-semibold text-foreground/80"
+          >
+            Email nhận phiếu hẹn *
           </label>
           <input
+            id={`${formId}-email`}
+            name="email"
             type="email"
+            inputMode="email"
+            autoComplete="email"
+            required
+            aria-invalid={Boolean(fieldErrors.email)}
+            aria-describedby={fieldErrors.email ? `${formId}-email-err` : undefined}
             value={email}
             onChange={(e) => {
               setEmail(e.target.value);
               clearFieldError("email");
             }}
             placeholder="tenban@gmail.com"
-            className={`h-10 w-full border bg-background px-3 text-sm text-foreground placeholder:text-muted/60 focus:outline-none ${fieldBorderClass(fieldErrors.email)}`}
+            className={`h-11 w-full border bg-background px-3 text-sm text-foreground placeholder:text-muted/60 focus:outline-none ${fieldBorderClass(fieldErrors.email)}`}
           />
           {fieldErrors.email && (
-            <p className="mt-1 text-xs font-medium text-rose-600 dark:text-rose-400">
+            <p
+              id={`${formId}-email-err`}
+              role="alert"
+              className="mt-1 text-xs font-medium text-rose-600 dark:text-rose-400"
+            >
               {fieldErrors.email}
             </p>
           )}
@@ -233,22 +276,28 @@ export function BookingForm({
         {!compact && (
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
             <div>
-              <label className="mb-1.5 block font-mono text-[11px] font-semibold uppercase tracking-[0.14em] text-muted">
+              <label
+                htmlFor={`${formId}-address`}
+                className="mb-1.5 block font-mono text-xs font-semibold text-foreground/80"
+              >
                 Khu vực / Địa chỉ
               </label>
               <input
+                id={`${formId}-address`}
+                name="address"
                 type="text"
+                autoComplete="address-level2"
                 value={address}
                 onChange={(e) => setAddress(e.target.value)}
                 placeholder="VD: Tân Phú, TP.HCM"
-                className="h-10 w-full border border-card-border bg-background px-3 text-sm text-foreground placeholder:text-muted/60 focus:border-foreground focus:outline-none"
+                className="h-11 w-full border border-card-border bg-background px-3 text-sm text-foreground placeholder:text-muted/60 focus:border-foreground focus:outline-none"
               />
             </div>
 
             <div>
-              <label className="mb-1.5 block font-mono text-[11px] font-semibold uppercase tracking-[0.14em] text-muted">
+              <span className="mb-1.5 block font-mono text-xs font-semibold text-foreground/80">
                 Loại thiết bị
-              </label>
+              </span>
               <CustomSelect
                 value={deviceType}
                 onChange={setDeviceType}
@@ -262,16 +311,16 @@ export function BookingForm({
             </div>
 
             <div>
-              <label className="mb-1.5 block font-mono text-[11px] font-semibold uppercase tracking-[0.14em] text-muted">
+              <span className="mb-1.5 block font-mono text-xs font-semibold text-foreground/80">
                 Khung giờ dự kiến
-              </label>
+              </span>
               <CustomSelect
                 value={timeSlot}
                 onChange={setTimeSlot}
                 options={[
                   { value: "Sáng (8h-12h)", label: "Sáng (08:00 – 12:00)" },
                   { value: "Chiều (13h-17h)", label: "Chiều (13:00 – 17:00)" },
-                  { value: "Tối (18h-21h)", label: "Tối (18:00 – 21:00)" },
+                  { value: "Tối (18h-20h)", label: "Tối (18:00 – 20:00)" },
                   { value: "Cuối tuần", label: "Cuối tuần" },
                 ]}
               />
@@ -280,10 +329,15 @@ export function BookingForm({
         )}
 
         <div>
-          <label className="mb-1.5 block font-mono text-[11px] font-semibold uppercase tracking-[0.14em] text-muted">
+          <label
+            htmlFor={`${formId}-issue`}
+            className="mb-1.5 block font-mono text-xs font-semibold text-foreground/80"
+          >
             Mô tả tình trạng máy / nhu cầu
           </label>
           <textarea
+            id={`${formId}-issue`}
+            name="issue"
             rows={compact ? 3 : 4}
             value={issue}
             onChange={(e) => setIssue(e.target.value)}
@@ -293,7 +347,10 @@ export function BookingForm({
         </div>
 
         {error && (
-          <p className="border border-rose-300 bg-rose-50 px-3 py-2 text-xs font-medium text-rose-700">
+          <p
+            role="alert"
+            className="border border-rose-300 bg-rose-50 px-3 py-2 text-xs font-medium text-rose-700"
+          >
             {error}
           </p>
         )}
@@ -336,6 +393,24 @@ export function BookingForm({
             </a>
           </div>
         </div>
+
+        <p className="text-xs leading-relaxed text-muted">
+          Thông tin của bạn được bảo vệ theo{" "}
+          <Link
+            href="/chinh-sach-bao-mat"
+            className="underline hover:text-foreground"
+          >
+            Chính sách bảo mật
+          </Link>{" "}
+          và áp dụng{" "}
+          <Link
+            href="/chinh-sach-bao-hanh"
+            className="underline hover:text-foreground"
+          >
+            Chính sách bảo hành
+          </Link>{" "}
+          minh bạch tại Fixed.
+        </p>
       </form>
     </div>
   );

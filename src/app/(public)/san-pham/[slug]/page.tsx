@@ -14,10 +14,13 @@ import { getProductBySlug, getProducts, getStoreInfo } from "@/lib/data";
 import { ProductGalleryClient } from "@/components/products/ProductGalleryClient";
 import { BookingForm } from "@/components/sections/BookingForm";
 import { TechVisual } from "@/components/brand/TechVisual";
+import { Breadcrumb } from "@/components/ui/Breadcrumb";
 import { JsonLd } from "@/components/seo/JsonLd";
 import {
   buildBreadcrumbSchema,
+  buildOpenGraph,
   buildProductSchema,
+  stripBrandSuffix,
   trimMetaDescription,
 } from "@/lib/seo";
 
@@ -36,21 +39,23 @@ export async function generateMetadata({
     `${product.name} — ${product.shortSpec}. Giá ${formatVnd(product.price)}, ${product.warranty}.`
   );
   const productPath = `/san-pham/${product.slug}`;
+  const cleanTitle = stripBrandSuffix(product.name);
   return {
-    title: product.name,
+    title: cleanTitle,
     description: desc,
     alternates: {
       canonical: productPath,
     },
-    openGraph: {
-      title: `${product.name} · ${formatVnd(product.price)} | FIXED`,
+    openGraph: buildOpenGraph({
+      title: `${cleanTitle} · ${formatVnd(product.price)} | FIXED`,
       description: desc,
-      url: productPath,
-      images: [{ url: img, width: 1200, height: 675, alt: product.name }],
-    },
+      path: productPath,
+      image: img,
+      alt: product.name,
+    }),
     twitter: {
       card: "summary_large_image",
-      title: `${product.name} · ${formatVnd(product.price)}`,
+      title: `${cleanTitle} · ${formatVnd(product.price)}`,
       description: desc,
       images: [img],
     },
@@ -107,17 +112,13 @@ export default async function ProductDetailPage({
       {/* Breadcrumb & Main Split */}
       <section className="border-b border-card-border bg-background py-10 sm:py-14">
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-          <nav className="mb-6 flex flex-wrap items-center gap-1.5 font-mono text-[11px] uppercase tracking-wider text-muted">
-            <Link href="/" className="hover:text-foreground">
-              Trang chủ
-            </Link>
-            <ChevronRight className="h-3 w-3" />
-            <Link href="/san-pham" className="hover:text-foreground">
-              Sản phẩm
-            </Link>
-            <ChevronRight className="h-3 w-3" />
-            <span className="text-foreground">{product.sku}</span>
-          </nav>
+          <Breadcrumb
+            items={[
+              { label: "Trang chủ", href: "/" },
+              { label: "Sản phẩm", href: "/san-pham" },
+              { label: product.name },
+            ]}
+          />
 
           <div className="grid grid-cols-1 gap-10 lg:grid-cols-12">
             {/* Gallery Left */}
@@ -127,6 +128,7 @@ export default async function ProductDetailPage({
                 images={product.gallery}
                 sku={product.sku}
                 label={product.useCase}
+                productName={product.name}
               />
             </div>
 
@@ -257,6 +259,7 @@ export default async function ProductDetailPage({
                   imageUrl={item.imageUrl}
                   code={item.brand}
                   label={item.useCase}
+                  alt={item.name}
                   aspect="4/3"
                 />
                 <div className="p-5">

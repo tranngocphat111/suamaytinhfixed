@@ -81,6 +81,7 @@ export function ServicesHubClient({
                 imageUrl={svc.imageUrl}
                 code={svc.code}
                 label={svc.category}
+                alt={svc.title}
                 aspect="4/3"
               />
               <div className="p-6">

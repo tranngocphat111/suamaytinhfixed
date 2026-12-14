@@ -23,10 +23,14 @@ import {
 } from "@/lib/data";
 import { TechVisual } from "@/components/brand/TechVisual";
 import { RichContent } from "@/components/ui/RichContent";
+import { Breadcrumb } from "@/components/ui/Breadcrumb";
 import { JsonLd } from "@/components/seo/JsonLd";
 import {
   buildBlogPostingSchema,
   buildBreadcrumbSchema,
+  buildOpenGraph,
+  formatDateVi,
+  stripBrandSuffix,
   trimMetaDescription,
 } from "@/lib/seo";
 
@@ -41,7 +45,7 @@ export async function generateMetadata({
   const post = await getBlogPostBySlug(slug);
   if (!post) return { title: "Không tìm thấy bài viết" };
   const img = post.coverUrl || getVisualImageUrl(post.visual);
-  const title = post.metaTitle || post.title;
+  const title = stripBrandSuffix(post.metaTitle || post.title);
   const description = trimMetaDescription(post.metaDescription || post.excerpt);
   const postPath = `/blog/${post.slug}`;
   return {
@@ -50,16 +54,17 @@ export async function generateMetadata({
     alternates: {
       canonical: postPath,
     },
-    openGraph: {
+    openGraph: buildOpenGraph({
       type: "article",
-      title,
+      title: `${title} | FIXED`,
       description,
-      url: postPath,
-      images: [{ url: img, width: 1200, height: 675, alt: post.title }],
-    },
+      path: postPath,
+      image: img,
+      alt: post.title,
+    }),
     twitter: {
       card: "summary_large_image",
-      title,
+      title: `${title} | FIXED`,
       description,
       images: [img],
     },
@@ -104,17 +109,14 @@ export default async function BlogDetailPage({
       <section className="border-b border-card-border bg-background py-10 sm:py-14">
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
           {/* Breadcrumb */}
-          <nav className="mb-8 flex flex-wrap items-center gap-1.5 font-mono text-xs uppercase tracking-wider text-muted">
-            <Link href="/" className="hover:text-foreground">
-              Trang chủ
-            </Link>
-            <ChevronRight className="h-3.5 w-3.5" />
-            <Link href="/blog" className="hover:text-foreground">
-              Blog
-            </Link>
-            <ChevronRight className="h-3.5 w-3.5" />
-            <span className="text-foreground">{post.category}</span>
-          </nav>
+          <Breadcrumb
+            items={[
+              { label: "Trang chủ", href: "/" },
+              { label: "Blog", href: "/blog" },
+              { label: post.title },
+            ]}
+            className="mb-8"
+          />
 
           {/* 2-Column Grid: Left 8 cols Article | Right 4 cols Sticky Sidebar */}
           <div className="grid grid-cols-1 items-start gap-10 lg:grid-cols-12">
@@ -128,7 +130,7 @@ export default async function BlogDetailPage({
                   </span>
                   <span className="inline-flex items-center gap-1">
                     <Calendar className="h-3.5 w-3.5" />
-                    {post.date}
+                    {formatDateVi(post.date)}
                   </span>
                   <span>·</span>
                   <span className="inline-flex items-center gap-1">
@@ -159,7 +161,9 @@ export default async function BlogDetailPage({
                     imageUrl={post.coverUrl}
                     code={post.category}
                     label="HƯỚNG DẪN KỸ THUẬT FIXED"
+                    alt={post.title}
                     aspect="video"
+                    priority
                   />
                 </div>
 
@@ -331,16 +335,17 @@ export default async function BlogDetailPage({
                         <TechVisual
                           type={item.visual}
                           imageUrl={item.coverUrl}
+                          alt={item.title}
                           aspect="4/3"
                         />
                       </div>
                       <div className="min-w-0">
-                        <span className="font-mono text-[10px] uppercase text-muted">
+                        <span className="font-mono text-xs text-muted">
                           {item.category}
                         </span>
-                        <h4 className="mt-0.5 line-clamp-2 text-xs font-bold leading-snug text-foreground group-hover:underline">
+                        <p className="mt-0.5 line-clamp-2 text-xs font-bold leading-snug text-foreground group-hover:underline">
                           {item.title}
-                        </h4>
+                        </p>
                       </div>
                     </Link>
                   ))}
@@ -379,11 +384,12 @@ export default async function BlogDetailPage({
                     imageUrl={item.coverUrl}
                     code={item.category}
                     label={item.readTime}
+                    alt={item.title}
                     aspect="4/3"
                   />
                   <div className="p-5">
-                    <div className="flex items-center gap-2 font-mono text-[11px] uppercase text-muted">
-                      <span>{item.date}</span>
+                    <div className="flex items-center gap-2 font-mono text-xs text-muted">
+                      <span>{formatDateVi(item.date)}</span>
                       <span>·</span>
                       <span>{item.readTime}</span>
                     </div>

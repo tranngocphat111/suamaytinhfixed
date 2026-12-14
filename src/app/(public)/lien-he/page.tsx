@@ -12,16 +12,26 @@ import { FacebookIcon } from "@/components/ui/FacebookIcon";
 import { getMediaUrlMap, getReviews, getStoreInfo } from "@/lib/data";
 import { BookingForm } from "@/components/sections/BookingForm";
 import { ReviewsAndWorkshop } from "@/components/sections/ReviewsAndWorkshop";
+import { Breadcrumb } from "@/components/ui/Breadcrumb";
+import { LazyGoogleMap } from "@/components/ui/LazyGoogleMap";
+import { JsonLd } from "@/components/seo/JsonLd";
+import { buildBreadcrumbSchema, buildOpenGraph } from "@/lib/seo";
 
 export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
-  title: "Liên Hệ & Đặt Lịch Sửa Laptop",
+  title: "Liên Hệ & Đặt Lịch Sửa Laptop Tân Phú",
   description:
     "Liên hệ Sửa máy tính Fixed tại 243 Tân Sơn Nhì, Phường Tân Sơn Nhì, Tân Phú, TP.HCM. Hotline & Zalo: 0909 450 122.",
   alternates: {
     canonical: "/lien-he",
   },
+  openGraph: buildOpenGraph({
+    title: "Liên Hệ & Đặt Lịch Sửa Laptop Tân Phú | FIXED",
+    description:
+      "Liên hệ Sửa máy tính Fixed tại 243 Tân Sơn Nhì, Phường Tân Sơn Nhì, Tân Phú, TP.HCM. Hotline & Zalo: 0909 450 122.",
+    path: "/lien-he",
+  }),
 };
 
 export default async function ContactPage() {
@@ -32,8 +42,20 @@ export default async function ContactPage() {
   ]);
   return (
     <div className="pt-24">
-      <section className="border-b border-card-border bg-background engineering-grid py-14 sm:py-16">
+      <JsonLd
+        data={buildBreadcrumbSchema([
+          { name: "Trang chủ", path: "/" },
+          { name: "Liên hệ", path: "/lien-he" },
+        ])}
+      />
+      <section className="border-b border-card-border bg-background engineering-grid py-12 sm:py-16">
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+          <Breadcrumb
+            items={[
+              { label: "Trang chủ", href: "/" },
+              { label: "Liên hệ" },
+            ]}
+          />
           <h1 className="font-display text-3xl leading-[1.18] font-extrabold tracking-[-0.025em] text-foreground text-balance sm:text-5xl">
             Liên hệ &amp; đặt lịch sửa chữa
           </h1>
@@ -167,15 +189,13 @@ export default async function ContactPage() {
                 </div>
               </div>
 
-              <div className="overflow-hidden border border-card-border bg-card">
-                <iframe
-                  title="Bản đồ Sửa máy tính Fixed 243 Tân Sơn Nhì"
-                  src={storeInfo.mapsEmbedUrl}
-                  className="h-64 w-full"
-                  loading="lazy"
-                  referrerPolicy="no-referrer-when-downgrade"
-                />
-              </div>
+              <LazyGoogleMap
+                embedUrl={storeInfo.mapsEmbedUrl}
+                mapsUrl={storeInfo.mapsUrl}
+                address={storeInfo.address}
+                title="Bản đồ Sửa máy tính Fixed 243 Tân Sơn Nhì"
+                heightClass="h-64"
+              />
             </div>
           </div>
         </div>

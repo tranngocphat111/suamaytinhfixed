@@ -2,6 +2,7 @@ import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
   output: "standalone",
+  poweredByHeader: false,
   images: {
     unoptimized: true,
   },
@@ -19,8 +20,20 @@ const nextConfig: NextConfig = {
             value: "nosniff",
           },
           {
+            key: "X-Frame-Options",
+            value: "SAMEORIGIN",
+          },
+          {
             key: "Referrer-Policy",
             value: "strict-origin-when-cross-origin",
+          },
+          {
+            key: "Permissions-Policy",
+            value: "camera=(), microphone=(), geolocation=()",
+          },
+          {
+            key: "Cross-Origin-Opener-Policy",
+            value: "same-origin-allow-popups",
           },
         ],
       },
@@ -41,11 +54,13 @@ const nextConfig: NextConfig = {
         headers: [{ key: "X-Robots-Tag", value: "index, follow" }],
       },
       {
-        source: "/:section(dich-vu|bao-gia|san-pham|blog|lien-he)/:path*",
+        source:
+          "/:section(dich-vu|bao-gia|san-pham|blog|lien-he|chinh-sach-bao-hanh|chinh-sach-bao-mat|dieu-khoan-su-dung)/:path*",
         headers: [{ key: "X-Robots-Tag", value: "index, follow" }],
       },
       {
-        source: "/:section(dich-vu|bao-gia|san-pham|blog|lien-he)",
+        source:
+          "/:section(dich-vu|bao-gia|san-pham|blog|lien-he|chinh-sach-bao-hanh|chinh-sach-bao-mat|dieu-khoan-su-dung)",
         headers: [{ key: "X-Robots-Tag", value: "index, follow" }],
       },
     ];

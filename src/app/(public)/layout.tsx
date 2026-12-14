@@ -6,14 +6,22 @@ import { ScrollProgressBar } from "@/components/ui/Motion";
 import { ScrollToTopOnRoute } from "@/components/layout/ScrollToTopOnRoute";
 import { JsonLd } from "@/components/seo/JsonLd";
 import { buildLocalBusinessSchema, buildWebSiteSchema } from "@/lib/seo";
-import { getStoreInfo } from "@/lib/data";
+import { getActiveServices, getStoreInfo } from "@/lib/data";
 
 export default async function PublicLayout({
   children,
 }: {
   children: React.ReactNode;
 }) {
-  const storeInfo = await getStoreInfo();
+  const [storeInfo, services] = await Promise.all([
+    getStoreInfo(),
+    getActiveServices(),
+  ]);
+
+  const navServices = services.map((s) => ({
+    slug: s.slug,
+    label: s.shortTitle || s.title,
+  }));
 
   return (
     <>
@@ -25,9 +33,9 @@ export default async function PublicLayout({
       />
       <ScrollToTopOnRoute />
       <ScrollProgressBar />
-      <Navbar storeInfo={storeInfo} />
+      <Navbar storeInfo={storeInfo} services={navServices} />
       <main className="flex-1">{children}</main>
-      <Footer storeInfo={storeInfo} />
+      <Footer storeInfo={storeInfo} services={navServices} />
       <FloatingActions storeInfo={storeInfo} />
     </>
   );

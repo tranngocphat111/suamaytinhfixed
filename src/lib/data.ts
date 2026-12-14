@@ -215,12 +215,14 @@ function mapBlogPost(row: {
   metaTitle: string;
   metaDescription: string;
   sections: unknown;
+  updatedAt?: Date;
 }): BlogPost {
   return {
     slug: row.slug,
     title: row.title,
     category: (row.category || "Mẹo dùng máy") as BlogPost["category"],
     date: row.date,
+    updatedAt: row.updatedAt ? row.updatedAt.toISOString() : undefined,
     readTime: row.readTime,
     author: row.author || "Kỹ thuật viên Fixed",
     excerpt: row.excerpt,

@@ -1,4 +1,11 @@
-import type { BlogPost, ProductItem, ServiceItem, ServiceSku, StoreInfo } from "@/lib/types";
+import type { Metadata } from "next";
+import type {
+  BlogPost,
+  ProductItem,
+  ServiceItem,
+  ServiceSku,
+  StoreInfo,
+} from "@/lib/types";
 import { getVisualImageUrl } from "@/lib/types";
 
 const rawSiteUrl =
@@ -10,12 +17,19 @@ const rawSiteUrl =
       : "https://suamaytinhfixed.com");
 
 export const SITE_URL = rawSiteUrl.replace(/\/+$/, "");
+export const SITE_NAME = "FIXED";
 
 export function toAbsoluteUrl(pathOrUrl?: string | null): string {
   if (!pathOrUrl) return `${SITE_URL}/images/og-fixed.png?v=2`;
   if (/^https?:\/\//i.test(pathOrUrl)) return pathOrUrl;
   const normalized = pathOrUrl.startsWith("/") ? pathOrUrl : `/${pathOrUrl}`;
   return `${SITE_URL}${normalized}`;
+}
+
+export function stripBrandSuffix(title: string): string {
+  return title
+    .replace(/\s*[\|\-–—]\s*FIXED(\s*[—\-]\s*Sửa Máy Tính.*)?$/i, "")
+    .trim();
 }
 
 export function trimMetaDescription(text: string, maxLength = 155): string {
@@ -26,11 +40,85 @@ export function trimMetaDescription(text: string, maxLength = 155): string {
   return `${(lastSpace > 80 ? sliced.slice(0, lastSpace) : sliced).replace(/[,;:\-–—\s]+$/, "")}…`;
 }
 
+export function formatDateVi(raw?: string | null): string {
+  if (!raw) return "";
+  const trimmed = raw.trim();
+  const iso = trimmed.match(/^(\d{4})-(\d{2})-(\d{2})/);
+  if (iso) return `${iso[3]}/${iso[2]}/${iso[1]}`;
+  return trimmed;
+}
+
+export function toIsoDate(raw?: string | null): string | undefined {
+  if (!raw) return undefined;
+  const trimmed = raw.trim();
+  if (/^\d{4}-\d{2}-\d{2}/.test(trimmed)) {
+    return trimmed.length === 10 ? `${trimmed}T08:00:00+07:00` : trimmed;
+  }
+  const dmy = trimmed.match(/^(\d{2})\/(\d{2})\/(\d{4})$/);
+  if (dmy) return `${dmy[3]}-${dmy[2]}-${dmy[1]}T08:00:00+07:00`;
+  return undefined;
+}
+
+export function normalizeVi(text: string): string {
+  return text
+    .toLowerCase()
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/đ/g, "d")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+export function extractTimeRange(
+  hoursText: string | undefined,
+  fallbackOpens: string,
+  fallbackCloses: string
+): { opens: string; closes: string } {
+  const match = (hoursText || "").match(
+    /(\d{1,2}:\d{2})\s*[–\-~]\s*(\d{1,2}:\d{2})/
+  );
+  if (match) {
+    const pad = (t: string) => (t.length === 4 ? `0${t}` : t);
+    return { opens: pad(match[1]), closes: pad(match[2]) };
+  }
+  return { opens: fallbackOpens, closes: fallbackCloses };
+}
+
+export function buildOpenGraph(opts: {
+  title: string;
+  description: string;
+  path: string;
+  image?: string;
+  alt?: string;
+  type?: "website" | "article";
+}): NonNullable<Metadata["openGraph"]> {
+  const imgUrl = opts.image || "/images/og-fixed.png?v=2";
+  return {
+    type: opts.type ?? "website",
+    locale: "vi_VN",
+    siteName: SITE_NAME,
+    url: opts.path,
+    title: opts.title,
+    description: opts.description,
+    images: [
+      {
+        url: imgUrl,
+        width: 1200,
+        height: 630,
+        alt: opts.alt || opts.title,
+      },
+    ],
+  };
+}
+
 export function buildLocalBusinessSchema(storeInfo: StoreInfo) {
   const sameAs = [storeInfo.facebookUrl, storeInfo.zaloUrl].filter(Boolean);
+  const weekday = extractTimeRange(storeInfo.hoursWeekday, "08:00", "20:00");
+  const weekend = extractTimeRange(storeInfo.hoursWeekend, "08:30", "17:30");
+
   return {
     "@context": "https://schema.org",
-    "@type": "ComputerRepair",
+    "@type": "ComputerStore",
     "@id": `${SITE_URL}/#localbusiness`,
     name: storeInfo.fullName || "Sửa Máy Tính Fixed",
     alternateName: storeInfo.brand || "FIXED",
@@ -64,14 +152,14 @@ export function buildLocalBusinessSchema(storeInfo: StoreInfo) {
           "Friday",
           "Saturday",
         ],
-        opens: "08:00",
-        closes: "21:00",
+        opens: weekday.opens,
+        closes: weekday.closes,
       },
       {
         "@type": "OpeningHoursSpecification",
         dayOfWeek: ["Sunday"],
-        opens: "08:30",
-        closes: "18:00",
+        opens: weekend.opens,
+        closes: weekend.closes,
       },
     ],
     sameAs,
@@ -133,7 +221,9 @@ export function buildServiceSchema(
   storeInfo: StoreInfo,
   path: string
 ) {
-  const img = toAbsoluteUrl(service.imageUrl || getVisualImageUrl(service.visual));
+  const img = toAbsoluteUrl(
+    service.imageUrl || getVisualImageUrl(service.visual)
+  );
   return {
     "@context": "https://schema.org",
     "@type": "Service",
@@ -143,7 +233,7 @@ export function buildServiceSchema(
     url: toAbsoluteUrl(path),
     image: img,
     provider: {
-      "@type": "ComputerRepair",
+      "@type": "ComputerStore",
       "@id": `${SITE_URL}/#localbusiness`,
       name: storeInfo.fullName || "Sửa Máy Tính Fixed",
       telephone: storeInfo.hotlineDisplay,
@@ -184,7 +274,7 @@ export function buildServiceSkuSchema(
     url: toAbsoluteUrl(path),
     image: img,
     provider: {
-      "@type": "ComputerRepair",
+      "@type": "ComputerStore",
       "@id": `${SITE_URL}/#localbusiness`,
       name: storeInfo.fullName || "Sửa Máy Tính Fixed",
       telephone: storeInfo.hotlineDisplay,
@@ -201,6 +291,16 @@ export function buildServiceSkuSchema(
         }
       : {}),
   };
+}
+
+function resolveProductCondition(condition: string): string {
+  const c = (condition || "").trim();
+  const isLikeNewOrUsed = /like\s*new|cũ|đã qua sử dụng|9\d%|used/i.test(c);
+  if (isLikeNewOrUsed) return "https://schema.org/UsedCondition";
+  if (/mới\s*100%|new\s*100%|brand\s*new|nguyên\s*seal|mới\b/i.test(c)) {
+    return "https://schema.org/NewCondition";
+  }
+  return "https://schema.org/UsedCondition";
 }
 
 export function buildProductSchema(
@@ -228,9 +328,7 @@ export function buildProductSchema(
       url: toAbsoluteUrl(path),
       priceCurrency: "VND",
       price: String(product.price),
-      itemCondition: /mới 100%|new/i.test(product.condition)
-        ? "https://schema.org/NewCondition"
-        : "https://schema.org/UsedCondition",
+      itemCondition: resolveProductCondition(product.condition),
       availability: product.inStock
         ? "https://schema.org/InStock"
         : "https://schema.org/OutOfStock",
@@ -248,13 +346,19 @@ export function buildBlogPostingSchema(
   path: string
 ) {
   const img = toAbsoluteUrl(post.coverUrl || getVisualImageUrl(post.visual));
+  const cleanHeadline = stripBrandSuffix(post.title);
+  const datePublished = toIsoDate(post.date) || post.updatedAt;
+  const dateModified = post.updatedAt || datePublished;
+
   return {
     "@context": "https://schema.org",
     "@type": "BlogPosting",
-    headline: post.metaTitle || post.title,
+    headline: cleanHeadline,
     description: trimMetaDescription(post.metaDescription || post.excerpt),
     image: [img],
     inLanguage: "vi-VN",
+    ...(datePublished ? { datePublished } : {}),
+    ...(dateModified ? { dateModified } : {}),
     mainEntityOfPage: {
       "@type": "WebPage",
       "@id": toAbsoluteUrl(path),

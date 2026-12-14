@@ -35,7 +35,7 @@ const USE_CASES = [
   "Nâng cấp",
 ] as const;
 
-const PER_PAGE = 8;
+const PER_PAGE = 12;
 
 export function ProductsCatalogClient({
   products = [],
@@ -253,6 +253,7 @@ export function ProductsCatalogClient({
                   imageUrl={product.imageUrl}
                   code={product.brand}
                   label={product.useCase}
+                  alt={product.name}
                   aspect="4/3"
                 />
                 <div className="p-5">

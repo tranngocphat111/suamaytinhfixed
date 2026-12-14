@@ -10,28 +10,52 @@ import {
 } from "lucide-react";
 import { FacebookIcon } from "@/components/ui/FacebookIcon";
 import { FixedLogo } from "@/components/brand/FixedLogo";
+import { LazyGoogleMap } from "@/components/ui/LazyGoogleMap";
 import { DEFAULT_STORE_INFO, type StoreInfo } from "@/lib/types";
+import type { NavServiceLink } from "@/components/layout/Navbar";
+
+const FALLBACK_FOOTER_SERVICES: NavServiceLink[] = [
+  { slug: "sua-laptop", label: "Sửa laptop lấy liền" },
+  { slug: "nang-cap-ram-ssd", label: "Nâng cấp RAM / SSD" },
+  { slug: "thay-man-hinh", label: "Thay màn hình laptop" },
+  { slug: "ve-sinh-laptop", label: "Vệ sinh & tra keo tản nhiệt" },
+  { slug: "cai-windows-macos", label: "Cài Windows / macOS" },
+  { slug: "sua-main-chuyen-sau", label: "Sửa main chuyên sâu" },
+  { slug: "thay-pin-laptop", label: "Thay pin laptop" },
+  { slug: "thay-ban-phim-laptop", label: "Thay bàn phím laptop" },
+  { slug: "thay-nang-cap-ssd", label: "Thay / nâng cấp SSD" },
+  { slug: "sua-laptop-khong-len-nguon", label: "Sửa không lên nguồn" },
+  { slug: "sua-ban-le", label: "Sửa bản lề laptop" },
+  { slug: "thay-quat-tan-nhiet", label: "Thay quạt tản nhiệt" },
+  { slug: "thay-loa-laptop", label: "Thay loa laptop" },
+  { slug: "thay-vo-laptop", label: "Thay vỏ laptop" },
+  { slug: "cuu-du-lieu-xu-ly-tu-xa", label: "Cứu dữ liệu & hỗ trợ từ xa" },
+];
 
 export function Footer({
   storeInfo = DEFAULT_STORE_INFO,
+  services = FALLBACK_FOOTER_SERVICES,
 }: {
   storeInfo?: StoreInfo;
+  services?: NavServiceLink[];
 }) {
   const STORE_INFO = storeInfo;
+  const serviceLinks =
+    services.length > 0 ? services : FALLBACK_FOOTER_SERVICES;
+
   return (
     <footer className="border-t border-card-border bg-card text-foreground">
-      <div className="mx-auto max-w-7xl px-4 pt-16 pb-10 sm:px-6 lg:px-8">
-        <div className="grid grid-cols-1 gap-12 lg:grid-cols-12">
+      <div className="mx-auto max-w-7xl px-4 pt-16 pb-24 sm:px-6 sm:pb-12 lg:px-8">
+        <div className="grid grid-cols-1 gap-10 lg:grid-cols-12">
           {/* Column 1: Brand & Contact Info */}
-          <div className="lg:col-span-4 space-y-6">
+          <div className="lg:col-span-4 space-y-5">
             <FixedLogo showTagline size="md" />
             <p className="max-w-sm text-sm leading-relaxed text-muted">
-              Trung tâm sửa chữa, nâng cấp laptop & PC chuyên sâu tại Tân Phú,
-              TP.HCM. Làm việc theo nguyên tắc: kiểm tra miễn phí, báo giá trước,
-              minh bạch tuyệt đối.
+              Trung tâm sửa chữa, nâng cấp laptop &amp; PC chuyên sâu tại Tân
+              Phú, TP.HCM. Làm việc theo nguyên tắc: kiểm tra miễn phí, báo giá
+              trước, minh bạch tuyệt đối.
             </p>
 
-            {/* 3-NO Trust Pills */}
             <div className="flex flex-wrap gap-2">
               {[
                 "Không tráo linh kiện",
@@ -40,15 +64,15 @@ export function Footer({
               ].map((pill) => (
                 <span
                   key={pill}
-                  className="inline-flex items-center gap-1.5 border border-card-border bg-background px-2.5 py-1 font-mono text-[10px] uppercase tracking-wider text-foreground/80"
+                  className="inline-flex items-center gap-1.5 border border-card-border bg-background px-2.5 py-1 text-xs font-medium text-foreground/85"
                 >
-                  <ShieldCheck className="h-3 w-3 text-emerald-600 dark:text-emerald-400" />
+                  <ShieldCheck className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400" />
                   {pill}
                 </span>
               ))}
             </div>
 
-            <div className="space-y-2.5 pt-2 text-xs text-foreground/80">
+            <div className="space-y-2.5 pt-2 text-xs text-foreground/85">
               <div className="flex items-start gap-2.5">
                 <MapPin className="mt-0.5 h-3.5 w-3.5 shrink-0 text-muted" />
                 <span>{STORE_INFO.address}</span>
@@ -66,7 +90,7 @@ export function Footer({
                   href={STORE_INFO.zaloUrl}
                   target="_blank"
                   rel="noreferrer"
-                  className="font-mono text-muted hover:text-foreground hover:underline"
+                  className="font-mono text-foreground/75 hover:text-foreground hover:underline"
                 >
                   Zalo 5 phút
                 </a>
@@ -93,7 +117,7 @@ export function Footer({
               </div>
               <div className="flex items-start gap-2.5">
                 <Clock className="mt-0.5 h-3.5 w-3.5 shrink-0 text-muted" />
-                <div className="font-mono text-[11px] text-muted">
+                <div className="font-mono text-xs text-foreground/75">
                   <p>{STORE_INFO.hoursWeekday}</p>
                   <p>{STORE_INFO.hoursWeekend}</p>
                 </div>
@@ -101,99 +125,116 @@ export function Footer({
             </div>
           </div>
 
-          {/* Column 2: Quick Links */}
-          <div className="grid grid-cols-2 gap-8 lg:col-span-4">
-            <div>
-              <h3 className="font-mono text-[11px] font-semibold uppercase tracking-[0.2em] text-foreground">
-                Dịch vụ chính
-              </h3>
-              <ul className="mt-5 space-y-2.5 text-xs text-muted">
-                {[
-                  { label: "Sửa laptop lấy liền", href: "/dich-vu/sua-laptop" },
-                  {
-                    label: "Nâng cấp RAM / SSD",
-                    href: "/dich-vu/nang-cap-ram-ssd",
-                  },
-                  {
-                    label: "Thay màn hình laptop",
-                    href: "/dich-vu/thay-man-hinh",
-                  },
-                  {
-                    label: "Vệ sinh & tra keo tản nhiệt",
-                    href: "/dich-vu/ve-sinh-laptop",
-                  },
-                  {
-                    label: "Cài Windows / macOS",
-                    href: "/dich-vu/cai-windows-macos",
-                  },
-                  {
-                    label: "Sửa main chuyên sâu",
-                    href: "/dich-vu/sua-main-chuyen-sau",
-                  },
-                  { label: "Thay pin / bàn phím", href: "/dich-vu/thay-pin-laptop" },
-                ].map((link) => (
-                  <li key={link.href}>
+          {/* Column 2: Complete Service Groups + Explore & Policies */}
+          <div className="grid grid-cols-1 gap-8 sm:grid-cols-12 lg:col-span-5">
+            <div className="sm:col-span-7">
+              <div className="flex items-center justify-between">
+                <h3 className="font-mono text-xs font-semibold uppercase tracking-[0.14em] text-foreground">
+                  Dịch vụ sửa chữa
+                </h3>
+                <Link
+                  href="/dich-vu"
+                  className="font-mono text-xs text-foreground/70 hover:text-foreground hover:underline"
+                >
+                  Tất cả →
+                </Link>
+              </div>
+              <ul className="mt-4 grid grid-cols-1 gap-x-4 gap-y-2 text-xs text-foreground/75 sm:grid-cols-2">
+                {serviceLinks.map((svc) => (
+                  <li key={svc.slug}>
                     <Link
-                      href={link.href}
-                      className="transition-colors hover:text-foreground"
+                      href={`/dich-vu/${svc.slug}`}
+                      className="transition-colors hover:text-foreground hover:underline"
                     >
-                      {link.label}
+                      {svc.label}
                     </Link>
                   </li>
                 ))}
               </ul>
             </div>
 
-            <div>
-              <h3 className="font-mono text-[11px] font-semibold uppercase tracking-[0.2em] text-foreground">
-                Khám phá
-              </h3>
-              <ul className="mt-5 space-y-2.5 text-xs text-muted">
-                {[
-                  { label: "Bảng giá minh bạch", href: "/bao-gia" },
-                  { label: "Laptop & Linh kiện", href: "/san-pham" },
-                  { label: "Blog kiến thức", href: "/blog" },
-                  { label: "Tìm kiếm nhanh", href: "/tim-kiem" },
-                  { label: "Đặt lịch & Liên hệ", href: "/lien-he" },
-                ].map((link) => (
-                  <li key={link.href}>
+            <div className="sm:col-span-5 space-y-6">
+              <div>
+                <h3 className="font-mono text-xs font-semibold uppercase tracking-[0.14em] text-foreground">
+                  Khám phá
+                </h3>
+                <ul className="mt-4 space-y-2 text-xs text-foreground/75">
+                  {[
+                    { label: "Tất cả dịch vụ", href: "/dich-vu" },
+                    { label: "Bảng giá minh bạch", href: "/bao-gia" },
+                    { label: "Laptop & Linh kiện", href: "/san-pham" },
+                    { label: "Blog kiến thức", href: "/blog" },
+                    { label: "Tìm kiếm nhanh", href: "/tim-kiem" },
+                    { label: "Đặt lịch & Liên hệ", href: "/lien-he" },
+                  ].map((link) => (
+                    <li key={link.href}>
+                      <Link
+                        href={link.href}
+                        className="transition-colors hover:text-foreground hover:underline"
+                      >
+                        {link.label}
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+
+              <div>
+                <h3 className="font-mono text-xs font-semibold uppercase tracking-[0.14em] text-foreground">
+                  Chính sách
+                </h3>
+                <ul className="mt-3 space-y-2 text-xs text-foreground/75">
+                  <li>
                     <Link
-                      href={link.href}
-                      className="transition-colors hover:text-foreground"
+                      href="/chinh-sach-bao-hanh"
+                      className="transition-colors hover:text-foreground hover:underline"
                     >
-                      {link.label}
+                      Chính sách bảo hành
                     </Link>
                   </li>
-                ))}
-              </ul>
+                  <li>
+                    <Link
+                      href="/chinh-sach-bao-mat"
+                      className="transition-colors hover:text-foreground hover:underline"
+                    >
+                      Chính sách bảo mật
+                    </Link>
+                  </li>
+                  <li>
+                    <Link
+                      href="/dieu-khoan-su-dung"
+                      className="transition-colors hover:text-foreground hover:underline"
+                    >
+                      Điều khoản sử dụng
+                    </Link>
+                  </li>
+                </ul>
+              </div>
             </div>
           </div>
 
-          {/* Column 3: Google Maps */}
-          <div className="lg:col-span-4 space-y-4">
+          {/* Column 3: Lightweight Lazy Google Maps */}
+          <div className="lg:col-span-3 space-y-3">
             <div className="flex items-center justify-between">
-              <h3 className="font-mono text-[11px] font-semibold uppercase tracking-[0.2em] text-foreground">
+              <h3 className="font-mono text-xs font-semibold uppercase tracking-[0.14em] text-foreground">
                 Bản đồ cửa hàng
               </h3>
               <a
                 href={STORE_INFO.mapsUrl}
                 target="_blank"
                 rel="noreferrer"
-                className="inline-flex items-center gap-1 font-mono text-[10px] uppercase tracking-wider text-muted hover:text-foreground"
+                className="inline-flex items-center gap-1 font-mono text-xs text-foreground/75 hover:text-foreground hover:underline"
               >
                 Chỉ đường <ArrowUpRight className="h-3 w-3" />
               </a>
             </div>
-            <div className="overflow-hidden border border-card-border bg-stage">
-              <iframe
-                title="Bản đồ Sửa máy tính Fixed - 243 Tân Sơn Nhì"
-                src={STORE_INFO.mapsEmbedUrl}
-                className="h-52 w-full"
-                loading="lazy"
-                referrerPolicy="no-referrer-when-downgrade"
-              />
-            </div>
-            <p className="font-mono text-[10px] text-muted">
+            <LazyGoogleMap
+              embedUrl={STORE_INFO.mapsEmbedUrl}
+              mapsUrl={STORE_INFO.mapsUrl}
+              address={STORE_INFO.address}
+              heightClass="h-48"
+            />
+            <p className="text-xs leading-relaxed text-muted">
               Gần Đại học Công Thương TP.HCM &amp; Celadon City · Có chỗ để xe
               thoải mái trước cửa hàng.
             </p>
@@ -201,11 +242,11 @@ export function Footer({
         </div>
 
         {/* Bottom bar */}
-        <div className="mt-12 flex flex-col items-center justify-between gap-4 border-t border-card-border pt-6 text-[11px] text-muted sm:flex-row">
+        <div className="mt-10 flex flex-col items-center justify-between gap-4 border-t border-card-border pt-6 text-xs text-muted sm:flex-row">
           <p className="font-mono">
             © 2026 FIXED — Sửa Máy Tính &amp; Laptop Tân Phú, TP.HCM.
           </p>
-          <div className="flex items-center gap-5 font-mono text-[10px] uppercase tracking-[0.16em]">
+          <div className="flex items-center gap-5 font-mono text-xs">
             <a
               href={STORE_INFO.facebookUrl}
               target="_blank"

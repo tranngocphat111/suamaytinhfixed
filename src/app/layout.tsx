@@ -30,7 +30,7 @@ export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
   title: {
     default: "FIXED — Sửa Chữa & Nâng Cấp Laptop Tân Phú, TP.HCM",
-    template: "%s | FIXED — Sửa Máy Tính & Laptop",
+    template: "%s | FIXED",
   },
   description:
     "Trung tâm sửa chữa, nâng cấp laptop & PC tại 243 Tân Sơn Nhì, Tân Phú, TP.HCM. Kiểm tra miễn phí, báo giá minh bạch, sửa lấy liền.",
@@ -49,7 +49,7 @@ export const metadata: Metadata = {
     type: "website",
     locale: "vi_VN",
     url: "/",
-    siteName: "FIXED — Sửa Máy Tính & Laptop",
+    siteName: "FIXED",
     title: "FIXED — Sửa Laptop Nhanh, Chuẩn & Minh Bạch",
     description:
       "Kiểm tra miễn phí 100%, báo giá rõ ràng trước khi sửa, ngồi xem lấy liền trong ngày tại 243 Tân Sơn Nhì, Tân Phú, TP.HCM.",
@@ -58,7 +58,7 @@ export const metadata: Metadata = {
         url: "/images/og-fixed.png?v=2",
         width: 1200,
         height: 630,
-        alt: "FIXED — Repair and care your laptop!",
+        alt: "FIXED — Sửa Chữa & Nâng Cấp Laptop Tân Phú, TP.HCM",
       },
     ],
   },
